@@ -22,6 +22,16 @@
 
 const posts = [
   {
+    slug: "test",
+    title: "test",
+    date: "2026-11-28",
+    cover: "https://i.pinimg.com/1200x/b1/1f/cb/b11fcb1cdeedf5f476944f741fb90e14.jpg",
+    body: `
+![this is me](https://i.pinimg.com/1200x/b1/1f/cb/b11fcb1cdeedf5f476944f741fb90e14.jpg)
+    `
+  },
+
+  {
     slug: "a-walk-by-the-river",
     title: "A walk by the river",
     date: "2026-11-27",
