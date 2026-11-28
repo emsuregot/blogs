@@ -102,12 +102,12 @@ const projects = [
     name: "Hyoku",
     tag: "Windows app",
     description: "A black, terminal-style task manager with a water tracker and a pomodoro timer.",
-    link: 'https://github.com/emsuregot/Hyoku'
   },
   {
     name: "Light",
     tag: "Desktop app",
-    description: "A black, terminal-style music player for the mp3 files on your computer, with covers and visualizers."
+    description: "A black, terminal-style music player for the mp3 files on your computer, with covers and visualizers.",
+    url: "https://github.com/emsuregot/light"
   },
   {
     name: "youn",
