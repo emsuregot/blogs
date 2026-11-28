@@ -22,12 +22,26 @@
 
 const posts = [
   {
-    slug: "test",
-    title: "test",
+    slug: "yashica-electro-35-cc",
+    title: "Yashica Electro 35 CC",
     date: "2026-11-28",
-    cover: "https://i.pinimg.com/1200x/b1/1f/cb/b11fcb1cdeedf5f476944f741fb90e14.jpg",
+    cover: "https://cdn.shopify.com/s/files/1/0633/0793/9943/files/f410860098b241a8a29f7d350f9bec87.jpg?v=1795700124&width=1200&height=1037&crop=center",
+    excerpt: "wishlist 1",
     body: `
-![this is me](https://i.pinimg.com/1200x/b1/1f/cb/b11fcb1cdeedf5f476944f741fb90e14.jpg)
+## The hunger of vintage cameras will eat me someday.
+There's a dude on Discord who is like older than me and is like a crazy person collecting all the retro cameras with all the film rolls and stuff. He is one of my friends from Germany and is helping me out to choose the cameras for my collection. He is into SLR cameras. By stalking, I found that he had a club or a studio in Germany. He is such a cool dude with all the knowledge and suggestions about the cameras. 
+
+## Starting off.
+We all know how Peter Parker was a victim of photography. He makes his livelihood by selling the Spider-Man photos to the press named *The daily Buggle*. He used the **Yashica Electro 35cc**. It almost looks the same as it does; another possibility could be a Pentax, but the most likely is the Yashica one. I will share a bit of the history of the camera, so drink water so that you don't get bored.
+
+
+![peter parker holding the camera frame 1](https://i.pinimg.com/736x/1e/5b/47/1e5b47deeb766d2a1fc39e2115037376.jpg)
+
+
+
+![peter parker holding the camera 2](https://i.pinimg.com/736x/9f/92/13/9f9213c559011dd5d7eff8446c392ef9.jpg)
+
+i will continue.
     `
   },
 
