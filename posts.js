@@ -46,23 +46,10 @@ i will continue.
   },
 
   {
-    slug: "a-walk-by-the-river",
-    title: "A walk by the river",
-    date: "2026-11-27",
-    cover: "https://picsum.photos/id/1018/1200/800",
-    body: `
-Photos from this morning.
-
-![Early light on the hills](https://picsum.photos/id/1015/1200/800)
-![The quiet bend in the river](https://picsum.photos/id/1016/1200/800)
-https://picsum.photos/id/1039/1200/800
-    `
-  },
-
-  {
     slug: "hello-world",
     title: "Hello, world",
     date: "2026-11-26",
+    excerpt: "bot post",
     body: `
 This is my first post. I wanted a quiet place of my own, with no feeds and no noise.
 
