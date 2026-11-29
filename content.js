@@ -293,7 +293,7 @@ const music = {
   const newsletter = {
     username: "jeffnet",
     title: "Newsletter",
-    text: "New posts and notes, now and then. No spam.",
+    text: "I may send few updates about my site or life update kinda stuff, so if you want to subscribe, you can do it here.",
     page: "newsletter",
 
     // false = no sign-up box at the end of posts.
