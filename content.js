@@ -57,7 +57,7 @@ const pages = [
   {
     slug: "music",
     title: "Music",
-    updated: "2026-11-28",
+    updated: "2026-11-29",
     body:  `
 
     ![](https://i.pinimg.com/736x/bd/cf/13/bdcf13d4ae72ce76595869401838551e.jpg)
@@ -67,7 +67,7 @@ const pages = [
   {
     slug: "now",
     title: "Now",
-    updated: "2026-11-28",
+    updated: "2026-11-29",
     body: `
 ## Working on
 
