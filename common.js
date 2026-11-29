@@ -53,6 +53,24 @@ function todayLocal() {
   return now.getFullYear() + "-" + month + "-" + day;
 }
 
+// Optional settings from content.js. The site still works if they are missing.
+function photoList() {
+  return typeof photos === "undefined" ? [] : photos;
+}
+
+function listPages() {
+  return typeof lists === "undefined" ? [] : lists;
+}
+
+// The web address of the site, used for the RSS feed. Empty if it isn't set.
+function feedUrl() {
+  return typeof siteUrl === "undefined" || !siteUrl ? "" : siteUrl.replace(/\/+$/, "");
+}
+
+function feedLinks() {
+  return feedUrl() ? [{ label: "RSS", url: siteRoot + "feed.xml" }] : [];
+}
+
 // The pages shown in the sidebar and on the home page, in order.
 function siteNav() {
   const items = [{ label: "Writing", route: "writing" }];
@@ -60,6 +78,14 @@ function siteNav() {
   if (projects.length > 0) {
     items.push({ label: "Projects", route: "projects" });
   }
+
+  if (photoList().length > 0) {
+    items.push({ label: "Photos", route: "photos" });
+  }
+
+  listPages().forEach(function (list) {
+    items.push({ label: list.title, route: list.slug });
+  });
 
   pages.forEach(function (page) {
     items.push({ label: page.title, route: page.slug });
@@ -91,7 +117,7 @@ function pageUrl(hash) {
 }
 
 function chromeHtml() {
-  const links = socialLinks.map(function (item) {
+  const links = socialLinks.concat(feedLinks()).map(function (item) {
     return "<li>" + linkHtml(item.label, item.url) + "</li>";
   });
 
@@ -140,6 +166,14 @@ function chromeHtml() {
 }
 
 document.body.insertAdjacentHTML("afterbegin", chromeHtml());
+
+// Lets feed readers find the RSS feed.
+if (feedUrl()) {
+  document.head.insertAdjacentHTML(
+    "beforeend",
+    '<link rel="alternate" type="application/rss+xml" title="' + escapeHtml(siteName) + '" href="' + siteRoot + 'feed.xml">'
+  );
+}
 
 const menuToggle = document.getElementById("menu-toggle");
 const themeToggle = document.getElementById("theme-toggle");
@@ -204,9 +238,8 @@ themeToggle.addEventListener("click", function () {
   saveTheme(next);
 });
 
-const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-
-applyTheme(getSavedTheme() || (prefersDark ? "dark" : "light"));
+// The site opens in light mode until you switch it.
+applyTheme(getSavedTheme() || "light");
 
 
 /* Blog post pages */

@@ -724,3 +724,255 @@ body.is-home main {
 .page .meta {
   margin: -12px 0 28px;
 }
+/* ==========================================================================
+   Extra styles for the newer features:
+   search and tags, photos, lists, the draft checkbox.
+   This file loads after style.css, so your own edits in style.css are safe.
+   ========================================================================== */
+
+
+/* ==========================================================================
+   Search and tags on the Writing page
+   ========================================================================== */
+
+.filter {
+  margin: 0 0 28px;
+}
+
+.search-field {
+  display: block;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-field:focus {
+  border-bottom-color: var(--text);
+}
+
+.tag-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 14px;
+}
+
+.tag-filter button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.tag-filter button:hover,
+.tag-filter button.is-active {
+  color: var(--text);
+}
+
+.tag-filter button.is-active {
+  font-weight: 600;
+}
+
+
+/* ==========================================================================
+   Photos
+   ========================================================================== */
+
+.photo-grid {
+  column-width: 260px;
+  column-gap: 12px;
+}
+
+.photo {
+  margin: 0 0 12px;
+  break-inside: avoid;
+}
+
+.photo button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  border-radius: 4px;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 72px;
+
+  background: var(--bg);
+}
+
+.lightbox[hidden] {
+  display: none;
+}
+
+.lightbox-figure {
+  max-width: min(1100px, 100%);
+  margin: 0;
+  text-align: center;
+}
+
+.lightbox-figure img {
+  display: block;
+  max-width: 100%;
+  max-height: 78vh;
+  margin: 0 auto;
+  border-radius: 4px;
+}
+
+.lightbox-figure figcaption {
+  margin-top: 12px;
+}
+
+.lightbox button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.lightbox button:hover {
+  color: var(--text);
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+}
+
+.lightbox-step {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.lightbox-step.prev {
+  left: 20px;
+}
+
+.lightbox-step.next {
+  right: 20px;
+}
+
+body.lightbox-open {
+  overflow: hidden;
+}
+
+@media (max-width: 600px) {
+  .lightbox {
+    padding: 56px 20px 72px;
+  }
+
+  .lightbox-step {
+    top: auto;
+    bottom: 20px;
+    transform: none;
+  }
+}
+
+
+/* ==========================================================================
+   Lists (wishlist, books, music and so on)
+   ========================================================================== */
+
+.list-intro p {
+  margin: 0 0 1.4em;
+}
+
+.list-items {
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px 0;
+  border-top: 1px solid var(--border);
+}
+
+.list-item:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+.list-image img {
+  display: block;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.list-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-body h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.list-body h2 a {
+  text-decoration: none;
+}
+
+.list-body h2 a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.list-body p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.list-label {
+  white-space: nowrap;
+}
+
+
+/* ==========================================================================
+   Editor: draft checkbox
+   ========================================================================== */
+
+.editor input[type="checkbox"] {
+  display: inline-block;
+  width: auto;
+  margin: 0 8px 0 0;
+  vertical-align: -1px;
+}

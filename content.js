@@ -5,8 +5,8 @@
 
    Text in this file can use links and formatting:
 
-     [link text](https://example.com)      a hyperlink
-     https://example.com                   a bare link also works
+     [link text](https://jeffnet.blog)      a hyperlink
+     https://jeffnet.blog                   a bare link also works
      **bold**   *italic*
      ![Caption](https://site.com/pic)      an image (About page only)
    ========================================================================== */
@@ -19,8 +19,8 @@ const homeImage = "https://i.pinimg.com/736x/8b/76/fe/8b76feb327f04925b8891d93e5
 
 // The few lines under the picture. One line per item.
 const homeLines = [
-  "Hi, I'm jeffnet.",
-  "Welcome to my corner of the internet."
+  "Hi, I'm Juman.",
+  "welcome to jeffnet bwahahahah."
 ];
 
 // The About page. Leave a blank line between paragraphs.
@@ -124,3 +124,52 @@ const projects = [
 // Show an "Editor" link in the sidebar. Keep this false on the live site,
 // and open the editor yourself at  index.html#/write
 const showEditorLink = false;
+
+const photos = [
+  { url: "https://picsum.photos/id/1018/1000/700", caption: "Morning in the hills", date: "2026-11-27" },
+  { url: "https://picsum.photos/id/1015/700/1000", caption: "The river bend", date: "2026-11-26" },
+  { url: "https://picsum.photos/id/1039/1000/700" }
+];
+
+
+// LISTS
+// Each list becomes its own page, with a sidebar link and a home page link.
+// Good for a wishlist, books, albums, tools, updates, anything in a list.
+//
+//   slug   the address, for example "wishlist" opens index.html#/wishlist
+//          (please don't use: writing, projects, photos, about, write)
+//   title  the page heading and link name
+//   intro  optional, a few lines under the heading
+//   items  each item has:
+//            title  required
+//            url    optional, makes the title a link
+//            note   optional, a short line
+//            tag    optional, a small label such as "Reading" or "Want"
+//            date   optional, year-month-day
+//            image  optional, an image link shown as a small square
+const lists = [
+  {
+    slug: "wishlist",
+    title: "Wishlist",
+    intro: "Things I'd like to own someday.",
+    items: [
+      { title: "First item", note: "Why I want it.", tag: "Want" },
+      { title: "Second item", url: "https://jeffnet.blog", note: "A link to where I saw it." }
+    ]
+  },
+  {
+    slug: "books",
+    title: "Books",
+    items: [
+      { title: "A book I'm reading", note: "What I think so far.", tag: "Reading", date: "2026-11-28" }
+    ]
+  }
+];
+
+
+// RSS FEED
+// Set your site's address to get a feed.xml that people can subscribe to.
+// An RSS link then appears in the sidebar and on the home page.
+// The editor writes feed.xml for you when you Publish or Download zip.
+// Use "" to turn it off.
+const siteUrl = "https://jeffnet.blog";

@@ -184,10 +184,49 @@ posts.forEach(function (post, index) {
    Every post becomes its own page: posts/<address>.html
    ========================================================================== */
 
-function metaHtml(date) {
-  const text = formatDate(date);
+// The small muted line under a title: the date, then any extra bits, joined by dots.
+function metaHtml(date, extras) {
+  const parts = [formatDate(date)].concat(extras || []).filter(Boolean);
 
-  return text ? '<span class="meta">' + text + "</span>" : "";
+  return parts.length > 0
+    ? '<span class="meta">' + parts.map(escapeHtml).join(" · ") + "</span>"
+    : "";
+}
+
+// A post's tags as a clean list. Works with a list or with "a, b, c" typed in the editor.
+function tagList(post) {
+  const tags = Array.isArray(post.tags) ? post.tags : String(post.tags || "").split(",");
+
+  return tags
+    .map(function (tag) { return String(tag).trim(); })
+    .filter(Boolean);
+}
+
+// Very short posts (such as photo posts) get no reading time.
+function readingTime(body) {
+  const words = (body || "").trim().split(/\s+/).filter(Boolean).length;
+
+  return words < 30 ? "" : Math.max(1, Math.round(words / 200)) + " min read";
+}
+
+function filterPosts(list, query, tag) {
+  const text = query.trim().toLowerCase();
+
+  return list.filter(function (post) {
+    const tags = tagList(post);
+
+    if (tag && tags.indexOf(tag) === -1) {
+      return false;
+    }
+
+    if (!text) {
+      return true;
+    }
+
+    const haystack = [post.title, post.excerpt, post.body, tags.join(" ")].join(" ").toLowerCase();
+
+    return haystack.indexOf(text) !== -1;
+  });
 }
 
 function articleHtml(post) {
@@ -197,7 +236,7 @@ function articleHtml(post) {
 
   const inner = [
     "<h1>" + escapeHtml(post.title || "Untitled") + "</h1>",
-    metaHtml(post.date),
+    metaHtml(post.date, [readingTime(post.body), tagList(post).join(", ")]),
     cover,
     renderMarkdown(post.body || "")
   ].filter(Boolean).join("\n");
@@ -243,8 +282,7 @@ function buildPostPage(post) {
     "    (function () {",
     "      try {",
     '        var saved = localStorage.getItem("theme");',
-    '        var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;',
-    '        document.documentElement.setAttribute("data-theme", saved || (dark ? "dark" : "light"));',
+    '        document.documentElement.setAttribute("data-theme", saved || "light");',
     "      } catch (error) {}",
     "    })();",
     "  </script>",
@@ -278,7 +316,9 @@ function isUsed(post) {
 
 // Posts with no title and no text are left out of everything.
 function usedPosts(list) {
-  return list.filter(isUsed);
+  return list.filter(function (post) {
+    return isUsed(post) && !post.draft;
+  });
 }
 
 // Gives new posts a page address, made from the title and never repeated.
@@ -286,7 +326,7 @@ function assignSlugs(list) {
   const taken = new Set(list.map(function (post) { return post.slug; }).filter(Boolean));
 
   list.forEach(function (post) {
-    if (post.slug || !isUsed(post)) {
+    if (post.slug || !isUsed(post) || post.draft) {
       return;
     }
 
@@ -354,6 +394,12 @@ function buildPostCode(post) {
     lines.push("    excerpt: " + JSON.stringify(post.excerpt) + ",");
   }
 
+  const tags = tagList(post);
+
+  if (tags.length > 0) {
+    lines.push("    tags: " + JSON.stringify(tags) + ",");
+  }
+
   lines.push("    body: `");
   lines.push(escapeForTemplate(post.body.trim()));
   lines.push("    `");
@@ -364,6 +410,40 @@ function buildPostCode(post) {
 
 function buildPostsFile(list) {
   return POSTS_FILE_HEADER + "const posts = [\n" + list.map(buildPostCode).join(",\n\n") + "\n];\n";
+}
+
+// The RSS feed (feed.xml). Only made when siteUrl is set in content.js.
+function buildFeed(list) {
+  const base = feedUrl();
+
+  const items = list.slice(0, 20).map(function (post) {
+    const link = base + "/posts/" + encodeURIComponent(post.slug) + ".html";
+    const description = post.excerpt || makeExcerpt(post.body || "");
+    let published = new Date((post.date || "") + "T00:00:00Z");
+
+    if (isNaN(published.getTime())) {
+      published = new Date();
+    }
+
+    return [
+      "    <item>",
+      "      <title>" + escapeHtml(post.title) + "</title>",
+      "      <link>" + escapeHtml(link) + "</link>",
+      '      <guid isPermaLink="true">' + escapeHtml(link) + "</guid>",
+      "      <pubDate>" + published.toUTCString() + "</pubDate>",
+      "      <description>" + escapeHtml(description) + "</description>",
+      "    </item>"
+    ].join("\n");
+  });
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0">',
+    "  <channel>",
+    "    <title>" + escapeHtml(siteName) + "</title>",
+    "    <link>" + escapeHtml(base + "/") + "</link>",
+    "    <description>" + escapeHtml("Latest posts from " + siteName) + "</description>"
+  ].concat(items, ["  </channel>", "</rss>", ""]).join("\n");
 }
 
 
@@ -635,8 +715,16 @@ async function publishToGithub(settings, state, report) {
   const prefix = folder ? folder + "/" : "";
 
   const changed = used.filter(function (post) { return post.dirty; });
-  const removed = state.deleted.filter(function (slug) {
-    return !used.some(function (post) { return post.slug === slug; });
+
+  // Deleted posts, and posts turned into drafts, are taken off the site.
+  const draftSlugs = state.posts
+    .filter(function (post) { return post.draft && post.slug; })
+    .map(function (post) { return post.slug; });
+
+  const removed = state.deleted.concat(draftSlugs).filter(function (slug, index, all) {
+    const isLive = used.some(function (post) { return post.slug === slug; });
+
+    return !isLive && all.indexOf(slug) === index;
   });
 
   report("Checking the live site…");
@@ -672,6 +760,11 @@ async function publishToGithub(settings, state, report) {
 
   report("Updating the posts list…");
   await putFile(settings, postsPath, buildPostsFile(used), "Update posts list", remote);
+
+  if (feedUrl()) {
+    report("Updating the feed…");
+    await putFile(settings, prefix + "feed.xml", buildFeed(used), "Update feed");
+  }
 
   for (let i = 0; i < removed.length; i++) {
     report("Removing deleted posts…");
@@ -710,7 +803,7 @@ function renderHome() {
     return { label: item.label, url: "#/" + item.route };
   });
 
-  const links = pageLinks.concat(socialLinks).map(function (item) {
+  const links = pageLinks.concat(socialLinks, feedLinks()).map(function (item) {
     return "<li>" + linkHtml(item.label, item.url) + "</li>";
   });
 
@@ -725,31 +818,94 @@ function renderHome() {
   setTitle("");
 }
 
+function postItemHtml(post) {
+  const address = "posts/" + encodeURIComponent(post.slug) + ".html";
+  const excerpt = post.excerpt || makeExcerpt(post.body || "");
+
+  const cover = post.cover
+    ? '<a class="post-cover" href="' + address + '">' + imageHtml(post.title, post.cover) + "</a>"
+    : "";
+
+  return `
+    <li class="post-item">
+      ${cover}
+      ${metaHtml(post.date, [readingTime(post.body), tagList(post).join(", ")])}
+      <h2><a href="${address}">${escapeHtml(post.title)}</a></h2>
+      ${excerpt ? "<p>" + renderInline(excerpt) + "</p>" : ""}
+    </li>
+  `;
+}
+
 function renderWriting() {
-  const items = posts.map(function (post) {
-    const address = "posts/" + encodeURIComponent(post.slug) + ".html";
-    const excerpt = post.excerpt || makeExcerpt(post.body || "");
+  // Every tag used by a post, with how many posts use it.
+  const tagCounts = {};
 
-    const cover = post.cover
-      ? '<a class="post-cover" href="' + address + '">' + imageHtml(post.title, post.cover) + "</a>"
-      : "";
-
-    return `
-      <li class="post-item">
-        ${cover}
-        ${metaHtml(post.date)}
-        <h2><a href="${address}">${escapeHtml(post.title)}</a></h2>
-        ${excerpt ? "<p>" + renderInline(excerpt) + "</p>" : ""}
-      </li>
-    `;
+  posts.forEach(function (post) {
+    tagList(post).forEach(function (tag) {
+      tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+    });
   });
 
-  const list = items.length > 0
-    ? '<ul class="post-list">' + items.join("") + "</ul>"
-    : '<p class="not-found">No posts yet.</p>';
+  const tagNames = Object.keys(tagCounts).sort();
 
-  show('<h1 class="view-title">Writing</h1>' + list);
+  const tagBar = tagNames.length > 0
+    ? '<div class="tag-filter" id="w-tags">' +
+        '<button type="button" data-tag="" class="is-active">All</button>' +
+        tagNames.map(function (name) {
+          return '<button type="button" data-tag="' + escapeHtml(name) + '">' + escapeHtml(name) + " (" + tagCounts[name] + ")</button>";
+        }).join("") +
+      "</div>"
+    : "";
 
+  show(`
+    <h1 class="view-title">Writing</h1>
+
+    <div class="filter">
+      <input id="w-search" class="search-field" type="search" placeholder="Search posts" aria-label="Search posts" autocomplete="off">
+      ${tagBar}
+    </div>
+
+    <ul class="post-list" id="w-list"></ul>
+    <p class="not-found" id="w-empty" hidden>No posts match.</p>
+  `);
+
+  const search = document.getElementById("w-search");
+  const list = document.getElementById("w-list");
+  const empty = document.getElementById("w-empty");
+  const tags = document.getElementById("w-tags");
+
+  let query = "";
+  let activeTag = "";
+
+  function update() {
+    const matches = filterPosts(posts, query, activeTag);
+
+    list.innerHTML = matches.map(postItemHtml).join("");
+    empty.hidden = matches.length > 0;
+  }
+
+  search.addEventListener("input", function () {
+    query = search.value;
+    update();
+  });
+
+  if (tags) {
+    tags.addEventListener("click", function (event) {
+      if (event.target.dataset.tag === undefined) {
+        return;
+      }
+
+      activeTag = event.target.dataset.tag;
+
+      tags.querySelectorAll("button").forEach(function (button) {
+        button.classList.toggle("is-active", button === event.target);
+      });
+
+      update();
+    });
+  }
+
+  update();
   setTitle("Writing");
 }
 
@@ -805,6 +961,165 @@ function renderPage(page) {
   setTitle(page.title);
 }
 
+/* Photos page and its viewer */
+
+let lightboxIndex = 0;
+
+function ensureLightbox() {
+  let box = document.getElementById("lightbox");
+
+  if (box) {
+    return box;
+  }
+
+  document.body.insertAdjacentHTML("beforeend", `
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
+      <button type="button" class="lightbox-close" data-close>Close</button>
+      <button type="button" class="lightbox-step prev" data-step="-1" aria-label="Previous photo">Prev</button>
+
+      <figure class="lightbox-figure">
+        <img id="lightbox-image" alt="">
+        <figcaption id="lightbox-caption"></figcaption>
+      </figure>
+
+      <button type="button" class="lightbox-step next" data-step="1" aria-label="Next photo">Next</button>
+    </div>
+  `);
+
+  box = document.getElementById("lightbox");
+
+  box.addEventListener("click", function (event) {
+    if (event.target === box || event.target.hasAttribute("data-close")) {
+      closeLightbox();
+    } else if (event.target.dataset.step) {
+      stepLightbox(Number(event.target.dataset.step));
+    }
+  });
+
+  return box;
+}
+
+function showLightboxPhoto() {
+  const photo = photoList()[lightboxIndex];
+  const image = document.getElementById("lightbox-image");
+  const caption = document.getElementById("lightbox-caption");
+
+  image.src = safeUrl(photo.url);
+  image.alt = photo.caption || "";
+  caption.textContent = [photo.caption, formatDate(photo.date)].filter(Boolean).join(" · ");
+}
+
+function openLightbox(index) {
+  const box = ensureLightbox();
+
+  lightboxIndex = index;
+  showLightboxPhoto();
+
+  box.hidden = false;
+  document.body.classList.add("lightbox-open");
+  box.querySelector(".lightbox-close").focus();
+}
+
+function closeLightbox() {
+  const box = document.getElementById("lightbox");
+
+  if (box) {
+    box.hidden = true;
+  }
+
+  document.body.classList.remove("lightbox-open");
+}
+
+function stepLightbox(step) {
+  const total = photoList().length;
+
+  lightboxIndex = (lightboxIndex + step + total) % total;
+  showLightboxPhoto();
+}
+
+document.addEventListener("keydown", function (event) {
+  const box = document.getElementById("lightbox");
+
+  if (!box || box.hidden) {
+    return;
+  }
+
+  if (event.key === "Escape") {
+    closeLightbox();
+  } else if (event.key === "ArrowLeft") {
+    stepLightbox(-1);
+  } else if (event.key === "ArrowRight") {
+    stepLightbox(1);
+  }
+});
+
+function renderPhotos() {
+  const figures = photoList().map(function (photo, index) {
+    return (
+      '<figure class="photo">' +
+        '<button type="button" data-index="' + index + '" aria-label="Open photo ' + (index + 1) + '">' +
+          imageHtml(photo.caption || "", photo.url) +
+        "</button>" +
+      "</figure>"
+    );
+  });
+
+  show('<h1 class="view-title">Photos</h1><div class="photo-grid" id="photo-grid">' + figures.join("") + "</div>", "wide");
+
+  document.getElementById("photo-grid").addEventListener("click", function (event) {
+    const button = event.target.closest("button");
+
+    if (button) {
+      openLightbox(Number(button.dataset.index));
+    }
+  });
+
+  setTitle("Photos");
+}
+
+
+/* Lists (wishlist, books, music and so on) */
+
+function listPage(slug) {
+  return listPages().find(function (list) {
+    return list.slug === slug;
+  });
+}
+
+function renderList(list) {
+  const intro = list.intro ? '<div class="list-intro">' + renderMarkdown(list.intro) + "</div>" : "";
+
+  const items = (list.items || []).map(function (item) {
+    const name = item.url ? linkHtml(item.title, item.url) : escapeHtml(item.title);
+    const note = item.note ? "<p>" + renderInline(item.note) + "</p>" : "";
+    const label = [item.tag, formatDate(item.date)].filter(Boolean).join(" · ");
+
+    const image = item.image
+      ? '<div class="list-image">' + imageHtml(item.title, item.image) + "</div>"
+      : "";
+
+    return `
+      <li class="list-item">
+        ${image}
+        <div class="list-body">
+          <h2>${name}</h2>
+          ${note}
+        </div>
+        ${label ? '<span class="meta list-label">' + escapeHtml(label) + "</span>" : ""}
+      </li>
+    `;
+  });
+
+  show(`
+    <h1 class="view-title">${escapeHtml(list.title)}</h1>
+    ${intro}
+    <ul class="list-items">${items.join("")}</ul>
+  `);
+
+  setTitle(list.title);
+}
+
+
 function renderNotFound() {
   show(`
     <p class="not-found">That page doesn't exist. <a href="#/">Go back home</a>.</p>
@@ -821,7 +1136,7 @@ function renderNotFound() {
    ========================================================================== */
 
 function blankPost() {
-  return { slug: "", title: "", date: todayLocal(), cover: "", excerpt: "", body: "", dirty: true };
+  return { slug: "", title: "", date: todayLocal(), cover: "", excerpt: "", tags: "", draft: false, body: "", dirty: true };
 }
 
 function freshState() {
@@ -834,6 +1149,8 @@ function freshState() {
         date: post.date || "",
         cover: post.cover || "",
         excerpt: post.excerpt || "",
+        tags: tagList(post).join(", "),
+        draft: false,
         body: (post.body || "").trim(),
         dirty: false
       };
@@ -852,7 +1169,7 @@ function loadState() {
 }
 
 function postLabel(post) {
-  const name = post.title.trim() || "Untitled";
+  const name = (post.title.trim() || "Untitled") + (post.draft ? " [draft]" : "");
 
   return post.date ? name + " (" + post.date + ")" : name;
 }
@@ -880,9 +1197,11 @@ function renderEditor() {
         <div class="editor-form">
           <label>Title <input id="e-title" type="text"></label>
           <p class="slug-hint" id="e-slug"></p>
+          <label>Tags (separated by commas) <input id="e-tags" type="text"></label>
           <label>Date <input id="e-date" type="date"></label>
           <label>Cover image link (optional) <input id="e-cover" type="url" placeholder="https://"></label>
           <label>Short summary (optional) <input id="e-excerpt" type="text"></label>
+          <label class="check"><input id="e-draft" type="checkbox"> Keep as a draft (not published)</label>
 
           <p class="field-label">Post</p>
           <div class="toolbar" role="toolbar" aria-label="Formatting">
@@ -903,6 +1222,7 @@ function renderEditor() {
 
       <div class="editor-footer">
         <button type="button" id="e-publish" class="primary">Publish</button>
+        <button type="button" id="e-rebuild">Rebuild all pages</button>
         <button type="button" id="e-download">Download zip</button>
         <button type="button" id="e-reset">Discard changes</button>
         <span id="e-status" class="status" role="status"></span>
@@ -935,6 +1255,8 @@ function renderEditor() {
   const date = document.getElementById("e-date");
   const cover = document.getElementById("e-cover");
   const excerpt = document.getElementById("e-excerpt");
+  const tags = document.getElementById("e-tags");
+  const draftBox = document.getElementById("e-draft");
   const body = document.getElementById("e-body");
   const preview = document.getElementById("e-preview");
   const status = document.getElementById("e-status");
@@ -976,6 +1298,8 @@ function renderEditor() {
     date.value = post.date;
     cover.value = post.cover;
     excerpt.value = post.excerpt;
+    tags.value = post.tags || "";
+    draftBox.checked = Boolean(post.draft);
     body.value = post.body;
 
     showPreview();
@@ -990,6 +1314,8 @@ function renderEditor() {
     post.date = date.value;
     post.cover = cover.value.trim();
     post.excerpt = excerpt.value.trim();
+    post.tags = tags.value.trim();
+    post.draft = draftBox.checked;
     post.body = body.value;
     post.dirty = true;
 
@@ -1087,6 +1413,10 @@ function renderEditor() {
       })
     );
 
+    if (feedUrl()) {
+      files.push({ name: "feed.xml", text: buildFeed(used) });
+    }
+
     downloadBlob("blog-update.zip", buildZip(files));
 
     status.textContent = "Downloaded. Delete your old posts folder, then unzip this into your site folder and upload.";
@@ -1144,6 +1474,17 @@ function renderEditor() {
   });
 
   publishButton.addEventListener("click", publish);
+
+  // Sends every post page again, for example after the site's design has changed.
+  document.getElementById("e-rebuild").addEventListener("click", function () {
+    if (!confirm("Send every post page to your site again? This can take a little while.")) {
+      return;
+    }
+
+    state.posts.forEach(function (post) { post.dirty = true; });
+    saveState();
+    publish();
+  });
   document.getElementById("e-download").addEventListener("click", downloadZip);
 
   document.getElementById("e-reset").addEventListener("click", function () {
@@ -1220,6 +1561,7 @@ function handleRoute() {
   const page = hash.replace("#/", "").split("/")[0];
 
   closeMenu();
+  closeLightbox();
 
   // The home page has no sidebar.
   document.body.classList.toggle("is-home", page === "");
@@ -1239,6 +1581,12 @@ function handleRoute() {
   } else if (page === "projects" && projects.length > 0) {
     renderProjects();
     setActiveLink("projects");
+  } else if (page === "photos" && photoList().length > 0) {
+    renderPhotos();
+    setActiveLink("photos");
+  } else if (listPage(page)) {
+    renderList(listPage(page));
+    setActiveLink(page);
   } else if (customPage(page)) {
     renderPage(customPage(page));
     setActiveLink(page);
