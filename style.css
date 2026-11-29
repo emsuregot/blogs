@@ -976,3 +976,557 @@ body.lightbox-open {
   margin: 0 8px 0 0;
   vertical-align: -1px;
 }
+/* ==========================================================================
+   Extra styles for the newer features:
+   search and tags, photos, lists, the draft checkbox.
+   This file loads after style.css, so your own edits in style.css are safe.
+   ========================================================================== */
+
+
+/* ==========================================================================
+   Search and tags on the Writing page
+   ========================================================================== */
+
+.filter {
+  margin: 0 0 28px;
+}
+
+.search-field {
+  display: block;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search-field:focus {
+  border-bottom-color: var(--text);
+}
+
+.tag-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 14px;
+}
+
+.tag-filter button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.tag-filter button:hover,
+.tag-filter button.is-active {
+  color: var(--text);
+}
+
+.tag-filter button.is-active {
+  font-weight: 600;
+}
+
+
+/* ==========================================================================
+   Photos
+   ========================================================================== */
+
+.photo-grid {
+  column-width: 260px;
+  column-gap: 12px;
+}
+
+.photo {
+  margin: 0 0 12px;
+  break-inside: avoid;
+}
+
+.photo button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  border-radius: 4px;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 72px;
+
+  background: var(--bg);
+}
+
+.lightbox[hidden] {
+  display: none;
+}
+
+.lightbox-figure {
+  max-width: min(1100px, 100%);
+  margin: 0;
+  text-align: center;
+}
+
+.lightbox-figure img {
+  display: block;
+  max-width: 100%;
+  max-height: 78vh;
+  margin: 0 auto;
+  border-radius: 4px;
+}
+
+.lightbox-figure figcaption {
+  margin-top: 12px;
+}
+
+.lightbox button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.lightbox button:hover {
+  color: var(--text);
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+}
+
+.lightbox-step {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.lightbox-step.prev {
+  left: 20px;
+}
+
+.lightbox-step.next {
+  right: 20px;
+}
+
+body.lightbox-open {
+  overflow: hidden;
+}
+
+@media (max-width: 600px) {
+  .lightbox {
+    padding: 56px 20px 72px;
+  }
+
+  .lightbox-step {
+    top: auto;
+    bottom: 20px;
+    transform: none;
+  }
+}
+
+
+/* ==========================================================================
+   Lists (wishlist, books, music and so on)
+   ========================================================================== */
+
+.list-intro p {
+  margin: 0 0 1.4em;
+}
+
+.list-items {
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px 0;
+  border-top: 1px solid var(--border);
+}
+
+.list-item:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+.list-image img {
+  display: block;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.list-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-body h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.list-body h2 a {
+  text-decoration: none;
+}
+
+.list-body h2 a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.list-body p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.list-label {
+  white-space: nowrap;
+}
+
+
+/* ==========================================================================
+   Editor: draft checkbox
+   ========================================================================== */
+
+.editor input[type="checkbox"] {
+  display: inline-block;
+  width: auto;
+  margin: 0 8px 0 0;
+  vertical-align: -1px;
+}
+
+
+/* ==========================================================================
+   Music (Now playing, recent tracks, top albums and artists)
+   ========================================================================== */
+
+.music-heading {
+  margin: 40px 0 12px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.now-playing {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.np-cover {
+  flex: none;
+  width: 72px;
+  height: 72px;
+}
+
+.np-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.np-cover.is-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 1.25rem;
+}
+
+.np-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.np-label {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.np-title {
+  color: var(--text);
+  font-size: 1.25rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.np-title a {
+  text-decoration: none;
+}
+
+.np-title a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.np-meta {
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+
+/* The three small bars that move while a track is playing */
+
+.eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  margin-right: 8px;
+  vertical-align: -1px;
+}
+
+.eq i {
+  display: block;
+  width: 2px;
+  height: 100%;
+  background: currentColor;
+  transform-origin: bottom;
+  animation: eq-bounce 1s ease-in-out infinite;
+}
+
+.eq i:nth-child(2) {
+  animation-delay: -0.4s;
+}
+
+.eq i:nth-child(3) {
+  animation-delay: -0.7s;
+}
+
+@keyframes eq-bounce {
+  0%, 100% { transform: scaleY(0.3); }
+  50%      { transform: scaleY(1); }
+}
+
+
+/* Recent tracks and top artists */
+
+.recent-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+  font-size: 1rem;
+}
+
+.recent-item:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+.recent-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.recent-main a {
+  text-decoration: none;
+}
+
+.recent-main a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.recent-artist {
+  color: var(--muted);
+}
+
+.recent-item .meta {
+  white-space: nowrap;
+}
+
+
+/* Top albums */
+
+.music-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 24px;
+}
+
+.period {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.period button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.period button:hover,
+.period button.is-active {
+  color: var(--text);
+}
+
+.period button.is-active {
+  font-weight: 600;
+}
+
+.album-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 16px;
+}
+
+.album {
+  display: block;
+  text-decoration: none;
+}
+
+.album img,
+.album-empty {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+/* Covers are grey until you point at them, to keep the page quiet. */
+.album img {
+  filter: grayscale(1);
+  transition: filter 0.25s ease;
+}
+
+.album:hover img,
+.album:focus-visible img {
+  filter: none;
+}
+
+.album-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 1.5rem;
+}
+
+.album-name {
+  display: block;
+  margin-top: 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.album-artist {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.music-credit {
+  margin: 32px 0 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+@media (hover: none) {
+  .album img {
+    filter: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .album-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eq i {
+    animation: none;
+    transform: scaleY(0.6);
+  }
+
+  .album img {
+    transition: none;
+  }
+}
+
+
+/* The small "Now playing" line in the sidebar */
+
+.side-track {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.side-track a {
+  text-decoration: none;
+}
+
+.side-track a:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}

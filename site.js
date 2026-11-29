@@ -1120,6 +1120,203 @@ function renderList(list) {
 }
 
 
+/* Music page (needs the Last.fm settings from add-music-to-content.js) */
+
+const MUSIC_PERIODS = [
+  { value: "7day", label: "7 days" },
+  { value: "1month", label: "1 month" },
+  { value: "12month", label: "12 months" },
+  { value: "overall", label: "All time" }
+];
+
+let musicTimer = null;
+
+function stopMusic() {
+  clearInterval(musicTimer);
+  musicTimer = null;
+}
+
+function nowPlayingHtml(track) {
+  const label = track.playing
+    ? '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>Now playing'
+    : "Last played" + (track.time ? " " + escapeHtml(timeAgo(track.time)) : "");
+
+  const meta = [track.artist, track.album].filter(Boolean).map(escapeHtml).join(" · ");
+
+  const cover = track.image
+    ? '<div class="np-cover">' + imageHtml(track.title, track.image) + "</div>"
+    : '<div class="np-cover is-empty">' + escapeHtml(track.title.slice(0, 2)) + "</div>";
+
+  return `
+    ${cover}
+    <div class="np-text">
+      <span class="np-label">${label}</span>
+      <span class="np-title">${linkHtml(track.title, track.url)}</span>
+      <span class="np-meta">${meta}</span>
+    </div>
+  `;
+}
+
+// The tracks after the first one (the first is shown above as now playing or last played).
+function recentHtml(tracks) {
+  return tracks.slice(1, 9).map(function (track) {
+    const artist = track.artist ? ' <span class="recent-artist">' + escapeHtml(track.artist) + "</span>" : "";
+    const when = track.time ? '<span class="meta">' + escapeHtml(timeAgo(track.time)) + "</span>" : "";
+
+    return `
+      <li class="recent-item">
+        <span class="recent-main">${linkHtml(track.title, track.url)}${artist}</span>
+        ${when}
+      </li>
+    `;
+  }).join("");
+}
+
+function albumHtml(album) {
+  const image = lastfmImage(album.image);
+  const artist = album.artist && album.artist.name ? album.artist.name : "";
+
+  const cover = image
+    ? imageHtml(album.name, image)
+    : '<span class="album-empty">' + escapeHtml(album.name.slice(0, 2)) + "</span>";
+
+  return (
+    '<a class="album" href="' + escapeHtml(safeUrl(fullUrl(album.url))) + '" target="_blank" rel="noopener noreferrer">' +
+      cover +
+      '<span class="album-name">' + escapeHtml(album.name) + "</span>" +
+      '<span class="album-artist">' + escapeHtml(artist) + "</span>" +
+    "</a>"
+  );
+}
+
+function artistHtml(artist) {
+  const plays = Number(artist.playcount) || 0;
+
+  return `
+    <li class="recent-item">
+      <span class="recent-main">${linkHtml(artist.name, fullUrl(artist.url))}</span>
+      <span class="meta">${plays} ${plays === 1 ? "play" : "plays"}</span>
+    </li>
+  `;
+}
+
+function renderMusic() {
+  const settings = musicSettings();
+  const page = customPage(settings.page);
+  const heading = page ? page.title : "Music";
+  const intro = page && page.body ? '<div class="list-intro">' + renderMarkdown(page.body) + "</div>" : "";
+  const profile = "https://www.last.fm/user/" + encodeURIComponent(settings.username);
+
+  const periodButtons = MUSIC_PERIODS.map(function (period) {
+    const active = period.value === "1month" ? ' class="is-active"' : "";
+
+    return '<button type="button" data-period="' + period.value + '"' + active + ">" + period.label + "</button>";
+  }).join("");
+
+  show(`
+    <h1 class="view-title">${escapeHtml(heading)}</h1>
+    ${intro}
+
+    <section class="music">
+      <div class="now-playing" id="m-now">Loading…</div>
+
+      <h2 class="music-heading">Recently played</h2>
+      <ul class="recent-list" id="m-recent"></ul>
+
+      <div class="music-top">
+        <h2 class="music-heading">Top albums</h2>
+        <div class="period" id="m-period">${periodButtons}</div>
+      </div>
+      <div class="album-grid" id="m-albums"></div>
+
+      <h2 class="music-heading">Top artists</h2>
+      <ul class="recent-list" id="m-artists"></ul>
+
+      <p class="music-credit">Listening data from <a href="${profile}" target="_blank" rel="noopener noreferrer">Last.fm</a></p>
+    </section>
+  `);
+
+  const now = document.getElementById("m-now");
+  const recent = document.getElementById("m-recent");
+  const period = document.getElementById("m-period");
+  const albums = document.getElementById("m-albums");
+  const artists = document.getElementById("m-artists");
+
+  let topRequest = 0;
+
+  async function loadListening() {
+    try {
+      const tracks = await recentTracks(10);
+
+      if (tracks.length === 0) {
+        now.textContent = "Nothing played yet.";
+        recent.innerHTML = "";
+        return;
+      }
+
+      now.innerHTML = nowPlayingHtml(tracks[0]);
+      recent.innerHTML = recentHtml(tracks);
+    } catch (error) {
+      now.textContent = "Couldn't reach Last.fm. Check the username and API key in content.js, and that your Last.fm profile is public.";
+    }
+  }
+
+  async function loadTop(value) {
+    const request = ++topRequest;
+
+    albums.innerHTML = "";
+    artists.innerHTML = "";
+
+    try {
+      const answers = await Promise.all([
+        lastfm("user.gettopalbums", { period: value, limit: 9 }),
+        lastfm("user.gettopartists", { period: value, limit: 8 })
+      ]);
+
+      // A newer choice was made while waiting, so this answer is out of date.
+      if (request !== topRequest) {
+        return;
+      }
+
+      const albumList = [].concat(answers[0].topalbums.album || []);
+      const artistList = [].concat(answers[1].topartists.artist || []);
+      const empty = '<p class="not-found">Nothing here yet.</p>';
+
+      albums.innerHTML = albumList.length > 0 ? albumList.map(albumHtml).join("") : empty;
+      artists.innerHTML = artistList.length > 0 ? artistList.map(artistHtml).join("") : empty;
+    } catch (error) {
+      albums.innerHTML = '<p class="not-found">Couldn\'t load this right now.</p>';
+    }
+  }
+
+  period.addEventListener("click", function (event) {
+    const value = event.target.dataset.period;
+
+    if (!value) {
+      return;
+    }
+
+    period.querySelectorAll("button").forEach(function (button) {
+      button.classList.toggle("is-active", button === event.target);
+    });
+
+    loadTop(value);
+  });
+
+  loadListening();
+  loadTop("1month");
+
+  // Refreshes now playing every 30 seconds while the page is open.
+  stopMusic();
+  musicTimer = setInterval(function () {
+    if (!document.hidden) {
+      loadListening();
+    }
+  }, 30000);
+
+  setTitle(heading);
+}
+
 function renderNotFound() {
   show(`
     <p class="not-found">That page doesn't exist. <a href="#/">Go back home</a>.</p>
@@ -1562,6 +1759,7 @@ function handleRoute() {
 
   closeMenu();
   closeLightbox();
+  stopMusic();
 
   // The home page has no sidebar.
   document.body.classList.toggle("is-home", page === "");
@@ -1586,6 +1784,9 @@ function handleRoute() {
     setActiveLink("photos");
   } else if (listPage(page)) {
     renderList(listPage(page));
+    setActiveLink(page);
+  } else if (musicSettings() && page === musicSettings().page) {
+    renderMusic();
     setActiveLink(page);
   } else if (customPage(page)) {
     renderPage(customPage(page));

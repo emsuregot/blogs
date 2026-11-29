@@ -71,6 +71,120 @@ function feedLinks() {
   return feedUrl() ? [{ label: "RSS", url: siteRoot + "feed.xml" }] : [];
 }
 
+/* Music: what you're listening to, through Last.fm (see add-music-to-content.js) */
+
+function musicSettings() {
+  if (typeof music === "undefined" || !music || !music.username || !music.apiKey) {
+    return null;
+  }
+
+  return {
+    username: music.username,
+    apiKey: music.apiKey,
+    page: music.page || "music",
+    sidebar: music.sidebar !== false
+  };
+}
+
+const lastfmCache = {};
+
+// Asks Last.fm a question. Answers are kept for 20 seconds so pages don't ask twice.
+async function lastfm(method, extra) {
+  const settings = musicSettings();
+  const query = new URLSearchParams(Object.assign({
+    method: method,
+    user: settings.username,
+    api_key: settings.apiKey,
+    format: "json"
+  }, extra));
+
+  const key = query.toString();
+  const saved = lastfmCache[key];
+
+  if (saved && Date.now() - saved.time < 20000) {
+    return saved.data;
+  }
+
+  const response = await fetch("https://ws.audioscrobbler.com/2.0/?" + key);
+
+  if (!response.ok) {
+    throw new Error("Last.fm answered " + response.status);
+  }
+
+  const data = await response.json();
+
+  if (data.error) {
+    throw new Error(data.message || "Last.fm error " + data.error);
+  }
+
+  lastfmCache[key] = { time: Date.now(), data: data };
+
+  return data;
+}
+
+function fullUrl(url) {
+  return /^https?:\/\//i.test(url || "") ? url : "https://" + (url || "www.last.fm");
+}
+
+// The biggest real picture in a Last.fm image list (Last.fm's grey star means "no picture").
+function lastfmImage(images) {
+  const list = Array.isArray(images) ? images : [];
+
+  for (let i = list.length - 1; i >= 0; i--) {
+    const url = list[i]["#text"];
+
+    if (url && url.indexOf("2a96cbd8b46e442fc41c2b86b821562f") === -1) {
+      return url;
+    }
+  }
+
+  return "";
+}
+
+function parseTrack(track) {
+  const artist = track.artist || {};
+  const album = track.album || {};
+  const attributes = track["@attr"] || {};
+
+  return {
+    title: track.name || "",
+    artist: artist["#text"] || artist.name || "",
+    album: album["#text"] || "",
+    url: fullUrl(track.url),
+    image: lastfmImage(track.image),
+    playing: attributes.nowplaying === "true",
+    time: track.date ? Number(track.date.uts) * 1000 : 0
+  };
+}
+
+async function recentTracks(limit) {
+  const data = await lastfm("user.getrecenttracks", { limit: limit });
+
+  return [].concat(data.recenttracks.track || []).map(parseTrack);
+}
+
+function timeAgo(time) {
+  const minutes = Math.round((Date.now() - time) / 60000);
+
+  if (minutes < 1) {
+    return "just now";
+  }
+
+  if (minutes < 60) {
+    return minutes + " min ago";
+  }
+
+  const hours = Math.floor(minutes / 60);
+
+  if (hours < 24) {
+    return hours + (hours === 1 ? " hour ago" : " hours ago");
+  }
+
+  const days = Math.floor(hours / 24);
+
+  return days + (days === 1 ? " day ago" : " days ago");
+}
+
 // The pages shown in the sidebar and on the home page, in order.
 function siteNav() {
   const items = [{ label: "Writing", route: "writing" }];
@@ -86,6 +200,12 @@ function siteNav() {
   listPages().forEach(function (list) {
     items.push({ label: list.title, route: list.slug });
   });
+
+  const listening = musicSettings();
+
+  if (listening && !pages.some(function (page) { return page.slug === listening.page; })) {
+    items.push({ label: "Music", route: listening.page });
+  }
 
   pages.forEach(function (page) {
     items.push({ label: page.title, route: page.slug });
@@ -134,6 +254,17 @@ function chromeHtml() {
     return '<a href="' + pageUrl("#/" + item.route) + '" data-route="' + escapeHtml(item.route) + '">' + escapeHtml(item.label) + "</a>";
   });
 
+  const listening = musicSettings();
+
+  const musicBlock = listening && listening.sidebar
+    ? `
+      <div class="side-music" id="side-music" hidden>
+        <p class="side-label" id="side-music-label">Now playing</p>
+        <p class="side-track" id="side-music-track"></p>
+      </div>
+    `
+    : "";
+
   const editorLink = showEditorLink
     ? '<a href="' + pageUrl("#/write") + '" data-route="write">Editor</a>'
     : "";
@@ -155,6 +286,8 @@ function chromeHtml() {
         ${editorLink}
       </nav>
 
+      ${musicBlock}
+
       ${linksBlock}
 
       <div class="side-footer">
@@ -166,6 +299,11 @@ function chromeHtml() {
 }
 
 document.body.insertAdjacentHTML("afterbegin", chromeHtml());
+
+// Styles for the newer features (music, photos, lists), on every page.
+if (!document.querySelector('link[href$="extras.css"]')) {
+  document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="' + siteRoot + 'extras.css">');
+}
 
 // Lets feed readers find the RSS feed.
 if (feedUrl()) {
@@ -240,6 +378,50 @@ themeToggle.addEventListener("click", function () {
 
 // The site opens in light mode until you switch it.
 applyTheme(getSavedTheme() || "light");
+
+
+/* Now playing line in the sidebar */
+
+async function updateSidebarMusic() {
+  const box = document.getElementById("side-music");
+
+  if (!box) {
+    return;
+  }
+
+  try {
+    const tracks = await recentTracks(1);
+    const track = tracks[0];
+
+    if (!track) {
+      box.hidden = true;
+      return;
+    }
+
+    const label = document.getElementById("side-music-label");
+    const line = document.getElementById("side-music-track");
+
+    label.innerHTML = track.playing
+      ? '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>Now playing'
+      : "Last played" + (track.time ? " " + timeAgo(track.time) : "");
+
+    line.innerHTML = linkHtml(track.artist ? track.title + " – " + track.artist : track.title, track.url);
+    box.hidden = false;
+  } catch (error) {
+    // If Last.fm can't be reached, the line simply stays hidden.
+    box.hidden = true;
+  }
+}
+
+if (document.getElementById("side-music")) {
+  updateSidebarMusic();
+
+  setInterval(function () {
+    if (!document.hidden) {
+      updateSidebarMusic();
+    }
+  }, 60000);
+}
 
 
 /* Blog post pages */

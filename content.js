@@ -59,7 +59,8 @@ const pages = [
     title: "Music",
     updated: "2026-11-28",
     body:  `
-    # I will include something later, will figure out later.
+
+    ![](https://i.pinimg.com/736x/bd/cf/13/bdcf13d4ae72ce76595869401838551e.jpg)
     `
   
   },
@@ -68,15 +69,24 @@ const pages = [
     title: "Now",
     updated: "2026-11-28",
     body: `
-What I'm focused on at the moment.
-
 ## Working on
 
-- This website, and the apps listed on the [Projects](#/projects) page
+I finally completed the [music](#/music) page. I have connected the lastfm so that you guys can see what im listening to.
 
-## Reading and watching
+![](https://i.pinimg.com/736x/55/9d/0f/559d0f8f4f0376bcff9aa1e8867a1467.jpg)
 
-Write what you're reading, watching or listening to here.
+## What's next?
+I will probably complete the [contact](#/contact) page *(will add my socials too.)* and then work on the [wishlist](#/wishlist) page. I will also try to add a few more projects to the [projects](#/projects) page.
+
+I will probably add my illustrations too and will replace these *pinterest pics*.
+
+![](https://i.pinimg.com/736x/a1/d3/f9/a1d3f9ecc8ed1fce033e33c0a5e11382.jpg)
+
+## Just chilling
+
+Sitting idle probably listening to ambient [music](#/music)
+
+https://i.pinimg.com/736x/01/11/d9/0111d9d3b808880057c86e93782177eb.jpg
 `
   },
   {
@@ -108,6 +118,7 @@ const projects = [
     tag: "Desktop app",
     description: "A black, terminal-style music player for the mp3 files on your computer, with covers and visualizers.",
     url: "https://github.com/emsuregot/light"
+
   },
   {
     name: "youn",
@@ -149,19 +160,30 @@ const photos = [
 //            image  optional, an image link shown as a small square
 const lists = [
   {
-    slug: "wishlist",
-    title: "Wishlist",
-    intro: "Things I'd like to own someday.",
-    items: [
-      { title: "First item", note: "Why I want it.", tag: "Want" },
-      { title: "Second item", url: "https://jeffnet.blog", note: "A link to where I saw it." }
-    ]
-  },
+      slug: "wishlist",
+      title: "Wishlist",
+      intro: "will update soon.\n\n![Wishlist](https://i.pinimg.com/736x/04/65/3c/04653c6ae76250b154e2b839ca255efd.jpg)",
+      items: [
+      //   { 
+      //     title: "First item", 
+      //     note: "Why I want it.", 
+      //     tag: "Want",
+      //     image: "https://picsum.photos/id/1015/700/1000" // Local path
+      //   },
+      //   { 
+      //     title: "Second item", 
+      //     url: "https://jeffnet.blog", 
+      //     note: "A link to where I saw it.",
+      //     image: "https://example.com/photo.jpg" // External URL
+      //   }
+      ]
+    },
   {
     slug: "books",
     title: "Books",
+    intro: "will update soon.\n\n![I dont read much books. I have to manage something >_<](https://i.pinimg.com/736x/04/65/3c/04653c6ae76250b154e2b839ca255efd.jpg)",
     items: [
-      { title: "A book I'm reading", note: "What I think so far.", tag: "Reading", date: "2026-11-28" }
+//      { title: "A book I'm reading", note: "What I think so far.", tag: "Reading", date: "2026-11-28" }
     ]
   }
 ];
@@ -173,3 +195,36 @@ const lists = [
 // The editor writes feed.xml for you when you Publish or Download zip.
 // Use "" to turn it off.
 const siteUrl = "https://jeffnet.blog";
+
+/* ==========================================================================
+   Music: show what you're listening to.
+   Paste this at the BOTTOM of your content.js.
+
+   How it works: Spotify sends what you play to Last.fm (a free service),
+   and your site reads it from there. Setup, once:
+
+   1. Make a free account at last.fm.
+   2. On last.fm go to Settings > Applications and connect Spotify.
+      From then on, everything you play on Spotify appears on Last.fm.
+   3. On last.fm go to Settings > Privacy and make sure "Hide recent
+      listening information" is NOT ticked, so your site is allowed to read it.
+   4. Create an API key at https://www.last.fm/api/account/create
+      (any name and description; leave the callback address empty).
+   5. Fill in your username and the key below.
+
+   The API key can be seen by anyone who views your site's code. That is fine
+   here, because it can only read public listening data. Don't reuse it elsewhere.
+   ========================================================================== */
+
+const music = {
+  username: "emsuregot",
+  apiKey: "94ce1f221b591ca9337bdc601b81e8bd",
+
+  // The address of your music page, for example "music" opens index.html#/music.
+  // If you already have a Music page in "pages", its text is kept and the
+  // listening sections are added underneath it.
+  page: "music",
+
+  // Show a small "Now playing" line in the sidebar of every page.
+  sidebar: true
+};
