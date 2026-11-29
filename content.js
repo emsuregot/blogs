@@ -192,7 +192,8 @@ const lists = [
         title: "Yashica Electro 35 CC",
         note: "Vintage 35mm film rangefinder camera with a beautiful retro design.",
         tag: "Camera",
-        image: "https://natural-camera.com/cdn/shop/products/s-DSC05677_1024x1024%402x.jpg?v=1692316186"
+        image: "https://natural-camera.com/cdn/shop/products/s-DSC05677_1024x1024%402x.jpg?v=1692316186",
+        url: "posts/yashica-electro-35-cc.html"
       },
       {
         title: "Sony Handycam DCR-SR47E Silver",
