@@ -22,19 +22,6 @@
 
 const posts = [
   {
-    slug: "test",
-    title: "testafafaaf",
-    date: "2026-11-29",
-    excerpt: "af",
-    tags: ["test"],
-    body: `
-hello test
-
-# kabutar baji
-    `
-  },
-
-  {
     slug: "yashica-electro-35-cc",
     title: "Yashica Electro 35 CC",
     date: "2026-11-28",
@@ -73,21 +60,6 @@ Short notes, longer essays, and the occasional project write-up. Nothing on a sc
 > A small site that you own is worth more than a big one that you rent.
 
 If you want to see how sites like this are made, [MDN](https://developer.mozilla.org) is a good place to start.
-    `
-  },
-
-  {
-    slug: "writing-in-plain-html",
-    title: "Writing in plain HTML",
-    date: "2026-11-20",
-    body: `
-There is no framework here, no build step and no database. Just HTML, CSS and a little JavaScript.
-
-## Why it works
-
-- Plain files load fast
-- They never break after an update
-- They can be hosted almost anywhere for free
     `
   }
 ];
