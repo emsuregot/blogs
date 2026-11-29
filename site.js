@@ -859,6 +859,13 @@ function renderWriting() {
 
   show(`
     <h1 class="view-title">Writing</h1>
+    <div class="list-intro">
+      <div class="images single">
+        <figure>
+          <img src="https://i.ibb.co/wF7B2dRv/Untitled-Artwork-4.png" alt="Writing">
+        </figure>
+      </div>
+    </div>
 
     <div class="filter">
       <input id="w-search" class="search-field" type="search" placeholder="Search posts" aria-label="Search posts" autocomplete="off">

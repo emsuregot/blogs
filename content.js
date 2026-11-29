@@ -72,12 +72,15 @@ const pages = [
     title: "Now",
     updated: "2026-11-29",
     body: `
+
+*pushing the last update of the day 22:38 29th november 2026.*
+
 ## Working on
 
 - Working on illustrations.
-- The [Gears](#/gears) page is almost there, i will add more items to it.
 
 ## New!
+- Check out the [wishlist](#/wishlist) page, where i will be adding the things i want to buy in the future.
 - Added the [art page](#/art), so that you can see my illustrations and artworks. (linked )
 - Added the [newsletter](#/newsletter) page, so that you can subscribe to it.
 - Added the [rss](feed.xml) feed to the website, so that you can subscribe to it.
@@ -87,7 +90,7 @@ const pages = [
 ![](https://i.ibb.co/m5QJNbLz/Untitled-Artwork-7.png)
 
 ## What's next?
-I will probably complete the [contact](#/contact) page *(will add my socials too.)* and then work on the [wishlist](#/wishlist) page. I am figuring out how i can creatively write the [books](#/books) page. I will also try to add a few more projects to the [projects](#/projects) page.
+- Will add video thing for my blog posts, also few more cool things soon.
 
 I have added most of the illustrations i did in minutes, tho in [photos](#/photos), the pictures are **not mine**. I have saved all the links of the pictures i have used in the website, will probably look after some fast image hosting website and then put the images i clicked. I will try to add more of my illustrations in the future.
 
@@ -110,7 +113,8 @@ You can also find me on [GitHub](https://github.com/emsuregot/).
 
 ![](https://i.ibb.co/Gfb2BbcJ/Untitled-Artwork-3.png)
 
-## Reach me OUT.
+## Reach me OUT. 
+*for any grammatical mistakes, or if any link is not working, or if you have any suggestions for the website, or if you want to send message to me just drop it below* >_<
 `
   }
 ];
@@ -182,21 +186,21 @@ const lists = [
   {
       slug: "wishlist",
       title: "Wishlist",
-      intro: "underconstruction.\n\n![Wishlist](https://i.pinimg.com/736x/04/65/3c/04653c6ae76250b154e2b839ca255efd.jpg)",
-      /*items: [
-         { 
-           title: "First item", 
-           note: "Why I want it.", 
-           tag: "Want",
-           image: "https://picsum.photos/id/1015/700/1000" // Local path
-         },
-      //   { 
-      //     title: "Second item", 
-      //     url: "https://jeffnet.blog", 
-      //     note: "A link to where I saw it.",
-      //     image: "https://example.com/photo.jpg" // External URL
-      //   }
-      ]*/
+      intro: "one day soon.\n\n![](https://i.ibb.co/Y4kJxB46/Untitled-Artwork-3.png)",
+      items: [
+      {
+        title: "Yashica Electro 35 CC",
+        note: "Vintage 35mm film rangefinder camera with a beautiful retro design.",
+        tag: "Camera",
+        image: "https://natural-camera.com/cdn/shop/products/s-DSC05677_1024x1024%402x.jpg?v=1692316186"
+      },
+      {
+        title: "Sony Handycam DCR-SR47E Silver",
+        note: "Vintage silver HDD camcorder with a nostalgic Y2K aesthetic, will probably get this before yashica, by this december",
+        tag: "Camera",
+        image: "https://d17bck4wpaw2mg.cloudfront.net/att/a/2/7/u/a27u08/l5b6.jpg"
+      },
+      ]
     },
 {
     slug: "books",
@@ -220,12 +224,86 @@ const lists = [
     intro: "Devices and tools I use daily.\n\n![](https://i.ibb.co/67XcBxH7/Your-paragraph-text.png)",
     items: [
       {
-        title: "Iphone 12 mini",
+        title: "iPhone 12 mini",
         category: "Phone",
-        specs: ["iOS", "small size"],
+        specs: ["iOS", "Small size"],
         since: "2026",
-        note: "Compact smartphone."
+        note: "Compact smartphone.",
+        image: "https://www.designinfo.in/wp-content/uploads/2022/09/Apple-IPhone-12-Mini-Black-6-485x485.jpg"
+      },
+      {
+        title: "iPad Air M1",
+        category: "iPad",
+        specs: ["iPadOS", "M1 chip"],
+        since: "2024",
+        note: "Tablet.",
+        image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRWosf_EaWMeJ-_eNPcycEt3bcdynOM60Q6WSuNZOUMttRHhddND2kUQtu1&s=10"
+      },
+      {
+        title: "realme 9i",
+        category: "Phone",
+        specs: ["Android", "Large display"],
+        since: "2024",
+        note: "Android smartphone.",
+        image: "https://rukminim3.flixcart.com/image/480/480/xif0q/mobile/o/b/a/-original-imaghbequzj25wy2.jpeg?q=90"
+      },
+      {
+        title: "Nokia 2660 Flip",
+        category: "Phone",
+        specs: ["KaiOS", "Flip phone"],
+        since: "2025",
+        note: "Classic flip phone.",
+        image: "https://image-cdn.ubuy.com/500_500_100/6a6d1c1ba96bd5867707c040-ubuy-online-shopping.jpg"
+      },
+      {
+        title: "HP Old Office",
+        category: "Laptop",
+        specs: ["Arch Linux", "Windows"],
+        since: "2023",
+        note: "Old office laptop. Arch Linux is currently broken.",
+        image: "https://rukmini1.flixcart.com/image/1500/1500/xif0q/computer/6/k/x/-original-imahg4utufuguhnn.jpeg?q=70"
+      },
+      {
+        title: "Casio F-91W",
+        category: "Watch",
+        specs: ["Digital", "Resin strap"],
+        since: "2024",
+        note: "Classic digital watch.",
+        image: "https://www.casio.com/content/dam/casio/product-info/locales/in/en/timepiece/product/watch/F/F9/F91/f-91w-3/assets/F-91W-3.png.transform/main-visual-sp/image.png"
+      },
+      {
+        title: "Casio F-91W Chain",
+        category: "Watch",
+        specs: ["Digital", "Metal chain strap"],
+        since: "2024",
+        note: "F-91W with a metal chain strap.",
+        image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_CYfImxMeNTgE9gHv9-It6X7i0ICqSp91DyQx5YXNa6AQUdXBYw56Vrc&s=10"
+      },
+      {
+        title: "Apple Wired EarPods",
+        category: "Headphones",
+        specs: ["Wired", "Apple"],
+        since: "2025",
+        note: "Apple wired earphones.",
+        image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT07vhZJddMwjnRvPPc2yYaH19S9I3pS1NILsJ8cQ3TLtcYjKShErhw1GQw&s=10"
+      },
+      {
+        title: "Tangzu Wan'er SG2 RedLion Edition",
+        category: "Headphones",
+        specs: ["Wired", "In-ear monitors", "RedLion Edition"],
+        since: "2026",
+        note: "Wired in-ear monitors.",
+        image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS5kFGHzb8GsiVuLH9D1aqsryhDbiUZpeG-Jf3l_zSVmw&s=10"
+      },
+      {
+        title: "realme Buds T310",
+        category: "Headphones",
+        specs: ["Bluetooth", "Wireless", "ANC"],
+        since: "2025",
+        note: "True wireless earbuds.",
+        image: "https://rukmini1.flixcart.com/image/1500/1500/xif0q/headphone/p/6/n/buds-t310-realme-enriched-transparent-original-imahe6hbc29h58rk.png?q=70"
       }
+
     ]
   }
 ];
