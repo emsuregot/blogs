@@ -8,12 +8,142 @@
 .list-item.is-got h2 { text-decoration: line-through; opacity: 0.6; }
 .list-image img { width: 64px; height: 64px; object-fit: cover; border-radius: 4px; }
 .list-body { flex: 1; }
-.book-grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.5rem; margin-top: 1.5rem; }
-.book-item { display: flex; gap: 1rem; }
-.book-cover { width: 72px; height: 108px; flex-shrink: 0; background: #222; border-radius: 3px; overflow: hidden; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0.4rem; font-size: 0.75rem; }
-.book-cover img { width: 100%; height: 100%; object-fit: cover; }
-.book-progress { height: 4px; background: #333; border-radius: 2px; margin: 0.4rem 0; overflow: hidden; }
-.book-progress span { display: block; height: 100%; background: currentColor; }
+
+
+/* ==========================================================================
+   Books: a shelf of big covers with small text underneath.
+   ========================================================================== */
+
+.book-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 36px 22px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.book-item {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* The cover. It fills the width of its column and keeps a book's 2:3 shape. */
+.book-cover {
+  display: block;
+  flex-shrink: 0;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: 2px 6px 6px 2px;
+  background: transparent;
+}
+
+.book-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Covers are grey until you point at them, like your Music page. */
+.book-item:hover .book-cover img,
+.book-item:focus-within .book-cover img {
+  filter: none;
+}
+
+/* A book with no picture gets its title printed on a plain cover. */
+.book-cover.is-typo {
+  display: flex;
+  align-items: flex-end;
+  padding: 14px 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* Small text underneath */
+.book-info {
+  min-width: 0;
+}
+
+.book-info h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.book-info h2 a {
+  text-decoration: none;
+}
+
+.book-info h2 a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.book-tag {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.book-info .meta {
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.book-rating {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  letter-spacing: 2px;
+}
+
+.book-progress {
+  height: 2px;
+  margin: 8px 0;
+  overflow: hidden;
+  border-radius: 0;
+  background: var(--border);
+}
+
+.book-progress span {
+  display: block;
+  height: 100%;
+  background: var(--text);
+}
+
+.book-info p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 480px) {
+  .book-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 16px;
+  }
+}
+
+/* If the cover already shows the title, don't repeat it underneath (when it isn't a link). */
+.book-cover.is-typo + .book-info h2:not(:has(a)) {
+  display: none;
+}
+
+
 .gear-category { margin-top: 2rem; }
 .gear-specs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
 .gear-specs span { font-size: 0.75rem; padding: 0.15rem 0.5rem; border: 1px solid var(--border, #333); border-radius: 3px; }

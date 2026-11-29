@@ -201,30 +201,24 @@ const lists = [
 {
     slug: "books",
     title: "Books",
-      intro: "Books I'm reading or recommend. Will update soon.\n\n![Hello books, I am under the water.](https://i.ibb.co/rGJf9wP1/Untitled-Artwork-5.png)",
-    // items: [
-    //   {
-    //     title: "Structure and Interpretation of Computer Programs",
-    //     author: "Abelson and Sussman",
-    //     tag: "Reading",
-    //     progress: 40,
-    //     isbn: "9780262510875",
-    //     note: "Slow going, worth it."
-    //   }
-    // ]
+      intro: "Books I'm reading or recommend. \n\n![](https://i.ibb.co/rGJf9wP1/Untitled-Artwork-5.png)",
+    items: [
+      {
+        title: "Structure and Interpretation of Computer Programs",
+        author: "Abelson and Sussman",
+        tag: "Reading",
+        progress: 40,
+        isbn: "9780262510875",
+        note: "Slow going, worth it."
+      },
+      
+    ]
   },
   {
     slug: "gears",
     title: "Gears",
-    intro: "Devices and tools I use daily. Will update soon.\n\n![magnificientsetups.com](https://i.ibb.co/67XcBxH7/Your-paragraph-text.png)",
-    /*items: [
-      {
-        title: "Yashica Electro 35 CC",
-        category: "Camera",
-        specs: ["35mm", "Rangefinder", "f/1.8"],
-        since: "2025",
-        note: "Compact film rangefinder."
-      },
+    intro: "Devices and tools I use daily.\n\n![](https://i.ibb.co/67XcBxH7/Your-paragraph-text.png)",
+    items: [
       {
         title: "Iphone 12 mini",
         category: "Phone",
@@ -232,7 +226,7 @@ const lists = [
         since: "2026",
         note: "Compact smartphone."
       }
-    ]*/
+    ]
   }
 ];
 
