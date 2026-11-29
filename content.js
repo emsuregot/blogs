@@ -25,7 +25,7 @@ const homeLines = [
 
 // The About page. Leave a blank line between paragraphs.
 const about = `
-![A photo of me](https://picsum.photos/id/1025/900/600)
+![im likely to be ascii](https://i.ibb.co/fYXHMHw7/Untitled-Design.jpg)
 
 I am Juman, a 12th standard student. I love to code and explore new technologies. This blog is my personal space where i share my thoughts, experiences, personal life and projects. 
 
