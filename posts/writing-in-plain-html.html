@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Writing in plain HTML | Your Name</title>
+  <title>Writing in plain HTML | jeffnet</title>
   <meta name="description" content="There is no framework here, no build step and no database. Just HTML, CSS and a little JavaScript. Why it works Plain files load fast They n…">
   <meta property="og:title" content="Writing in plain HTML">
   <meta property="og:description" content="There is no framework here, no build step and no database. Just HTML, CSS and a little JavaScript. Why it works Plain files load fast They n…">
@@ -13,8 +13,7 @@
     (function () {
       try {
         var saved = localStorage.getItem("theme");
-        var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-        document.documentElement.setAttribute("data-theme", saved || (dark ? "dark" : "light"));
+        document.documentElement.setAttribute("data-theme", saved || "light");
       } catch (error) {}
     })();
   </script>
@@ -31,7 +30,7 @@
     <div class="view">
       <article class="article">
         <h1>Writing in plain HTML</h1>
-        <span class="meta">20 November 2026</span>
+        <span class="meta">20 November 2026 · 1 min read</span>
         <p>There is no framework here, no build step and no database. Just HTML, CSS and a little JavaScript.</p>
         <h2>Why it works</h2>
         <ul><li>Plain files load fast</li><li>They never break after an update</li><li>They can be hosted almost anywhere for free</li></ul>
