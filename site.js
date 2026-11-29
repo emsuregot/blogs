@@ -920,6 +920,7 @@ function renderAbout() {
   setTitle("About");
 }
 
+
 function renderProjects() {
   const items = projects.map(function (project) {
     const name = project.url ? linkHtml(project.name, project.url) : escapeHtml(project.name);
@@ -941,10 +942,19 @@ function renderProjects() {
     `;
   });
 
-  show('<h1 class="view-title">Projects</h1><ul class="post-list">' + items.join("") + "</ul>");
+  const banner = projectsImage
+    ? '<img class="home-image" src="' + escapeHtml(safeUrl(projectsImage)) + '" alt="Projects">'
+    : "";
+
+  show(
+    '<h1 class="view-title">Projects</h1>' +
+    banner +
+    '<ul class="post-list">' + items.join("") + "</ul>"
+  );
 
   setTitle("Projects");
 }
+
 
 // One of the extra pages from content.js.
 function renderPage(page) {

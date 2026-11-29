@@ -23,6 +23,7 @@ const homeLines = [
   "welcome to jeffnet bwahahahah."
 ];
 
+
 // The About page. Leave a blank line between paragraphs.
 const about = `
 ![im likely to be ascii](https://i.ibb.co/fYXHMHw7/Untitled-Design.jpg)
@@ -33,13 +34,15 @@ There is nothing much, i will keep it simple and straight forward cause i respec
 
 Hobbies: Coding, photography, editing, cinematography, music.
 
-I write here whenever I have something worth saying. You can reach me at [hello@example.com](mailto:hello@example.com).
+*Will soon update my social links, so that you can reach me easily.*
+
+I write here whenever I have something worth saying. You can reach me at [deepjuman@gmail.com](https://mail.google.com/mail/u/0/#inbox?compose=DmwnWrRtsNPfjvnmWlLdxlHzHBTdJfjQMnVlPSgBwvwpdtGXFPXNTXslFmLBJQCrvXXwgZRXhncg).
 `;
 
 // Shown in the sidebar and on the home page. Add or remove lines as you like.
 const socialLinks = [
   { label: "GitHub", url: "https://github.com/emsuregot/" },
-  { label: "Email", url: "mailto:deepjuman@gmail.com" }
+  { label: "Email", url: "https://mail.google.com/mail/u/0/#inbox?compose=DmwnWrRtsNPfjvnmWlLdxlHzHBTdJfjQMnVlPSgBwvwpdtGXFPXNTXslFmLBJQCrvXXwgZRXhncg" }
 ];
 
 // Extra pages. Each one gets its own address, a link in the sidebar and a link
@@ -60,7 +63,7 @@ const pages = [
     updated: "2026-11-29",
     body:  `
 
-    ![](https://i.pinimg.com/736x/bd/cf/13/bdcf13d4ae72ce76595869401838551e.jpg)
+    ![](https://i.ibb.co/7JtY2mYb/Untitled-Artwork-6.png)
     `
   
   },
@@ -71,22 +74,25 @@ const pages = [
     body: `
 ## Working on
 
-I finally completed the [music](#/music) page. I have connected the lastfm so that you guys can see what im listening to.
+- Working on illustrations and newsletter. 
+- Added the [rss](feed.xml) feed to the website, so that you can subscribe to it.
+- I finally completed the [music](#/music) page. I have connected the lastfm so that you guys can see what im listening to.
 
-![](https://i.pinimg.com/736x/55/9d/0f/559d0f8f4f0376bcff9aa1e8867a1467.jpg)
+
+![](https://i.ibb.co/m5QJNbLz/Untitled-Artwork-7.png)
 
 ## What's next?
-I will probably complete the [contact](#/contact) page *(will add my socials too.)* and then work on the [wishlist](#/wishlist) page. I will also try to add a few more projects to the [projects](#/projects) page.
+I will probably complete the [contact](#/contact) page *(will add my socials too.)* and then work on the [wishlist](#/wishlist) page. I am figuring out how i can creatively write the [books](#/books) page. I will also try to add a few more projects to the [projects](#/projects) page.
 
-I will probably add my illustrations too and will replace these *pinterest pics*.
+I have added most of the illustrations i did in minutes, tho in [photos](#/photos), the pictures are **not mine**. I have saved all the links of the pictures i have used in the website, will probably look after some fast image hosting website and then put the images i clicked. I will try to add more of my illustrations in the future.
 
-![](https://i.pinimg.com/736x/a1/d3/f9/a1d3f9ecc8ed1fce033e33c0a5e11382.jpg)
+![unknown](https://i.pinimg.com/736x/a1/d3/f9/a1d3f9ecc8ed1fce033e33c0a5e11382.jpg)
 
 ## Just chilling
 
-Sitting idle probably listening to ambient [music](#/music)
+Sitting idle or probably listening to [music](#/music)
 
-https://i.pinimg.com/736x/01/11/d9/0111d9d3b808880057c86e93782177eb.jpg
+https://i.ibb.co/JWPR3qPf/Untitled-Artwork-8.png
 `
   },
   {
@@ -96,6 +102,8 @@ https://i.pinimg.com/736x/01/11/d9/0111d9d3b808880057c86e93782177eb.jpg
 The best way to reach me is by email: [deepjuman@gmail.com](mailto:deepjuman@gmail.com).
 
 You can also find me on [GitHub](https://github.com/emsuregot/).
+
+![](https://i.ibb.co/Gfb2BbcJ/Untitled-Artwork-3.png)
 `
   }
 ];
@@ -107,7 +115,10 @@ You can also find me on [GitHub](https://github.com/emsuregot/).
 //   image        optional, an image link
 //   tag          optional, a short label such as "Windows app"
 //   description  a sentence or two (links and **bold** work here too)
+const projectsImage = "https://i.ibb.co/m5QJNbLz/Untitled-Artwork-7.png";
 const projects = [
+  
+
   {
     name: "Hyoku",
     tag: "Windows app",
@@ -132,14 +143,16 @@ const projects = [
   }
 ];
 
-// Show an "Editor" link in the sidebar. Keep this false on the live site,
-// and open the editor yourself at  index.html#/write
 const showEditorLink = false;
 
 const photos = [
-  { url: "https://picsum.photos/id/1018/1000/700", caption: "Morning in the hills", date: "2026-11-27" },
-  { url: "https://picsum.photos/id/1015/700/1000", caption: "The river bend", date: "2026-11-26" },
-  { url: "https://picsum.photos/id/1039/1000/700" }
+  { url: "https://i.pinimg.com/736x/27/23/ce/2723cec406448d942291e1f17863f011.jpg", caption: "pinterest image", date: "2026-11-27" },
+  { url: "https://i.pinimg.com/736x/d6/64/35/d6643594eb62156a631eb60685b72a16.jpg", caption: "pinterest image", date: "2026-11-26" },
+  { url: "https://i.pinimg.com/736x/31/1f/62/311f62f99e0ed3d6a39ed58a6010f5a8.jpg", caption: "pinterest image" },
+  { url: "https://i.pinimg.com/736x/8b/76/fe/8b76feb327f04925b8891d93e51eaab7.jpg", caption: "pinterest image" },
+  { url: "https://i.pinimg.com/736x/a1/d3/f9/a1d3f9ecc8ed1fce033e33c0a5e11382.jpg", caption: "pinterest image" },
+  { url: "https://i.pinimg.com/1200x/ea/85/29/ea85290f2da8c03b972516485175e1e2.jpg", caption: "pinterest image" },
+  { url: "https://i.pinimg.com/736x/a1/c9/8c/a1c98c193a1fec791030d0780113c598.jpg", caption: "pinterest image" },  
 ];
 
 
@@ -162,7 +175,7 @@ const lists = [
   {
       slug: "wishlist",
       title: "Wishlist",
-      intro: "will update soon.\n\n![Wishlist](https://i.pinimg.com/736x/04/65/3c/04653c6ae76250b154e2b839ca255efd.jpg)",
+      intro: "underconstruction.\n\n![Wishlist](https://i.pinimg.com/736x/04/65/3c/04653c6ae76250b154e2b839ca255efd.jpg)",
       items: [
       //   { 
       //     title: "First item", 
@@ -181,10 +194,15 @@ const lists = [
   {
     slug: "books",
     title: "Books",
-    intro: "will update soon.\n\n![I dont read much books. I have to manage something >_<](https://i.pinimg.com/736x/04/65/3c/04653c6ae76250b154e2b839ca255efd.jpg)",
+    intro: "underconstruction.\n\n![I dont read much books. I have to manage something >_<](https://i.ibb.co/rGJf9wP1/Untitled-Artwork-5.png)",
     items: [
 //      { title: "A book I'm reading", note: "What I think so far.", tag: "Reading", date: "2026-11-28" }
     ]
+  },
+  {
+    slug: "gears",
+    title: "Gears",
+    intro: "underconstruction.\n\n![I will list all my devices, gears, products here.](https://i.pinimg.com/1200x/0e/93/34/0e9334fa21c14bdef0bd014bbb8d68b3.jpg)",
   }
 ];
 
