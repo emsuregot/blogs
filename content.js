@@ -109,6 +109,8 @@ The best way to reach me is by email: [deepjuman@gmail.com](mailto:deepjuman@gma
 You can also find me on [GitHub](https://github.com/emsuregot/).
 
 ![](https://i.ibb.co/Gfb2BbcJ/Untitled-Artwork-3.png)
+
+## Reach me OUT.
 `
   }
 ];
@@ -338,10 +340,10 @@ const contact = {
 const art = {
   instagram: "https://www.instagram.com/emsuregot/",
   behold: "https://feeds.behold.so/mu4VZJ4BWtT3CRP6O8GI",
-/*  items: [
-    { url: "https://picsum.photos/id/1025/900/1100", caption: "A drawing", date: "2026-11-20", link: "https://www.instagram.com/p/example/" },
-    { url: "https://picsum.photos/id/1043/1100/800", caption: "Another one", date: "2026-11-10" }
-  ]*/
+  items: [
+    { url: "https://ik.imagekit.io/rhs5tvh3k/radiohead.png?updatedAt=1791742477629", caption: "Radiohead", date: "2026-11-20", link: "" },
+    { url: "https://ik.imagekit.io/rhs5tvh3k/localtrain.png?updatedAt=1791742474014", caption: "Local train", date: "2026-11-10" }
+  ]
 };
 
 
