@@ -22,6 +22,15 @@
 
 const posts = [
   {
+    slug: "test",
+    title: "test",
+    date: "2026-11-29",
+    body: `
+
+    `
+  },
+
+  {
     slug: "yashica-electro-35-cc",
     title: "Yashica Electro 35 CC",
     date: "2026-11-28",
