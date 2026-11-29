@@ -23,11 +23,14 @@
 const posts = [
   {
     slug: "test",
-    title: "test",
+    title: "testafafaaf",
     date: "2026-11-29",
+    excerpt: "af",
     tags: ["test"],
     body: `
 hello test
+
+# kabutar baji
     `
   },
 
