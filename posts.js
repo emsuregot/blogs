@@ -22,6 +22,16 @@
 
 const posts = [
   {
+    slug: "test-feed",
+    title: "test feed",
+    date: "2026-11-29",
+    tags: ["test","tags","helloworld"],
+    body: `
+testing it
+    `
+  },
+
+  {
     slug: "yashica-electro-35-cc",
     title: "Yashica Electro 35 CC",
     date: "2026-11-28",
