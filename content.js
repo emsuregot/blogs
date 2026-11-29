@@ -42,7 +42,8 @@ I write here whenever I have something worth saying. You can reach me at [deepju
 // Shown in the sidebar and on the home page. Add or remove lines as you like.
 const socialLinks = [
   { label: "GitHub", url: "https://github.com/emsuregot/" },
-  { label: "Email", url: "https://mail.google.com/mail/u/0/#inbox?compose=DmwnWrRtsNPfjvnmWlLdxlHzHBTdJfjQMnVlPSgBwvwpdtGXFPXNTXslFmLBJQCrvXXwgZRXhncg" }
+  { label: "LinkedIn", url: "https://www.linkedin.com/in/jumandeep" },
+  { label: "Instagram", url: "https://www.instagram.com/emsuregot/" },
 ];
 
 // Extra pages. Each one gets its own address, a link in the sidebar and a link
