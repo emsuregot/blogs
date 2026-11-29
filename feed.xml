@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>jeffnet</title>
+    <link>https://jeffnet.blog/</link>
+    <description>Latest posts from jeffnet</description>
+    <item>
+      <title>test feed</title>
+      <link>https://jeffnet.blog/posts/test-feed.html</link>
+      <guid isPermaLink="true">https://jeffnet.blog/posts/test-feed.html</guid>
+      <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
+      <description>testing it</description>
+    </item>
+    <item>
+      <title>Yashica Electro 35 CC</title>
+      <link>https://jeffnet.blog/posts/yashica-electro-35-cc.html</link>
+      <guid isPermaLink="true">https://jeffnet.blog/posts/yashica-electro-35-cc.html</guid>
+      <pubDate>Sat, 28 Nov 2026 00:00:00 GMT</pubDate>
+      <description>wishlist 1</description>
+    </item>
+    <item>
+      <title>Hello, world</title>
+      <link>https://jeffnet.blog/posts/hello-world.html</link>
+      <guid isPermaLink="true">https://jeffnet.blog/posts/hello-world.html</guid>
+      <pubDate>Thu, 26 Nov 2026 00:00:00 GMT</pubDate>
+      <description>bot post</description>
+    </item>
+    <item>
+      <title>Writing in plain HTML</title>
+      <link>https://jeffnet.blog/posts/writing-in-plain-html.html</link>
+      <guid isPermaLink="true">https://jeffnet.blog/posts/writing-in-plain-html.html</guid>
+      <pubDate>Fri, 20 Nov 2026 00:00:00 GMT</pubDate>
+      <description>There is no framework here, no build step and no database. Just HTML, CSS and a little JavaScript. Why it works Plain files load fast They n…</description>
+    </item>
+  </channel>
+</rss>
