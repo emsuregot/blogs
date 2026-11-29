@@ -920,7 +920,6 @@ function renderAbout() {
   setTitle("About");
 }
 
-
 function renderProjects() {
   const items = projects.map(function (project) {
     const name = project.url ? linkHtml(project.name, project.url) : escapeHtml(project.name);
@@ -942,19 +941,10 @@ function renderProjects() {
     `;
   });
 
-  const banner = projectsImage
-    ? '<img class="home-image" src="' + escapeHtml(safeUrl(projectsImage)) + '" alt="Projects">'
-    : "";
-
-  show(
-    '<h1 class="view-title">Projects</h1>' +
-    banner +
-    '<ul class="post-list">' + items.join("") + "</ul>"
-  );
+  show('<h1 class="view-title">Projects</h1><ul class="post-list">' + items.join("") + "</ul>");
 
   setTitle("Projects");
 }
-
 
 // One of the extra pages from content.js.
 function renderPage(page) {
@@ -974,6 +964,7 @@ function renderPage(page) {
 /* Photos page and its viewer */
 
 let lightboxIndex = 0;
+let lightboxItems = [];
 
 function ensureLightbox() {
   let box = document.getElementById("lightbox");
@@ -1010,18 +1001,23 @@ function ensureLightbox() {
 }
 
 function showLightboxPhoto() {
-  const photo = photoList()[lightboxIndex];
+  const photo = lightboxItems[lightboxIndex];
   const image = document.getElementById("lightbox-image");
   const caption = document.getElementById("lightbox-caption");
 
+  const text = [photo.caption, formatDate(photo.date)].filter(Boolean).join(" · ");
+  const label = /instagram\.com/i.test(photo.link || "") ? "View on Instagram" : "Open link";
+  const link = photo.link ? linkHtml(label, photo.link) : "";
+
   image.src = safeUrl(photo.url);
   image.alt = photo.caption || "";
-  caption.textContent = [photo.caption, formatDate(photo.date)].filter(Boolean).join(" · ");
+  caption.innerHTML = escapeHtml(text) + (text && link ? " · " : "") + link;
 }
 
-function openLightbox(index) {
+function openLightbox(index, items) {
   const box = ensureLightbox();
 
+  lightboxItems = items || photoList();
   lightboxIndex = index;
   showLightboxPhoto();
 
@@ -1041,7 +1037,7 @@ function closeLightbox() {
 }
 
 function stepLightbox(step) {
-  const total = photoList().length;
+  const total = lightboxItems.length;
 
   lightboxIndex = (lightboxIndex + step + total) % total;
   showLightboxPhoto();
@@ -1080,7 +1076,7 @@ function renderPhotos() {
     const button = event.target.closest("button");
 
     if (button) {
-      openLightbox(Number(button.dataset.index));
+      openLightbox(Number(button.dataset.index), photoList());
     }
   });
 
@@ -1097,6 +1093,17 @@ function listPage(slug) {
 }
 
 function renderList(list) {
+  // Wishlist, books and gears have their own layouts (see pages.js).
+  const layout = typeof listLayouts === "undefined"
+    ? null
+    : listLayouts[String(list.type || list.slug || "").toLowerCase()];
+
+  if (layout) {
+    layout(list);
+    setTitle(list.title);
+    return;
+  }
+
   const intro = list.intro ? '<div class="list-intro">' + renderMarkdown(list.intro) + "</div>" : "";
 
   const items = (list.items || []).map(function (item) {
@@ -1797,6 +1804,15 @@ function handleRoute() {
     setActiveLink(page);
   } else if (musicSettings() && page === musicSettings().page) {
     renderMusic();
+    setActiveLink(page);
+  } else if (artSettings() && page === artSettings().page) {
+    renderArt();
+    setActiveLink(page);
+  } else if (newsletterSettings() && page === newsletterSettings().page) {
+    renderNewsletter();
+    setActiveLink(page);
+  } else if (contactSettings() && page === contactSettings().page) {
+    renderContact();
     setActiveLink(page);
   } else if (customPage(page)) {
     renderPage(customPage(page));

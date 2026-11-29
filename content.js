@@ -74,7 +74,12 @@ const pages = [
     body: `
 ## Working on
 
-- Working on illustrations and newsletter. 
+- Working on illustrations.
+- The [Gears](#/gears) page is almost there, i will add more items to it.
+
+## New!
+- Added the [art page](#/art), so that you can see my illustrations and artworks. (linked )
+- Added the [newsletter](#/newsletter) page, so that you can subscribe to it.
 - Added the [rss](feed.xml) feed to the website, so that you can subscribe to it.
 - I finally completed the [music](#/music) page. I have connected the lastfm so that you guys can see what im listening to.
 
@@ -176,33 +181,56 @@ const lists = [
       slug: "wishlist",
       title: "Wishlist",
       intro: "underconstruction.\n\n![Wishlist](https://i.pinimg.com/736x/04/65/3c/04653c6ae76250b154e2b839ca255efd.jpg)",
-      items: [
-      //   { 
-      //     title: "First item", 
-      //     note: "Why I want it.", 
-      //     tag: "Want",
-      //     image: "https://picsum.photos/id/1015/700/1000" // Local path
-      //   },
+      /*items: [
+         { 
+           title: "First item", 
+           note: "Why I want it.", 
+           tag: "Want",
+           image: "https://picsum.photos/id/1015/700/1000" // Local path
+         },
       //   { 
       //     title: "Second item", 
       //     url: "https://jeffnet.blog", 
       //     note: "A link to where I saw it.",
       //     image: "https://example.com/photo.jpg" // External URL
       //   }
-      ]
+      ]*/
     },
-  {
+{
     slug: "books",
     title: "Books",
-    intro: "underconstruction.\n\n![I dont read much books. I have to manage something >_<](https://i.ibb.co/rGJf9wP1/Untitled-Artwork-5.png)",
-    items: [
-//      { title: "A book I'm reading", note: "What I think so far.", tag: "Reading", date: "2026-11-28" }
-    ]
+      intro: "Books I'm reading or recommend. Will update soon.\n\n![Hello books, I am under the water.](https://i.ibb.co/rGJf9wP1/Untitled-Artwork-5.png)",
+    // items: [
+    //   {
+    //     title: "Structure and Interpretation of Computer Programs",
+    //     author: "Abelson and Sussman",
+    //     tag: "Reading",
+    //     progress: 40,
+    //     isbn: "9780262510875",
+    //     note: "Slow going, worth it."
+    //   }
+    // ]
   },
   {
     slug: "gears",
     title: "Gears",
-    intro: "underconstruction.\n\n![I will list all my devices, gears, products here.](https://i.pinimg.com/1200x/0e/93/34/0e9334fa21c14bdef0bd014bbb8d68b3.jpg)",
+    intro: "Devices and tools I use daily. Will update soon.\n\n![magnificientsetups.com](https://i.ibb.co/67XcBxH7/Your-paragraph-text.png)",
+    /*items: [
+      {
+        title: "Yashica Electro 35 CC",
+        category: "Camera",
+        specs: ["35mm", "Rangefinder", "f/1.8"],
+        since: "2025",
+        note: "Compact film rangefinder."
+      },
+      {
+        title: "Iphone 12 mini",
+        category: "Phone",
+        specs: ["iOS", "small size"],
+        since: "2026",
+        note: "Compact smartphone."
+      }
+    ]*/
   }
 ];
 
@@ -246,3 +274,108 @@ const music = {
   // Show a small "Now playing" line in the sidebar of every page.
   sidebar: true
 };
+
+/* ==========================================================================
+   Paste everything you want from below at the BOTTOM of your content.js.
+   (Your own text in content.js stays exactly as it is.)
+
+   Every part is optional. Leave one out and that page simply doesn't appear.
+   ========================================================================== */
+
+
+// NEWSLETTER (Buttondown)
+// Adds a Newsletter page and a small sign-up box at the end of every post.
+// Your Buttondown username is the last part of your Buttondown address.
+// If you already have a "newsletter" page in "pages", your own text is kept
+// and the sign-up form is added under it.
+  const newsletter = {
+    username: "jeffnet",
+    title: "Newsletter",
+    text: "New posts and notes, now and then. No spam.",
+    page: "newsletter",
+
+    // false = no sign-up box at the end of posts.
+    posts: true,
+
+    // false = hide the "Read past issues" link.
+    archive: true
+  };
+
+
+// CONTACT FORM
+// Turns your Contact page into a working form. Your own text stays on top.
+// A form service receives the message and emails it to you.
+//
+// Pick one (both are free for a small site):
+//   Formspree  formspree.io. Create a form, then use its address as the endpoint:
+//              "https://formspree.io/f/yourformid"   (50 messages a month)
+//   Web3Forms  web3forms.com. Get an access key by email, then use:
+//              endpoint: "https://api.web3forms.com/submit"
+//              extra: { access_key: "your-key" }     (250 messages a month)
+const contact = {
+  endpoint: "https://api.web3forms.com/submit",
+  extra: {
+    access_key: "d62799a5-4d37-4f1e-95b3-eb730424dec6"
+  }
+};
+
+
+// ART
+// Adds an Art page with a grid of your artwork. Click one to see it large.
+//
+//   instagram  your Instagram address, shown as a "Follow on Instagram" link
+//   behold     optional. Your newest Instagram posts appear by themselves.
+//              Make a free account at behold.so, connect Instagram (it must be
+//              a Creator or Business account), create a JSON feed and paste its
+//              address here. The free plan shows your latest 6 posts.
+//   items      artwork you add by hand, newest first. Add every piece here if
+//              you want the full collection, because Instagram only gives the
+//              latest few.
+//                url      an image link (use your own copy of the picture)
+//                caption  optional
+//                date     optional, year-month-day
+//                link     optional, the Instagram post for this piece
+const art = {
+  instagram: "https://www.instagram.com/emsuregot/",
+  behold: "https://feeds.behold.so/mu4VZJ4BWtT3CRP6O8GI",
+/*  items: [
+    { url: "https://picsum.photos/id/1025/900/1100", caption: "A drawing", date: "2026-11-20", link: "https://www.instagram.com/p/example/" },
+    { url: "https://picsum.photos/id/1043/1100/800", caption: "Another one", date: "2026-11-10" }
+  ]*/
+};
+
+
+/* ==========================================================================
+   YOUR WISHLIST, BOOKS AND GEARS now have their own layouts automatically.
+   The lists you already have keep working. These optional extras give them
+   more detail. Add them to the items inside your existing lists.
+
+   WISHLIST (slug "wishlist")
+     title, url, note, image, as before
+     tag     use a status such as "Want", "Saving" or "Got it". Items that start
+             with "Got" are crossed out and marked, and buttons appear to filter
+     price   optional, shown in small text, for example "Rs 12,000"
+
+   BOOKS (slug "books")
+     title, url, note, date, as before
+     author    optional
+     tag       "Reading", "Read" or "Want to read" groups the books into shelves
+     image     a cover picture link, or give an isbn and the cover is found for you
+     isbn      optional, for example "9780262510875"
+     rating    optional, 1 to 5, shown as small dots
+     progress  optional, 0 to 100, a thin bar for books you are reading
+     A book with no picture gets a plain typographic cover.
+
+   GEARS (slug "gears")
+     title, url, note, image, as before
+     category  groups items, for example "Camera", "Audio", "Computer"
+     specs     optional small tags, for example ["35mm", "Rangefinder"]
+     since     optional, for example "2024" (or give a date)
+
+   A list can also pick a layout by name with  type: "books",  "wishlist"  or
+   "gears". Example of a richer book:
+
+     { title: "Structure and Interpretation of Computer Programs",
+       author: "Abelson and Sussman", tag: "Reading", progress: 40,
+       isbn: "9780262510875", note: "Slow going, worth it." }
+   ========================================================================== */

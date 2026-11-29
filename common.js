@@ -71,6 +71,83 @@ function feedLinks() {
   return feedUrl() ? [{ label: "RSS", url: siteRoot + "feed.xml" }] : [];
 }
 
+/* Newsletter, Contact and Art settings (see add-more-to-content.js) */
+
+function newsletterSettings() {
+  if (typeof newsletter === "undefined" || !newsletter || !newsletter.username) {
+    return null;
+  }
+
+  return {
+    username: newsletter.username,
+    page: newsletter.page || "newsletter",
+    title: newsletter.title || "Newsletter",
+    text: newsletter.text || "",
+    posts: newsletter.posts !== false,
+    archive: newsletter.archive !== false
+  };
+}
+
+function contactSettings() {
+  if (typeof contact === "undefined" || !contact || !contact.endpoint) {
+    return null;
+  }
+
+  return {
+    endpoint: contact.endpoint,
+    extra: contact.extra || {},
+    page: contact.page || "contact",
+    title: contact.title || "Contact"
+  };
+}
+
+function artSettings() {
+  if (typeof art === "undefined" || !art) {
+    return null;
+  }
+
+  const items = Array.isArray(art.items) ? art.items : [];
+
+  if (items.length === 0 && !art.behold) {
+    return null;
+  }
+
+  return {
+    page: art.page || "art",
+    title: art.title || "Art",
+    instagram: art.instagram || "",
+    behold: art.behold || "",
+    items: items
+  };
+}
+
+// Your Buttondown sign-up form, styled to match the site.
+function newsletterFormHtml(settings) {
+  const action = "https://buttondown.com/api/emails/embed-subscribe/" + encodeURIComponent(settings.username);
+  const referral = "https://buttondown.com/refer/" + encodeURIComponent(settings.username);
+
+  return `
+    <form class="signup" action="${escapeHtml(action)}" method="post" target="_blank" data-signup>
+      <label class="signup-label" for="signup-email">Enter your email</label>
+
+      <div class="signup-row">
+        <input class="signup-input" id="signup-email" type="email" name="email" placeholder="you@example.com" autocomplete="email" required>
+        <button class="signup-button" type="submit">Subscribe</button>
+      </div>
+
+      <p class="signup-note" data-signup-note>Free, and you can unsubscribe any time. <a href="${escapeHtml(referral)}" target="_blank" rel="noopener noreferrer">Powered by Buttondown</a>.</p>
+    </form>
+  `;
+}
+
+// The small sign-up box shown at the end of every post.
+function newsletterBlockHtml(settings) {
+  const text = settings.text ? '<p class="signup-text">' + escapeHtml(settings.text) + "</p>" : "";
+
+  return '<aside class="signup-block"><h2>' + escapeHtml(settings.title) + "</h2>" + text + newsletterFormHtml(settings) + "</aside>";
+}
+
+
 /* Music: what you're listening to, through Last.fm (see add-music-to-content.js) */
 
 function musicSettings() {
@@ -207,6 +284,12 @@ function siteNav() {
     items.push({ label: "Music", route: listening.page });
   }
 
+  [artSettings(), newsletterSettings(), contactSettings()].forEach(function (settings) {
+    if (settings && !pages.some(function (page) { return page.slug === settings.page; })) {
+      items.push({ label: settings.title, route: settings.page });
+    }
+  });
+
   pages.forEach(function (page) {
     items.push({ label: page.title, route: page.slug });
   });
@@ -300,10 +383,12 @@ function chromeHtml() {
 
 document.body.insertAdjacentHTML("afterbegin", chromeHtml());
 
-// Styles for the newer features (music, photos, lists), on every page.
-if (!document.querySelector('link[href$="extras.css"]')) {
-  document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="' + siteRoot + 'extras.css">');
-}
+// Styles for the newer features (music, photos, lists, newsletter and more), on every page.
+["extras.css", "pages.css"].forEach(function (name) {
+  if (!document.querySelector('link[href$="' + name + '"]')) {
+    document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="' + siteRoot + name + '">');
+  }
+});
 
 // Lets feed readers find the RSS feed.
 if (feedUrl()) {
@@ -428,4 +513,32 @@ if (document.getElementById("side-music")) {
 
 if (document.body.dataset.page === "post") {
   setActiveLink("writing");
+
+  const signup = newsletterSettings();
+  const article = document.querySelector(".article");
+
+  if (signup && signup.posts && article) {
+    article.insertAdjacentHTML("afterend", newsletterBlockHtml(signup));
+  }
 }
+
+
+/* Newsletter sign-up: the form opens Buttondown in a new tab, so say what to do next. */
+
+document.addEventListener("submit", function (event) {
+  const form = event.target;
+
+  if (!form.matches || !form.matches("[data-signup]")) {
+    return;
+  }
+
+  const note = form.querySelector("[data-signup-note]");
+
+  setTimeout(function () {
+    form.reset();
+
+    if (note) {
+      note.textContent = "Almost there. Check your inbox to confirm your email.";
+    }
+  }, 300);
+});
