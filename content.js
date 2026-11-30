@@ -503,7 +503,7 @@ const media = {
     // { type: "anime", title: "An anime I finished", status: "Completed", year: 2024, rating: 8, image: "https://picsum.photos/id/1015/400/600" },
     // { type: "movie", title: "A movie I watched", status: "Watched", year: 2023, rating: 9, image: "https://picsum.photos/id/1025/400/600" },
     // { type: "movie", title: "A movie I want to see", status: "Watchlist", image: "https://picsum.photos/id/1035/400/600" },
-    // { type: "book", title: "Structure and Interpretation of Computer Programs", author: "Abelson and Sussman", status: "Reading", progress: 40, isbn: "9780262510875" },
+{ type: "book", title: "Three Days of Happiness", author: "Sugaru Miaki", status: "Reading", progress: 0, isbn: "", image:"https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx97553-vqJj5DFS8v2p.jpg" },
     // { type: "book", title: "A book I finished", author: "Someone", status: "Read", rating: 8 }
   ]
 };
