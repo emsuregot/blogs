@@ -158,6 +158,7 @@ const projects = [
 const showEditorLink = false;
 
 const photos = [
+  { url: "https://w.wallhaven.cc/full/q2/wallhaven-q2r82d.png", caption: "My current wallpaper", date: "2026-11-29" },
   { url: "https://i.pinimg.com/736x/27/23/ce/2723cec406448d942291e1f17863f011.jpg", caption: "pinterest image", date: "2026-11-27" },
   { url: "https://i.pinimg.com/736x/d6/64/35/d6643594eb62156a631eb60685b72a16.jpg", caption: "pinterest image", date: "2026-11-26" },
   { url: "https://i.pinimg.com/736x/31/1f/62/311f62f99e0ed3d6a39ed58a6010f5a8.jpg", caption: "pinterest image" },
