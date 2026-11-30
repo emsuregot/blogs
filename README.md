@@ -1,4 +1,4 @@
-# Your personal blog
+# My personal blog
 
 Open `index.html` in a browser to see the site. No install or build step.
 
@@ -12,27 +12,5 @@ Open `index.html` in a browser to see the site. No install or build step.
     site.js        home, writing list, About page and the editor
     style.css      the look of the site
 
-## Writing a post
+Thank you.
 
-Open `index.html#/write`. Write, then either:
-
-- press **Publish** (automatic, needs the one-time setup below), or
-- press **Download zip**, delete your old `posts` folder, unzip the download
-  into your site folder, and upload everything.
-
-Writing format: blank line between paragraphs, `## Heading`, `> Quote`,
-`- Bullet`, `**bold**`, `*italic*`, `[text](link)`, `![Caption](image-link)`,
-or an image link on its own line. Image lines in a row become a photo grid.
-
-## One-time setup for automatic publishing
-
-1. Create a GitHub repository and upload this folder's contents to it.
-2. Host it from that repository: GitHub Pages (Settings > Pages > deploy from
-   the main branch), or connect the repository to Netlify or Cloudflare Pages.
-3. On GitHub, create a fine-grained personal access token for that one
-   repository, with Contents set to read and write.
-4. In the editor, open "Publishing settings", enter your username, repository
-   name, branch and token, and press Save.
-
-After that, Publish uploads your changes and the host updates the site in
-about a minute.

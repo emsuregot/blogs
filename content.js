@@ -20,7 +20,7 @@ const homeImage = "https://i.pinimg.com/736x/8b/76/fe/8b76feb327f04925b8891d93e5
 // The few lines under the picture. One line per item.
 const homeLines = [
   "Hi, I'm Juman.",
-  "welcome to jeffnet bwahahahah."
+  "welcome to jeffnet bwahahahah.",
 ];
 
 
@@ -61,7 +61,7 @@ const pages = [
   {
     slug: "music",
     title: "Music",
-    updated: "2026-11-29",
+    updated: "2026-11-30",
     body:  `
 
     ![](https://i.ibb.co/7JtY2mYb/Untitled-Artwork-6.png)
@@ -71,21 +71,18 @@ const pages = [
   {
     slug: "now",
     title: "Now",
-    updated: "2026-11-29",
+    updated: "2026-11-30",
     body: `
-
-*pushing the last update of the day 22:38 29th november 2026.*
 
 ## Working on
 
+- Writing a blog on how i have built this website and how i have made it look like this.
 - Working on illustrations.
+- A bookmark page, where i will be adding the links of the websites i like and use frequently and will contain my wallpaper or other video links too.
 
 ## New!
+- Added a [media](#/media) page, where i will be adding the anime, movies and books i am watching or reading. You can also check out my [AniList](https://anilist.co/user/z4dsu/) profile for more details.
 - Check out the [wishlist](#/wishlist) page, where i will be adding the things i want to buy in the future.
-- Added the [art page](#/art), so that you can see my illustrations and artworks. (linked )
-- Added the [newsletter](#/newsletter) page, so that you can subscribe to it.
-- Added the [rss](feed.xml) feed to the website, so that you can subscribe to it.
-- I finally completed the [music](#/music) page. I have connected the lastfm so that you guys can see what im listening to.
 
 
 ![](https://i.ibb.co/m5QJNbLz/Untitled-Artwork-7.png)
