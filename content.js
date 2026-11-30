@@ -455,3 +455,54 @@ const art = {
        author: "Abelson and Sussman", tag: "Reading", progress: 40,
        isbn: "9780262510875", note: "Slow going, worth it." }
    ========================================================================== */
+
+   /* ==========================================================================
+   Media: anime, movies and books on one page.
+   Paste this at the BOTTOM of your content.js.
+
+   It replaces the Books page. If your "lists" still has a list called "books",
+   it is hidden automatically (you can delete it). Old links to #/books still
+   work and open the Books tab of this page.
+   ========================================================================== */
+
+const media = {
+  // The address of the page: "media" opens index.html#/media
+  page: "media",
+  title: "Media",
+
+  // Optional line under the heading. If you add a page called "media" in "pages",
+  // your own text is used instead.
+  intro: "What I'm watching and reading, and what I've loved.",
+
+  // Optional. Your AniList username. Your anime list then appears by itself:
+  // what you're watching, completed, planned and dropped, with posters and ratings.
+  // Make an account at anilist.co. Your list must be public (it is by default).
+  // Anything you add by hand below wins over AniList if the title is the same.
+  anilist: "z4dsu",
+
+  // Add things by hand. Newest first.
+  //
+  //   type      "anime", "movie" or "book"
+  //   title     required
+  //   status    "Watching" / "Reading" (shows in the Now strip at the top),
+  //             "Completed" / "Watched" / "Read",
+  //             "Plan to watch" / "Want to read",
+  //             "On hold", "Dropped"
+  //   image     a poster or cover picture link
+  //   url       optional link, for example the MyAnimeList, IMDb or Goodreads page
+  //   year      optional
+  //   author    optional, for books (or the director for a movie)
+  //   rating    optional, 1 to 10, shown as a small number on the poster
+  //   progress  optional, for things you're in the middle of
+  //   total     optional. With a total, progress counts episodes or pages
+  //             (Episode 8 of 12). Without it, progress is a percent.
+  //   isbn      optional, for books. The cover is found for you if you give no image.
+  items: [
+    // { type: "anime", title: "An anime I'm watching", status: "Watching", progress: 8, total: 12, year: 2026, rating: 9, image: "https://picsum.photos/id/1011/400/600" },
+    // { type: "anime", title: "An anime I finished", status: "Completed", year: 2024, rating: 8, image: "https://picsum.photos/id/1015/400/600" },
+    // { type: "movie", title: "A movie I watched", status: "Watched", year: 2023, rating: 9, image: "https://picsum.photos/id/1025/400/600" },
+    // { type: "movie", title: "A movie I want to see", status: "Watchlist", image: "https://picsum.photos/id/1035/400/600" },
+    // { type: "book", title: "Structure and Interpretation of Computer Programs", author: "Abelson and Sussman", status: "Reading", progress: 40, isbn: "9780262510875" },
+    // { type: "book", title: "A book I finished", author: "Someone", status: "Read", rating: 8 }
+  ]
+};

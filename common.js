@@ -27,7 +27,8 @@ function safeUrl(url) {
   return unsafe ? "#" : cleaned;
 }
 
-function formatDate(isoDate) {
+// A date such as "29 November 2026". With a time like "14:32" it becomes "29 November 2026, 2:32 pm".
+function formatDate(isoDate, time) {
   if (!isoDate) {
     return "";
   }
@@ -38,11 +39,29 @@ function formatDate(isoDate) {
     return isoDate;
   }
 
-  return date.toLocaleDateString("en-GB", {
+  const text = date.toLocaleDateString("en-GB", {
     day: "numeric",
     month: "long",
     year: "numeric"
   });
+
+  const clock = formatTime(isoDate, time);
+
+  return clock ? text + ", " + clock : text;
+}
+
+function formatTime(isoDate, time) {
+  if (!/^\d{1,2}:\d{2}$/.test(time || "")) {
+    return "";
+  }
+
+  const stamp = new Date(isoDate + "T" + time.padStart(5, "0") + ":00");
+
+  if (isNaN(stamp.getTime())) {
+    return "";
+  }
+
+  return stamp.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
 }
 
 function todayLocal() {
@@ -59,7 +78,31 @@ function photoList() {
 }
 
 function listPages() {
-  return typeof lists === "undefined" ? [] : lists;
+  const all = typeof lists === "undefined" ? [] : lists;
+
+  // The Media page replaces a list called "books".
+  return mediaSettings() ? all.filter(function (list) { return list.slug !== "books"; }) : all;
+}
+
+// Anime, movies and books (see add-media-to-content.js).
+function mediaSettings() {
+  if (typeof media === "undefined" || !media) {
+    return null;
+  }
+
+  const items = Array.isArray(media.items) ? media.items : [];
+
+  if (items.length === 0 && !media.anilist) {
+    return null;
+  }
+
+  return {
+    page: media.page || "media",
+    title: media.title || "Media",
+    intro: media.intro || "",
+    anilist: media.anilist || "",
+    items: items
+  };
 }
 
 // The web address of the site, used for the RSS feed. Empty if it isn't set.
@@ -274,6 +317,12 @@ function siteNav() {
     items.push({ label: "Photos", route: "photos" });
   }
 
+  const library = mediaSettings();
+
+  if (library && !pages.some(function (page) { return page.slug === library.page; })) {
+    items.push({ label: library.title, route: library.page });
+  }
+
   listPages().forEach(function (list) {
     items.push({ label: list.title, route: list.slug });
   });
@@ -299,6 +348,13 @@ function siteNav() {
   return items;
 }
 
+// The time right now, written like "14:32".
+function nowTime() {
+  const now = new Date();
+
+  return String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+}
+
 function linkHtml(label, url) {
   const href = safeUrl(url);
   const isExternal = /^https?:\/\//i.test(href);
@@ -314,6 +370,10 @@ function linkHtml(label, url) {
 
 // Pages inside the posts folder set data-root="../" so links still find the site.
 const siteRoot = document.body.dataset.root || "";
+
+// Changes every minute. It is added to file names, so a file you update is picked up
+// without anyone having to clear their cache.
+const siteVersion = Math.floor(Date.now() / 60000);
 
 function pageUrl(hash) {
   return siteRoot + "index.html" + hash;
@@ -384,9 +444,9 @@ function chromeHtml() {
 document.body.insertAdjacentHTML("afterbegin", chromeHtml());
 
 // Styles for the newer features (music, photos, lists, newsletter and more), on every page.
-["extras.css", "pages.css"].forEach(function (name) {
-  if (!document.querySelector('link[href$="' + name + '"]')) {
-    document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="' + siteRoot + name + '">');
+["extras.css", "pages.css", "media.css"].forEach(function (name) {
+  if (!document.querySelector('link[href*="' + name + '"]')) {
+    document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="' + siteRoot + name + "?v=" + siteVersion + '">');
   }
 });
 

@@ -47,6 +47,65 @@ function renderInline(text) {
   });
 }
 
+/* YouTube videos: a YouTube link on its own line becomes a video player. */
+
+// The 11-character video code from any kind of YouTube link. Unlisted videos work too.
+function youtubeId(url) {
+  const match = String(url).trim().match(
+    /^https?:\/\/(?:www\.|m\.|music\.)?(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#\s]*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/i
+  );
+
+  return match ? match[1] : "";
+}
+
+// A start time in the link, such as ?t=90, &t=1m30s or &start=90, as seconds.
+function youtubeStart(url) {
+  const match = String(url).match(/[?&#](?:t|start)=([0-9hms]+)/i);
+
+  if (!match) {
+    return 0;
+  }
+
+  const text = match[1].toLowerCase();
+
+  if (/^\d+$/.test(text)) {
+    return Number(text);
+  }
+
+  const parts = text.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
+
+  return parts ? Number(parts[1] || 0) * 3600 + Number(parts[2] || 0) * 60 + Number(parts[3] || 0) : 0;
+}
+
+function youtubeHtml(url, caption) {
+  const start = youtubeStart(url);
+  const source = "https://www.youtube-nocookie.com/embed/" + youtubeId(url) + "?rel=0" + (start ? "&start=" + start : "");
+  const label = caption || "YouTube video";
+
+  return (
+    '<figure class="video">' +
+      '<div class="video-frame">' +
+        '<iframe src="' + escapeHtml(source) + '" title="' + escapeHtml(label) + '" loading="lazy" ' +
+          'referrerpolicy="strict-origin-when-cross-origin" ' +
+          'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" ' +
+          "allowfullscreen></iframe>" +
+      "</div>" +
+      (caption ? "<figcaption>" + escapeHtml(caption) + "</figcaption>" : "") +
+    "</figure>"
+  );
+}
+
+// A line that is only a YouTube link, or ![caption](YouTube link).
+function parseVideoLine(line) {
+  const captioned = line.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
+
+  if (captioned && youtubeId(captioned[2])) {
+    return { caption: captioned[1], url: captioned[2] };
+  }
+
+  return /^https?:\/\/\S+$/.test(line) && youtubeId(line) ? { caption: "", url: line } : null;
+}
+
 function isImageLine(line) {
   const markdownImage = /^!\[[^\]]*\]\([^)\s]+\)$/;
   const bareImageLink = /^https?:\/\/\S+\.(jpe?g|png|gif|webp|avif|svg)(\?\S*)?$/i;
@@ -141,6 +200,15 @@ function renderBlock(block) {
     return "<ol>" + items.join("") + "</ol>";
   }
 
+  // YouTube videos
+  if (lines.every(parseVideoLine)) {
+    return lines.map(function (line) {
+      const video = parseVideoLine(line);
+
+      return youtubeHtml(video.url, video.caption);
+    }).join("\n");
+  }
+
   // Images
   if (lines.every(isImageLine)) {
     return renderImages(lines);
@@ -185,8 +253,8 @@ posts.forEach(function (post, index) {
    ========================================================================== */
 
 // The small muted line under a title: the date, then any extra bits, joined by dots.
-function metaHtml(date, extras) {
-  const parts = [formatDate(date)].concat(extras || []).filter(Boolean);
+function metaHtml(date, extras, time) {
+  const parts = [formatDate(date, time)].concat(extras || []).filter(Boolean);
 
   return parts.length > 0
     ? '<span class="meta">' + parts.map(escapeHtml).join(" · ") + "</span>"
@@ -236,7 +304,7 @@ function articleHtml(post) {
 
   const inner = [
     "<h1>" + escapeHtml(post.title || "Untitled") + "</h1>",
-    metaHtml(post.date, [readingTime(post.body), tagList(post).join(", ")]),
+    metaHtml(post.date, [readingTime(post.body), tagList(post).join(", ")], post.time),
     cover,
     renderMarkdown(post.body || "")
   ].filter(Boolean).join("\n");
@@ -291,7 +359,10 @@ function buildPostPage(post) {
     '  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
     '  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">',
     "",
-    '  <link rel="stylesheet" href="../style.css">',
+    "  <!-- Loads the styles with a number that changes every minute, so updates show up by themselves. -->",
+    "  <script>",
+    "    document.write('<link rel=\"stylesheet\" href=\"../style.css?v=' + Math.floor(Date.now() / 60000) + '\">');",
+    "  </script>",
     "</head>",
     '<body data-root="../" data-page="post">',
     "",
@@ -302,8 +373,14 @@ function buildPostPage(post) {
     "    </div>",
     "  </main>",
     "",
-    '  <script src="../content.js"></script>',
-    '  <script src="../common.js"></script>',
+    "  <script>",
+    "    (function () {",
+    "      var version = Math.floor(Date.now() / 60000);",
+    '      ["content.js", "common.js"].forEach(function (file) {',
+    "        document.write('<script src=\"../' + file + '?v=' + version + '\"><\\/script>');",
+    "      });",
+    "    })();",
+    "  </script>",
     "</body>",
     "</html>",
     ""
@@ -386,6 +463,10 @@ function buildPostCode(post) {
     "    date: " + JSON.stringify(post.date) + ","
   ];
 
+  if (post.time) {
+    lines.push("    time: " + JSON.stringify(post.time) + ",");
+  }
+
   if (post.cover) {
     lines.push("    cover: " + JSON.stringify(post.cover) + ",");
   }
@@ -419,7 +500,10 @@ function buildFeed(list) {
   const items = list.slice(0, 20).map(function (post) {
     const link = base + "/posts/" + encodeURIComponent(post.slug) + ".html";
     const description = post.excerpt || makeExcerpt(post.body || "");
-    let published = new Date((post.date || "") + "T00:00:00Z");
+    // With a time, the date is read in your own time zone. Without one, it is midnight UTC.
+    let published = post.time
+      ? new Date(post.date + "T" + post.time.padStart(5, "0") + ":00")
+      : new Date((post.date || "") + "T00:00:00Z");
 
     if (isNaN(published.getTime())) {
       published = new Date();
@@ -829,7 +913,7 @@ function postItemHtml(post) {
   return `
     <li class="post-item">
       ${cover}
-      ${metaHtml(post.date, [readingTime(post.body), tagList(post).join(", ")])}
+      ${metaHtml(post.date, [readingTime(post.body), tagList(post).join(", ")], post.time)}
       <h2><a href="${address}">${escapeHtml(post.title)}</a></h2>
       ${excerpt ? "<p>" + renderInline(excerpt) + "</p>" : ""}
     </li>
@@ -859,13 +943,7 @@ function renderWriting() {
 
   show(`
     <h1 class="view-title">Writing</h1>
-    <div class="list-intro">
-      <div class="images single">
-        <figure>
-          <img src="https://i.ibb.co/wF7B2dRv/Untitled-Artwork-4.png" alt="Writing">
-        </figure>
-      </div>
-    </div>
+    <img class="view-banner" src="https://i.ibb.co/yFZK8qNz/Untitled-Artwork-4-1.png" alt="Writing header image">
 
     <div class="filter">
       <input id="w-search" class="search-field" type="search" placeholder="Search posts" aria-label="Search posts" autocomplete="off">
@@ -1357,7 +1435,7 @@ function renderNotFound() {
    ========================================================================== */
 
 function blankPost() {
-  return { slug: "", title: "", date: todayLocal(), cover: "", excerpt: "", tags: "", draft: false, body: "", dirty: true };
+  return { slug: "", title: "", date: todayLocal(), time: nowTime(), cover: "", excerpt: "", tags: "", draft: false, body: "", dirty: true };
 }
 
 function freshState() {
@@ -1368,6 +1446,7 @@ function freshState() {
         slug: post.slug || "",
         title: post.title || "",
         date: post.date || "",
+        time: post.time || "",
         cover: post.cover || "",
         excerpt: post.excerpt || "",
         tags: tagList(post).join(", "),
@@ -1419,7 +1498,10 @@ function renderEditor() {
           <label>Title <input id="e-title" type="text"></label>
           <p class="slug-hint" id="e-slug"></p>
           <label>Tags (separated by commas) <input id="e-tags" type="text"></label>
-          <label>Date <input id="e-date" type="date"></label>
+          <div class="field-row">
+            <label>Date <input id="e-date" type="date"></label>
+            <label>Time (optional) <input id="e-time" type="time"></label>
+          </div>
           <label>Cover image link (optional) <input id="e-cover" type="url" placeholder="https://"></label>
           <label>Short summary (optional) <input id="e-excerpt" type="text"></label>
           <label class="check"><input id="e-draft" type="checkbox"> Keep as a draft (not published)</label>
@@ -1427,6 +1509,7 @@ function renderEditor() {
           <p class="field-label">Post</p>
           <div class="toolbar" role="toolbar" aria-label="Formatting">
             <button type="button" data-action="image">Image</button>
+            <button type="button" data-action="video">Video</button>
             <button type="button" data-action="link">Link</button>
             <button type="button" data-action="heading">Heading</button>
             <button type="button" data-action="quote">Quote</button>
@@ -1474,6 +1557,7 @@ function renderEditor() {
   const title = document.getElementById("e-title");
   const slugHint = document.getElementById("e-slug");
   const date = document.getElementById("e-date");
+  const time = document.getElementById("e-time");
   const cover = document.getElementById("e-cover");
   const excerpt = document.getElementById("e-excerpt");
   const tags = document.getElementById("e-tags");
@@ -1517,6 +1601,7 @@ function renderEditor() {
 
     title.value = post.title;
     date.value = post.date;
+    time.value = post.time || "";
     cover.value = post.cover;
     excerpt.value = post.excerpt;
     tags.value = post.tags || "";
@@ -1533,6 +1618,7 @@ function renderEditor() {
 
     post.title = title.value.trim();
     post.date = date.value;
+    post.time = time.value;
     post.cover = cover.value.trim();
     post.excerpt = excerpt.value.trim();
     post.tags = tags.value.trim();
@@ -1562,6 +1648,23 @@ function renderEditor() {
       const caption = (prompt("Caption (optional):") || "").replace(/[\[\]]/g, "");
 
       insertText(body, "\n\n![" + caption + "](" + url.trim() + ")\n\n");
+    }
+
+    if (action === "video") {
+      const url = prompt("Paste the YouTube link (unlisted videos work too):");
+
+      if (!url) {
+        return;
+      }
+
+      if (!youtubeId(url)) {
+        alert("That doesn't look like a YouTube link.");
+        return;
+      }
+
+      const caption = (prompt("Caption (optional):") || "").replace(/[\[\]]/g, "");
+
+      insertText(body, "\n\n" + (caption ? "![" + caption + "](" + url.trim() + ")" : url.trim()) + "\n\n");
     }
 
     if (action === "link") {
@@ -1779,7 +1882,8 @@ function customPage(slug) {
 
 function handleRoute() {
   const hash = window.location.hash || "#/";
-  const page = hash.replace("#/", "").split("/")[0];
+  const parts = hash.replace("#/", "").split("/");
+  const page = parts[0];
 
   closeMenu();
   closeLightbox();
@@ -1806,6 +1910,9 @@ function handleRoute() {
   } else if (page === "photos" && photoList().length > 0) {
     renderPhotos();
     setActiveLink("photos");
+  } else if (mediaSettings() && mediaRoute(page)) {
+    renderMedia(mediaStartTab(page, parts[1]));
+    setActiveLink(mediaSettings().page);
   } else if (listPage(page)) {
     renderList(listPage(page));
     setActiveLink(page);
