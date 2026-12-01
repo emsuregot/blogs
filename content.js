@@ -162,6 +162,12 @@ const lists = [
       title: "Wishlist",
       intro: "one day soon.",
       items: [
+        {
+          title: "Samsung SMX-C10",
+          note: "The lens films your subjects straight on, while the ergonomic 25° active angle grip allows you to hold the camera in a comfortable and natural way - preventing the wrist pain and fatigue normally associated with camcorder use, meaning you can record longer and without worry. ",
+          tag: "Camera",
+          image: "https://i.ebayimg.com/images/g/UycAAeSw129qBbAw/s-l1200.jpg",
+        },
       {
         title: "Yashica Electro 35 CC",
         note: "Vintage 35mm film rangefinder camera with a beautiful retro design.",
@@ -864,12 +870,21 @@ const friends = {
     {
       name: "Binit Baro",
       url: "https://www.linkedin.com/in/b-jordan-a3b605453/",
-      note: "My working collegue and a friend. He is studying MBBS.",
+      note: "My working collegue and a friend. He is currently studying MBBS.",
       image: "https://media.licdn.com/dms/image/v2/D4E03AQEwXuzIV0Xefw/profile-displayphoto-scale_400_400/B4EaIx9bg9JwAg-/0/1796134518764?e=1797465600&v=beta&t=WgwOU0B_dUr5sBFyEert1cRwZ1RMhA_N0ZuNsWnTu8M",
       links: [
         { label: "Instagram", url: "https://www.instagram.com/ig_jordxn/" },
         { label: "LinkedIn", url: "https://www.linkedin.com/in/b-jordan-a3b605453/" },
         { label: "X", url: "https://x.com/Janardhan_433"}
+      ]
+    },
+    {
+      name: "Mishil",
+      url: "https://www.linkedin.com/in/ozashwita-bharadwaj-32393a298/",
+      note: "One of my friends. Currently working at Reuters as a Desk Editor. Glad to have her in my little corner of the internet!",
+      image: "https://media.licdn.com/dms/image/v2/D5603AQHgfS11EaSWEA/profile-displayphoto-scale_400_400/B56Z6tVg00JMAk-/0/1781024559532?e=1797465600&v=beta&t=eV2e9TJfjRu94x8QR8sDAs8TBL4lfDdrjQpMOHYwz3Q",
+      links: [
+        { label: "LinkedIn", url: "https://www.linkedin.com/in/ozashwita-bharadwaj-32393a298/" }
       ]
     }
   ]
