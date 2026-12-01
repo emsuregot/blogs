@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>I made my own Mp3 player | jeffnet</title>
+  <meta name="description" content="Prelude How does it feel to pay some corporation to hear the music that doesn&#39;t belong to you, or it&#39;s something that you rent but don&#39;t own…">
+  <meta property="og:title" content="I made my own Mp3 player">
+  <meta property="og:description" content="Prelude How does it feel to pay some corporation to hear the music that doesn&#39;t belong to you, or it&#39;s something that you rent but don&#39;t own…">
+  <meta property="og:image" content="https://i.ibb.co/Q7dCNKGb/image.png">
+
+  <!-- Sets the colour theme before the page paints, so it doesn't flash. -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("theme");
+        document.documentElement.setAttribute("data-theme", saved || "light");
+      } catch (error) {}
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+
+  <!-- Loads the styles with a number that changes every minute, so updates show up by themselves. -->
+  <script>
+    document.write('<link rel="stylesheet" href="../style.css?v=' + Math.floor(Date.now() / 60000) + '">');
+  </script>
+</head>
+<body data-root="../" data-page="post">
+
+  <main id="app">
+    <div class="view">
+      <article class="article">
+        <h1>I made my own Mp3 player</h1>
+        <span class="meta">20 November 2026, 9:56 pm · 4 min read · programming, project, mp3</span>
+        <figure class="cover"><img src="https://i.ibb.co/Q7dCNKGb/image.png" alt="I made my own Mp3 player" loading="lazy"></figure>
+        <h2>Prelude</h2>
+        <p>How does it feel to pay some corporation to hear the music that doesn&#39;t belong to you, or it&#39;s something that you rent but don&#39;t own?<br>In this age, Most of the people lost their patience, They want everything asap, rush hours.<br>Music is something you want to feel and listen to without those fucking ads that are heavily dragged into the beautiful songs. You give money, the music stays; you stop giving money and the music leaves.<br>I find these things very ugly about this generation, as I believe in manually setting up and downloading a song in its highest quality and then listening.</p>
+        <h2>Introduction</h2>
+        <p><code>18.11.2026, 20:00</code><br>Due to a huge transformer in between the electricity that reaches my room, my current isn&#39;t stable; it just goes off and comes back again within a few seconds. (I know it can be solved by using a personal UPS for my pc but yeah)<br>I have to turn my Spotify on again and again. And that&#39;s how my problem comes to the surface.<br>Most of the time, I don&#39;t know what songs are playing in my background, as it just runs by the algorithm. Few songs are ever recommended by the algorithm, and because of that, I thought, how about I discover the songs and then download them on my PC so that whenever I feel like listening to music, I can get the ones that I own on my PC and so that I can&#39;t mindlessly listen to some genre I don&#39;t like.<br><code>[21:00]</code><br>I started off with the simple idea; now the task is how to design it?<br>Throughout my life till now, I have been using Linux since I was 12, so I decided that I will go with the CLI look.<br>I first made the prototype using Claude,<br>NOOWWW<br>WHY CLAUDE???</p>
+        <ul><li>I already knew the core thing: how it should be done, so I preferred to design the JS and test it out, and then giving the code to Claude and telling it how to create the appearance is something that can make my job faster and very clear.</li></ul>
+        <p><code>[19.11.2026, 8:00]</code><br>By this time, I am done with the first version of it.<br>Now, I should stop calling it IT and actually give it a name :\</p>
+        <div class="images single"><figure><a href="https://i.ibb.co/0NnBZKG/797378-Desktop-Wallpaper-4.png" target="_blank" rel="noopener noreferrer"><img src="https://i.ibb.co/0NnBZKG/797378-Desktop-Wallpaper-4.png" alt="" loading="lazy"></a></figure></div>
+        <p>I liked how it is till now. It is very light. It holds the songs perfectly, adds features like visualisers, and most importantly, you can use the mouse. You can only use KEYBOARD</p>
+        <p>But...</p>
+        <h2>The First version Sucks.</h2>
+        <p><code>19.11.2026, 10:00]</code><br>So there are a lot of tools available online that help you convert YouTube music/video to MP3, but there&#39;s one that runs on your command prompt- I mean, on your computer, not in your browser. Those are yt-dlp and ffmpeg. Both help with downloading and running the music properly on your pc (locally).</p>
+        <p>So the process was like<br>COPY THE LINK FROM YOUTUBE -&gt; WRITE THE COMMAND IN POWERSHELL -&gt; DOWNLOAD THE SONG -&gt; LOAD THE SONG ON THE PLAYER -&gt; BOOM, LISTEN.</p>
+        <p>After some time, this feels very hectic,<br>The process is so damn longggg 😶</p>
+        <h2>New Light</h2>
+        <p><code>[19.11.2026, 12:00]</code><br>I built the second version with more visualizers and more things, I am listing the features below...</p>
+        <h2>Features.</h2>
+        <ul><li>Playlist from any folder (subfolders included), with shuffle and repeat (off / all / one)</li></ul>
+        <ul><li>Album covers and full track details read from the file tags: title, artist, album, year, genre, track, codec, bitrate, sample rate, size</li></ul>
+        <ul><li>Ten visualizers: bars, waveform, matrix, radial, spectrogram,particles, joy (ridgelines), tunnel, stars, radar</li></ul>
+        <ul><li>Fullscreen visualizer mode</li></ul>
+        <ul><li>Crossfade between tracks, with the next track preloaded</li></ul>
+        <ul><li>Monochrome home screen with a pulsing icon, recent and most played tracks</li></ul>
+        <ul><li>Listening stats: totals, last 7 days, top tracks and artists</li></ul>
+        <ul><li>Four color themes: green, amber, cyan, white</li></ul>
+        <ul><li>Search, remembers your folder, volume, and settings</li></ul>
+        <ul><li><strong>No mouse needed</strong></li></ul>
+        <ul><li>BIGGEST FEATURE : download audio from a link to mp3 (see below)</li></ul>
+        <ul><li>Single song: saved as Title.mp3 in your music folder.</li></ul>
+        <ul><li>Playlist: paste a playlist link and press Enter, or paste a song link that is inside a playlist and press p for the whole playlist. Songs go into a folder named after the playlist, numbered like 001 - Title.mp3. Songs that fail are skipped.</li></ul>
+        <p><code>Cookies</code>: Light uses your Firefox cookies by default, which avoids most &quot;sign in / not a bot&quot; blocks. Press Tab in the download screen to switch to Chrome, Edge, Brave or no cookies. If the chosen browser fails, Light automatically retries without cookies.</p>
+        <p><code>Update</code>: if downloads stop working, open the download screen with an empty link and press u to update yt-dlp.</p>
+        <p>This needs two free tools that are not bundled:</p>
+        <p><code>yt-dlp (yt-dlp.exe)</code><br><code>ffmpeg (ffmpeg.exe, from a Windows build)</code><br>Press d, then b to open the folder Light looks in, and drop both .exe files there. Or install them so they are on your PATH (for example, <code>winget install yt-dlp.yt-dlp</code> and <code>winget install Gyan.FFmpeg)</code>.</p>
+        <p>You can view the repo (It&#39;s fully open-source)<br><a href="https://github.com/emsuregot/light" target="_blank" rel="noopener noreferrer">GITHUB REPO</a><br><a href="https://github.com/emsuregot/light#light" target="_blank" rel="noopener noreferrer">VISUALS</a><br><a href="https://github.com/emsuregot/light#Download" target="_blank" rel="noopener noreferrer">HOW TO DOWNLOAD?</a></p>
+      </article>
+      <a class="back-link" href="../index.html#/writing">Back to all posts</a>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var version = Math.floor(Date.now() / 60000);
+      ["content.js", "common.js"].forEach(function (file) {
+        document.write('<script src="../' + file + '?v=' + version + '"><\/script>');
+      });
+    })();
+  </script>
+</body>
+</html>
