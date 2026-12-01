@@ -571,6 +571,114 @@ function renderNow() {
   setTitle(settings.title);
 }
 
+/* 8. GUESTBOOK: one giscus thread for the whole site, on its own page */
+function renderGuestbook() {
+  const settings = guestbookSettings();
+
+  if (!settings) {
+    renderNotFound();
+    return;
+  }
+
+  const page = customPage(settings.page);
+  const heading = page ? page.title : settings.title;
+
+  let intro = "";
+
+  if (page && page.body) {
+    intro = '<div class="list-intro">' + renderMarkdown(page.body) + "</div>";
+  } else if (settings.intro) {
+    intro = '<div class="list-intro"><p>' + renderInline(settings.intro) + "</p></div>";
+  }
+
+  show(`
+    <h1 class="view-title">${escapeHtml(heading)}</h1>
+    ${intro}
+    <p class="comments-note">Sign in with GitHub to leave a message.</p>
+    <div id="comments-box" class="guestbook-box"></div>
+  `);
+
+  loadComments(commentSettings(), settings.term);
+  setTitle(heading);
+}
+
+/* 9. FRIENDS PAGE */
+function friendAvatarHtml(friend) {
+  const letter = escapeHtml(String(friend.name).trim().charAt(0).toUpperCase());
+
+  if (!friend.image) {
+    return '<span class="friend-avatar is-letter" aria-hidden="true">' + letter + "</span>";
+  }
+
+  return '<span class="friend-avatar" aria-hidden="true" data-letter="' + letter + '">' +
+    '<img src="' + escapeHtml(safeUrl(friend.image)) + '" alt="" loading="lazy">' +
+  "</span>";
+}
+
+function friendItemHtml(friend) {
+  const name = friend.url ? linkHtml(friend.name, friend.url) : escapeHtml(friend.name);
+  const domain = friend.url ? bookmarkDomain(friend.url) : "";
+  const note = friend.note ? "<p>" + renderInline(friend.note) + "</p>" : "";
+
+  const links = Array.isArray(friend.links) && friend.links.length > 0
+    ? '<p class="friend-links">' + friend.links
+        .filter(function (link) { return link && link.label && link.url; })
+        .map(function (link) { return linkHtml(link.label, link.url); })
+        .join(" · ") + "</p>"
+    : "";
+
+  return `
+    <li class="friend-item">
+      ${friendAvatarHtml(friend)}
+      <div class="friend-body">
+        <h2>${name}</h2>
+        ${domain ? '<span class="meta">' + escapeHtml(domain) + "</span>" : ""}
+        ${note}
+        ${links}
+      </div>
+    </li>
+  `;
+}
+
+function renderFriends() {
+  const settings = friendsSettings();
+
+  if (!settings) {
+    renderNotFound();
+    return;
+  }
+
+  const page = customPage(settings.page);
+  const heading = page ? page.title : settings.title;
+
+  let intro = "";
+
+  if (page && page.body) {
+    intro = '<div class="list-intro">' + renderMarkdown(page.body) + "</div>";
+  } else if (settings.intro) {
+    intro = '<div class="list-intro"><p>' + renderInline(settings.intro) + "</p></div>";
+  }
+
+  show(`
+    <h1 class="view-title">${escapeHtml(heading)}</h1>
+    ${intro}
+    <ul class="friend-list" id="friend-list">${settings.items.map(friendItemHtml).join("")}</ul>
+  `, "wide");
+
+  // If a picture can't load, show the first letter of the name instead.
+  document.getElementById("friend-list").addEventListener("error", function (event) {
+    const image = event.target;
+    const avatar = image.closest ? image.closest(".friend-avatar") : null;
+
+    if (image.tagName === "IMG" && avatar) {
+      avatar.classList.add("is-letter");
+      avatar.textContent = avatar.dataset.letter;
+    }
+  }, true);
+
+  setTitle(heading);
+}
+
 /* 4. CUSTOM LIST LAYOUTS (Wishlist, Books, Gears) */
 const listLayouts = {
   wishlist: function (list) {

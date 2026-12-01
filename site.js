@@ -1540,28 +1540,28 @@ function renderMusic() {
     return '<button type="button" data-period="' + period.value + '"' + active + ">" + period.label + "</button>";
   }).join("");
 
-  show(`
-    <h1 class="view-title">${escapeHtml(heading)}</h1>
-    ${intro}
+  // show(`
+  //   <h1 class="view-title">${escapeHtml(heading)}</h1>
+  //   ${intro}
 
-    <section class="music">
-      <div class="now-playing" id="m-now">Loading…</div>
+  //   <section class="music">
+  //     <div class="now-playing" id="m-now">Loading…</div>
 
-      <h2 class="music-heading">Recently played</h2>
-      <ul class="recent-list" id="m-recent"></ul>
+  //     <h2 class="music-heading">Recently played</h2>
+  //     <ul class="recent-list" id="m-recent"></ul>
 
-      <div class="music-top">
-        <h2 class="music-heading">Top albums</h2>
-        <div class="period" id="m-period">${periodButtons}</div>
-      </div>
-      <div class="album-grid" id="m-albums"></div>
+  //     <div class="music-top">
+  //       <h2 class="music-heading">Top albums</h2>
+  //       <div class="period" id="m-period">${periodButtons}</div>
+  //     </div>
+  //     <div class="album-grid" id="m-albums"></div>
 
-      <h2 class="music-heading">Top artists</h2>
-      <ul class="recent-list" id="m-artists"></ul>
+  //     <h2 class="music-heading">Top artists</h2>
+  //     <ul class="recent-list" id="m-artists"></ul>
 
-      <p class="music-credit">Listening data from <a href="${profile}" target="_blank" rel="noopener noreferrer">Last.fm</a></p>
-    </section>
-  `);
+  //     <p class="music-credit">Listening data from <a href="${profile}" target="_blank" rel="noopener noreferrer">Last.fm</a></p>
+  //   </section>
+  // `);
 
   const now = document.getElementById("m-now");
   const recent = document.getElementById("m-recent");
@@ -1584,7 +1584,7 @@ function renderMusic() {
       now.innerHTML = nowPlayingHtml(tracks[0]);
       recent.innerHTML = recentHtml(tracks);
     } catch (error) {
-      now.textContent = "Couldn't reach Last.fm. Check the username and API key in content.js, and that your Last.fm profile is public.";
+      now.textContent = "This page is under construction. Check back later.";
     }
   }
 
@@ -2194,6 +2194,12 @@ function handleRoute() {
     if (focusThreadEntry(parts[1]) && shown) {
       return;
     }
+  } else if (friendsSettings() && page === friendsSettings().page) {
+    renderFriends();
+    setActiveLink(page);
+  } else if (guestbookSettings() && page === guestbookSettings().page) {
+    renderGuestbook();
+    setActiveLink(page);
   } else if (customPage(page)) {
     renderPage(customPage(page));
     setActiveLink(page);

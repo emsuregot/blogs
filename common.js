@@ -365,6 +365,104 @@ function bannerHtml(url) {
   return '<img class="view-banner" src="' + escapeHtml(safeUrl(url)) + '" alt="" decoding="async" onerror="this.remove()">';
 }
 
+// The Guestbook page: one giscus thread for the whole site. It needs the "comments" block to be filled in.
+function guestbookSettings() {
+  if (typeof guestbook === "undefined" || !guestbook || !commentSettings()) {
+    return null;
+  }
+
+  return {
+    page: guestbook.page || "guestbook",
+    title: guestbook.title || "Guestbook",
+    intro: guestbook.intro || "",
+    term: guestbook.term || "guestbook"
+  };
+}
+
+// The Friends page (see the "friends" block in content.js).
+function friendsSettings() {
+  if (typeof friends === "undefined" || !friends) {
+    return null;
+  }
+
+  const items = Array.isArray(friends.items) ? friends.items.filter(function (item) { return item && item.name; }) : [];
+
+  if (items.length === 0) {
+    return null;
+  }
+
+  return {
+    page: friends.page || "friends",
+    title: friends.title || "Friends",
+    intro: friends.intro || "",
+    items: items
+  };
+}
+
+// The table of contents at the top of long posts (see "tableOfContents" in content.js).
+function tocSettings() {
+  if (typeof tableOfContents !== "undefined" && tableOfContents === false) {
+    return null;
+  }
+
+  const custom = typeof tableOfContents === "object" && tableOfContents ? tableOfContents : {};
+  const least = Number(custom.minHeadings);
+
+  return {
+    min: least >= 1 ? least : 2,
+    title: custom.title || "Contents"
+  };
+}
+
+// Builds the list from the post's "##" headings. Each heading gets its own address (#the-heading).
+function addTableOfContents(article) {
+  const settings = tocSettings();
+
+  if (!settings || !article || article.querySelector(".toc")) {
+    return;
+  }
+
+  const headings = Array.prototype.slice.call(article.querySelectorAll("h2"));
+
+  if (headings.length < settings.min) {
+    return;
+  }
+
+  const used = {};
+
+  const items = headings.map(function (heading) {
+    const base = slugify(heading.textContent) || "section";
+    let id = base;
+    let number = 2;
+
+    while (used[id] || document.getElementById(id)) {
+      id = base + "-" + number;
+      number += 1;
+    }
+
+    used[id] = true;
+    heading.id = id;
+
+    return '<li><a href="#' + escapeHtml(id) + '">' + escapeHtml(heading.textContent) + "</a></li>";
+  });
+
+  const html = '<nav class="toc" aria-label="' + escapeHtml(settings.title) + '">' +
+    '<p class="toc-title">' + escapeHtml(settings.title) + "</p>" +
+    "<ol>" + items.join("") + "</ol>" +
+  "</nav>";
+
+  // After the title, the date line and the cover picture, before the first paragraph.
+  const cover = article.querySelector(".cover");
+  const meta = article.querySelector(".meta");
+  const anchor = cover || meta || article.querySelector("h1");
+
+  if (anchor) {
+    anchor.insertAdjacentHTML("afterend", html);
+  } else {
+    article.insertAdjacentHTML("afterbegin", html);
+  }
+}
+
 function newsletterSettings() {
   if (typeof newsletter === "undefined" || !newsletter || !newsletter.username) {
     return null;
@@ -582,7 +680,7 @@ function siteNav() {
     items.push({ label: "Music", route: listening.page });
   }
 
-  [artSettings(), newsletterSettings(), contactSettings(), bookmarkSettings(), changelogSettings(), nowSettings()].forEach(function (settings) {
+  [artSettings(), newsletterSettings(), contactSettings(), bookmarkSettings(), changelogSettings(), nowSettings(), friendsSettings(), guestbookSettings()].forEach(function (settings) {
     if (settings && !pages.some(function (page) { return page.slug === settings.page; })) {
       items.push({ label: settings.title, route: settings.page });
     }
@@ -603,7 +701,7 @@ const DEFAULT_NAV_GROUPS = [
   { label: "Gallery", routes: ["art", "photos"] },
   { label: "Library", routes: ["media", "music", "bookmarks"] },
   { label: "Stuff", routes: ["wishlist", "gears"] },
-  { label: "Me", routes: ["now", "changelog", "about", "contact", "newsletter"] }
+  { label: "Me", routes: ["now", "changelog", "about", "friends", "guestbook", "contact", "newsletter"] }
 ];
 
 function navGroupList() {
@@ -977,6 +1075,8 @@ if (document.body.dataset.page === "post") {
     article.insertAdjacentHTML("afterend", newsletterBlockHtml(signup));
   }
 
+  addTableOfContents(article);
+
   // Posts have their own cover picture, so a banner is only added if "post" is set in "banners".
   const postBanner = typeof banners !== "undefined" && banners && typeof banners.post === "string" ? banners.post.trim() : "";
 
@@ -1027,13 +1127,16 @@ function syncCommentsTheme(theme) {
 }
 
 // Every post gets its own discussion, named after the post's address (posts/<this part>.html).
-function loadComments(settings) {
-  let slug = (window.location.pathname.split("/").pop() || "").replace(/\.html?$/i, "");
+// The Guestbook passes its own name instead ("term"), so it has one discussion of its own.
+function loadComments(settings, term) {
+  let slug = term || (window.location.pathname.split("/").pop() || "").replace(/\.html?$/i, "");
 
-  try {
-    slug = decodeURIComponent(slug);
-  } catch (error) {
-    // Keep the address as it is.
+  if (!term) {
+    try {
+      slug = decodeURIComponent(slug);
+    } catch (error) {
+      // Keep the address as it is.
+    }
   }
 
   const box = document.getElementById("comments-box");

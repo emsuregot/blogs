@@ -68,10 +68,12 @@ const pages = [
   {
     slug: "music",
     title: "Music",
-    updated: "2026-11-29",
+    updated: "2026-12-01",
     body:  `
 
+## check the [changelog](http://jeffnet.blog/index.html#/changelog/removing-the-music-page)
 
+![There is some technical problem, check later!](https://media1.tenor.com/m/oVVo4jxF18IAAAAd/mr-bean-mrbean.gif)
     `
   
   },
@@ -309,18 +311,18 @@ const siteUrl = "https://jeffnet.blog";
    here, because it can only read public listening data. Don't reuse it elsewhere.
    ========================================================================== */
 
-const music = {
-  username: "emsuregot",
-  apiKey: "94ce1f221b591ca9337bdc601b81e8bd",
+// const music = {
+//   username: "emsuregot",
+//   apiKey: "94ce1f221b591ca9337bdc601b81e8bd",
 
-  // The address of your music page, for example "music" opens index.html#/music.
-  // If you already have a Music page in "pages", its text is kept and the
-  // listening sections are added underneath it.
-  page: "music",
+//   // The address of your music page, for example "music" opens index.html#/music.
+//   // If you already have a Music page in "pages", its text is kept and the
+//   // listening sections are added underneath it.
+//   page: "music",
 
-  // Show a small "Now playing" line in the sidebar of every page.
-  sidebar: true
-};
+//   // Show a small "Now playing" line in the sidebar of every page.
+//   sidebar: true
+// };
 
 /* ==========================================================================
    Paste everything you want from below at the BOTTOM of your content.js.
@@ -537,7 +539,7 @@ const navGroups = [
   { label: "Gallery", routes: ["art", "photos"] },
   { label: "Library", routes: ["media", "music", "bookmarks"] },
   { label: "Stuff", routes: ["wishlist", "gears"] },
-  { label: "Me", routes: ["now", "changelog", "about", "contact", "newsletter"] }
+  { label: "Me", routes: ["now", "changelog", "about", "friends", "guestbook", "contact", "newsletter"] }
 ];
 
 
@@ -565,6 +567,29 @@ const changelog = {
   title: "Changelog",
   intro: "Everything I change on this site, newest first.",
   entries: [
+    {
+      date: "2026-12-01",
+      time: "17:00",
+      tag: "New",
+      id: "Removing the music page",
+      title: "Removing the music page",
+      body: `
+- The music page is removed, because it was not working properly. I will try to fix it later.
+- The lastfm integration asked for payment after 250 messages, so i will not be using it for now. I already found a free alternation called [ListenBrainz](https://listenbrainz.org/), which is free and open source. But it is having some service quota issues, so i will not be using it for now. I will try to fix it later.
+`
+    },
+    {
+      date: "2026-12-01",
+      time: "16:40",
+      tag: "New",
+      id: "contents-guestbook-friends",
+      title: "Table of contents, a guestbook and friends",
+      body: `
+- Longer posts now start with a table of **contents**, made from their headings, so you can jump to a part.
+- Added a [guestbook](#/guestbook), where you can leave a message with a GitHub account.
+- Added a [friends](#/friends) page, with people I know and where to find them.
+`
+    },
     {
       date: "2026-12-01",
       time: "14:11",
@@ -756,7 +781,7 @@ const comments = {
 const banners = {
   default: "https://ik.imagekit.io/rhs5tvh3k/artphotosmediabookmarks(2).png",
   art: "https://ik.imagekit.io/rhs5tvh3k/Art,_Photos,_media,bookmarks.png",
-  music: "https://ik.imagekit.io/rhs5tvh3k/general%20page.png",
+  music: "",
   wishlist: "https://i.ibb.co/Y4kJxB46/Untitled-Artwork-3.png",
 
   writing: "https://i.ibb.co/yFZK8qNz/Untitled-Artwork-4-1.png"
@@ -765,4 +790,76 @@ const banners = {
   // projects: "https://example.com/projects-banner.png",
   // photos: "",
   // post: "https://example.com/post-banner.png"
+};
+
+/* ==========================================================================
+   TABLE OF CONTENTS
+   Posts with at least "minHeadings" headings ("## ...") start with a list of them.
+   Each item jumps to its part of the post. It works for old posts too.
+   Use  const tableOfContents = false;  to turn it off.
+   ========================================================================== */
+
+const tableOfContents = {
+  minHeadings: 2,
+  title: "Contents"
+};
+
+
+/* ==========================================================================
+   GUESTBOOK
+   A page where visitors leave a message with a GitHub account. It uses the same
+   giscus setup as the post comments (the "comments" block above must be filled in),
+   with one discussion of its own, so messages from posts and the guestbook never mix.
+
+     page   the address: "guestbook" opens index.html#/guestbook
+     title  the page heading and link name
+     intro  optional line under the heading
+     term   the name of the discussion in GitHub. Leave it as it is, and don't give
+            a post the same address. Change it to start a fresh guestbook.
+
+   Delete this block to remove the page.
+   ========================================================================== */
+
+const guestbook = {
+  page: "guestbook",
+  title: "Guestbook",
+  intro: "Say hi, leave a note, or tell me what you think of the site.",
+  term: "guestbook"
+};
+
+
+/* ==========================================================================
+   FRIENDS
+   People you know and where to find them. Newest first, or in any order you like.
+
+     page   the address: "friends" opens index.html#/friends
+     title  the page heading and link name
+     intro  optional line under the heading
+     items  each friend has:
+              name   required
+              url    optional, their website (makes the name a link)
+              note   optional, a line about them (links and **bold** work)
+              image  optional, a small picture of them. Without one, their first letter is shown.
+              links  optional, their socials: [{ label: "Instagram", url: "https://..." }, ...]
+
+   The first one below is an example. Replace it with a real friend, and copy the
+   block for each new one.
+   ========================================================================== */
+
+const friends = {
+  page: "friends",
+  title: "Friends",
+  intro: "People I know on the internet, and where you can find them.",
+  items: [
+    {
+      name: "Example friend",
+      url: "https://example.com",
+      note: "Replace this with a line about your friend.",
+      image: "",
+      links: [
+        { label: "GitHub", url: "https://github.com" },
+        { label: "Instagram", url: "https://www.instagram.com" }
+      ]
+    }
+  ]
 };
