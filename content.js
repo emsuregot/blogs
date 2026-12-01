@@ -852,13 +852,13 @@ const friends = {
   intro: "People I know on the internet, and where you can find them.",
   items: [
     {
-      name: "Example friend",
-      url: "https://example.com",
-      note: "Replace this with a line about your friend.",
-      image: "",
+      name: "Arka Prabha Dey",
+      url: "https://github.com/arkaprabhadey11",
+      note: "My working collegue and a friend. He is a data science student.",
+      image: "https://instagram.fgau1-2.fna.fbcdn.net/v/t51.82787-19/670487983_18154644679456910_361819735978587600_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=103&_nc_map=urlgen_bucketless&ig_cache_key=GK-V9ieOeCSbjX9AANC1ugMicQUFbmNDAQAB1501500j-ccb7-5&ccb=7-5&_nc_sid=669407&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xMDgwLkMzIn0%3D&_nc_ohc=d7nde_g48QYQ7kNvwGZjr71&_nc_oc=AdrXfPkZ7lQm_yZ0TBicTwdBqYcF91dUtR078Z-5O84vXZlZRrkPlyc1Z8vf_JiX5iU&_nc_zt=24&_nc_ht=instagram.fgau1-2.fna&_nc_gid=R96TtGEsiyfRysNgXhYBzQ&_nc_ss=7bbaf&_nc_ct=RQosPBUCFQIAAAA&oh=00_AQVr7GX-EAfphV5QVPFTk3uB8YuQIx9zeRZuT_pEmpvNxg&oe=6B14B5B3",
       links: [
-        { label: "GitHub", url: "https://github.com" },
-        { label: "Instagram", url: "https://www.instagram.com" }
+        { label: "GitHub", url: "https://github.com/arkaprabhadey11" },
+        { label: "Instagram", url: "https://www.instagram.com/adi_ark_____/" }
       ]
     }
   ]
