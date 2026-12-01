@@ -61,6 +61,7 @@ i will continue.
 
   {
     slug: "hello-world",
+    category: "personal",
     title: "Hello, world",
     date: "2026-11-26",
     excerpt: "bot post",

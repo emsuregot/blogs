@@ -355,7 +355,11 @@ function pageBannerUrl(page) {
     key = mediaSettings().page;
   }
 
-  const wanted = Object.prototype.hasOwnProperty.call(banners, key) ? banners[key] : banners.default;
+  const has = function (name) { return Object.prototype.hasOwnProperty.call(banners, name); };
+
+  // A category page (writing/tech) uses its own banner, or else the Writing banner.
+  const parent = key.indexOf("/") === -1 ? "" : key.split("/")[0];
+  const wanted = has(key) ? banners[key] : parent && has(parent) ? banners[parent] : banners.default;
 
   return typeof wanted === "string" ? wanted.trim() : "";
 }
@@ -652,6 +656,47 @@ function timeAgo(time) {
   return days + (days === 1 ? " day ago" : " days ago");
 }
 
+// The categories inside Writing (the "writingCategories" list in content.js).
+function categoryList() {
+  if (typeof writingCategories === "undefined" || !Array.isArray(writingCategories)) {
+    return [];
+  }
+
+  return writingCategories
+    .filter(function (category) { return category && category.slug && category.title; })
+    .map(function (category) {
+      return { slug: slugify(String(category.slug)), title: category.title, intro: category.intro || "" };
+    });
+}
+
+function categoryFor(slug) {
+  let wanted = slug;
+
+  try {
+    wanted = decodeURIComponent(slug);
+  } catch (error) {
+    // Keep it as it is.
+  }
+
+  return categoryList().filter(function (category) { return category.slug === wanted; })[0] || null;
+}
+
+// In the sidebar, Writing becomes a folder: All, then one page for each category.
+function writingNode(item) {
+  const categories = categoryList();
+
+  if (categories.length === 0) {
+    return item;
+  }
+
+  return {
+    label: item.label,
+    children: [{ label: "All", route: item.route }].concat(categories.map(function (category) {
+      return { label: category.title, route: item.route + "/" + category.slug };
+    }))
+  };
+}
+
 // The pages shown in the sidebar and on the home page, in order.
 function siteNav() {
   const items = [{ label: "Writing", route: "writing" }];
@@ -733,7 +778,7 @@ function navTree() {
     const index = groupOf[item.route];
 
     if (index === undefined) {
-      tree.push(item);
+      tree.push(item.route === "writing" ? writingNode(item) : item);
       return;
     }
 

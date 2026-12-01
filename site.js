@@ -463,6 +463,10 @@ function buildPostCode(post) {
     "    date: " + JSON.stringify(post.date) + ","
   ];
 
+  if (post.category) {
+    lines.push("    category: " + JSON.stringify(post.category) + ",");
+  }
+
   if (post.time) {
     lines.push("    time: " + JSON.stringify(post.time) + ",");
   }
@@ -973,11 +977,14 @@ function postItemHtml(post) {
   `;
 }
 
-function renderWriting() {
+function renderWriting(category) {
+  // Inside a category, only its own posts.
+  const source = category ? posts.filter(function (post) { return post.category === category.slug; }) : posts;
+
   // Every tag used by a post, with how many posts use it.
   const tagCounts = {};
 
-  posts.forEach(function (post) {
+  source.forEach(function (post) {
     tagList(post).forEach(function (tag) {
       tagCounts[tag] = (tagCounts[tag] || 0) + 1;
     });
@@ -994,8 +1001,12 @@ function renderWriting() {
       "</div>"
     : "";
 
+  const heading = category ? category.title : "Writing";
+  const intro = category && category.intro ? '<div class="list-intro"><p>' + renderInline(category.intro) + "</p></div>" : "";
+
   show(`
-    <h1 class="view-title">Writing</h1>
+    <h1 class="view-title">${escapeHtml(heading)}</h1>
+    ${intro}
 
     <div class="filter">
       <input id="w-search" class="search-field" type="search" placeholder="Search posts" aria-label="Search posts" autocomplete="off">
@@ -1015,9 +1026,10 @@ function renderWriting() {
   let activeTag = "";
 
   function update() {
-    const matches = filterPosts(posts, query, activeTag);
+    const matches = filterPosts(source, query, activeTag);
 
     list.innerHTML = matches.map(postItemHtml).join("");
+    empty.textContent = source.length === 0 ? "Nothing in here yet." : "No posts match.";
     empty.hidden = matches.length > 0;
   }
 
@@ -1043,7 +1055,7 @@ function renderWriting() {
   }
 
   update();
-  setTitle("Writing");
+  setTitle(heading);
 }
 
 function renderAbout() {
@@ -1540,28 +1552,28 @@ function renderMusic() {
     return '<button type="button" data-period="' + period.value + '"' + active + ">" + period.label + "</button>";
   }).join("");
 
-  // show(`
-  //   <h1 class="view-title">${escapeHtml(heading)}</h1>
-  //   ${intro}
+  show(`
+    <h1 class="view-title">${escapeHtml(heading)}</h1>
+    ${intro}
 
-  //   <section class="music">
-  //     <div class="now-playing" id="m-now">Loading…</div>
+    <section class="music">
+      <div class="now-playing" id="m-now">Loading…</div>
 
-  //     <h2 class="music-heading">Recently played</h2>
-  //     <ul class="recent-list" id="m-recent"></ul>
+      <h2 class="music-heading">Recently played</h2>
+      <ul class="recent-list" id="m-recent"></ul>
 
-  //     <div class="music-top">
-  //       <h2 class="music-heading">Top albums</h2>
-  //       <div class="period" id="m-period">${periodButtons}</div>
-  //     </div>
-  //     <div class="album-grid" id="m-albums"></div>
+      <div class="music-top">
+        <h2 class="music-heading">Top albums</h2>
+        <div class="period" id="m-period">${periodButtons}</div>
+      </div>
+      <div class="album-grid" id="m-albums"></div>
 
-  //     <h2 class="music-heading">Top artists</h2>
-  //     <ul class="recent-list" id="m-artists"></ul>
+      <h2 class="music-heading">Top artists</h2>
+      <ul class="recent-list" id="m-artists"></ul>
 
-  //     <p class="music-credit">Listening data from <a href="${profile}" target="_blank" rel="noopener noreferrer">Last.fm</a></p>
-  //   </section>
-  // `);
+      <p class="music-credit">Listening data from <a href="${profile}" target="_blank" rel="noopener noreferrer">Last.fm</a></p>
+    </section>
+  `);
 
   const now = document.getElementById("m-now");
   const recent = document.getElementById("m-recent");
@@ -1584,7 +1596,7 @@ function renderMusic() {
       now.innerHTML = nowPlayingHtml(tracks[0]);
       recent.innerHTML = recentHtml(tracks);
     } catch (error) {
-      now.textContent = "This page is under construction. Check back later.";
+      now.textContent = "Couldn't reach Last.fm. Check the username and API key in content.js, and that your Last.fm profile is public.";
     }
   }
 
@@ -1660,7 +1672,7 @@ function renderNotFound() {
    ========================================================================== */
 
 function blankPost() {
-  return { slug: "", title: "", date: todayLocal(), time: nowTime(), cover: "", excerpt: "", tags: "", draft: false, body: "", dirty: true };
+  return { slug: "", title: "", date: todayLocal(), time: nowTime(), cover: "", excerpt: "", tags: "", category: "", draft: false, body: "", dirty: true };
 }
 
 function freshState() {
@@ -1675,6 +1687,7 @@ function freshState() {
         cover: post.cover || "",
         excerpt: post.excerpt || "",
         tags: tagList(post).join(", "),
+        category: post.category || "",
         draft: false,
         body: (post.body || "").trim(),
         dirty: false
@@ -1722,6 +1735,7 @@ function renderEditor() {
         <div class="editor-form">
           <label>Title <input id="e-title" type="text"></label>
           <p class="slug-hint" id="e-slug"></p>
+          <label>Category <select id="e-category"></select></label>
           <label>Tags (separated by commas) <input id="e-tags" type="text"></label>
           <div class="field-row">
             <label>Date <input id="e-date" type="date"></label>
@@ -1786,6 +1800,11 @@ function renderEditor() {
   const cover = document.getElementById("e-cover");
   const excerpt = document.getElementById("e-excerpt");
   const tags = document.getElementById("e-tags");
+  const categorySelect = document.getElementById("e-category");
+
+  categorySelect.innerHTML = '<option value="">None</option>' + categoryList().map(function (item) {
+    return '<option value="' + escapeHtml(item.slug) + '">' + escapeHtml(item.title) + "</option>";
+  }).join("");
   const draftBox = document.getElementById("e-draft");
   const body = document.getElementById("e-body");
   const preview = document.getElementById("e-preview");
@@ -1830,6 +1849,7 @@ function renderEditor() {
     cover.value = post.cover;
     excerpt.value = post.excerpt;
     tags.value = post.tags || "";
+    categorySelect.value = post.category || "";
     draftBox.checked = Boolean(post.draft);
     body.value = post.body;
 
@@ -1847,6 +1867,7 @@ function renderEditor() {
     post.cover = cover.value.trim();
     post.excerpt = excerpt.value.trim();
     post.tags = tags.value.trim();
+    post.category = categorySelect.value;
     post.draft = draftBox.checked;
     post.body = body.value;
     post.dirty = true;
@@ -2123,8 +2144,20 @@ function handleRoute() {
     renderHome();
     setActiveLink("home");
   } else if (page === "writing") {
-    renderWriting();
-    setActiveLink("writing");
+    const category = parts[1] ? categoryFor(parts[1]) : null;
+
+    if (parts[1] && !category) {
+      bannerPage = "";
+      renderNotFound();
+      setActiveLink("");
+    } else {
+      if (category) {
+        bannerPage = "writing/" + category.slug;
+      }
+
+      renderWriting(category);
+      setActiveLink(category ? "writing/" + category.slug : "writing");
+    }
   } else if (page === "about") {
     renderAbout();
     setActiveLink("about");

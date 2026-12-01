@@ -68,12 +68,10 @@ const pages = [
   {
     slug: "music",
     title: "Music",
-    updated: "2026-12-01",
+    updated: "2026-11-29",
     body:  `
 
-## check the [changelog](http://jeffnet.blog/index.html#/changelog/removing-the-music-page)
 
-![There is some technical problem, check later!](https://media1.tenor.com/m/oVVo4jxF18IAAAAd/mr-bean-mrbean.gif)
     `
   
   },
@@ -162,12 +160,6 @@ const lists = [
       title: "Wishlist",
       intro: "one day soon.",
       items: [
-        {
-          title: "Samsung SMX-C10",
-          note: "The lens films your subjects straight on, while the ergonomic 25° active angle grip allows you to hold the camera in a comfortable and natural way - preventing the wrist pain and fatigue normally associated with camcorder use, meaning you can record longer and without worry. ",
-          tag: "Camera",
-          image: "https://i.ebayimg.com/images/g/UycAAeSw129qBbAw/s-l1200.jpg",
-        },
       {
         title: "Yashica Electro 35 CC",
         note: "Vintage 35mm film rangefinder camera with a beautiful retro design.",
@@ -317,18 +309,18 @@ const siteUrl = "https://jeffnet.blog";
    here, because it can only read public listening data. Don't reuse it elsewhere.
    ========================================================================== */
 
-// const music = {
-//   username: "emsuregot",
-//   apiKey: "94ce1f221b591ca9337bdc601b81e8bd",
+const music = {
+  username: "emsuregot",
+  apiKey: "94ce1f221b591ca9337bdc601b81e8bd",
 
-//   // The address of your music page, for example "music" opens index.html#/music.
-//   // If you already have a Music page in "pages", its text is kept and the
-//   // listening sections are added underneath it.
-//   page: "music",
+  // The address of your music page, for example "music" opens index.html#/music.
+  // If you already have a Music page in "pages", its text is kept and the
+  // listening sections are added underneath it.
+  page: "music",
 
-//   // Show a small "Now playing" line in the sidebar of every page.
-//   sidebar: true
-// };
+  // Show a small "Now playing" line in the sidebar of every page.
+  sidebar: true
+};
 
 /* ==========================================================================
    Paste everything you want from below at the BOTTOM of your content.js.
@@ -575,13 +567,12 @@ const changelog = {
   entries: [
     {
       date: "2026-12-01",
-      time: "17:00",
+      time: "22:10",
       tag: "New",
-      id: "Removing the music page",
-      title: "Removing the music page",
+      id: "writing-categories",
+      title: "Categories in Writing",
       body: `
-- The music page is removed, because it was not working properly. I will try to fix it later.
-- The lastfm integration asked for payment after 250 messages, so i will not be using it for now. I already found a free alternation called [ListenBrainz](https://listenbrainz.org/), which is free and open source. But it is having some service quota issues, so i will not be using it for now. I will try to fix it later.
+- Writing is now a folder in the sidebar, with a page for each category, like Personal and Tech.
 `
     },
     {
@@ -787,7 +778,7 @@ const comments = {
 const banners = {
   default: "https://ik.imagekit.io/rhs5tvh3k/artphotosmediabookmarks(2).png",
   art: "https://ik.imagekit.io/rhs5tvh3k/Art,_Photos,_media,bookmarks.png",
-  music: "",
+  music: "https://ik.imagekit.io/rhs5tvh3k/general%20page.png",
   wishlist: "https://i.ibb.co/Y4kJxB46/Untitled-Artwork-3.png",
 
   writing: "https://i.ibb.co/yFZK8qNz/Untitled-Artwork-4-1.png"
@@ -858,34 +849,35 @@ const friends = {
   intro: "People I know on the internet, and where you can find them.",
   items: [
     {
-      name: "Arka Prabha Dey",
-      url: "https://github.com/arkaprabhadey11",
-      note: "My working collegue and a friend. He is a data science student.",
-      image: "https://instagram.fgau1-2.fna.fbcdn.net/v/t51.82787-19/670487983_18154644679456910_361819735978587600_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=103&_nc_map=urlgen_bucketless&ig_cache_key=GK-V9ieOeCSbjX9AANC1ugMicQUFbmNDAQAB1501500j-ccb7-5&ccb=7-5&_nc_sid=669407&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xMDgwLkMzIn0%3D&_nc_ohc=d7nde_g48QYQ7kNvwGZjr71&_nc_oc=AdrXfPkZ7lQm_yZ0TBicTwdBqYcF91dUtR078Z-5O84vXZlZRrkPlyc1Z8vf_JiX5iU&_nc_zt=24&_nc_ht=instagram.fgau1-2.fna&_nc_gid=R96TtGEsiyfRysNgXhYBzQ&_nc_ss=7bbaf&_nc_ct=RQosPBUCFQIAAAA&oh=00_AQVr7GX-EAfphV5QVPFTk3uB8YuQIx9zeRZuT_pEmpvNxg&oe=6B14B5B3",
+      name: "Example friend",
+      url: "https://example.com",
+      note: "Replace this with a line about your friend.",
+      image: "",
       links: [
-        { label: "GitHub", url: "https://github.com/arkaprabhadey11" },
-        { label: "Instagram", url: "https://www.instagram.com/adi_ark_____/" }
-      ]
-    },
-    {
-      name: "Binit Baro",
-      url: "https://www.linkedin.com/in/b-jordan-a3b605453/",
-      note: "My working collegue and a friend. He is currently studying MBBS.",
-      image: "https://media.licdn.com/dms/image/v2/D4E03AQEwXuzIV0Xefw/profile-displayphoto-scale_400_400/B4EaIx9bg9JwAg-/0/1796134518764?e=1797465600&v=beta&t=WgwOU0B_dUr5sBFyEert1cRwZ1RMhA_N0ZuNsWnTu8M",
-      links: [
-        { label: "Instagram", url: "https://www.instagram.com/ig_jordxn/" },
-        { label: "LinkedIn", url: "https://www.linkedin.com/in/b-jordan-a3b605453/" },
-        { label: "X", url: "https://x.com/Janardhan_433"}
-      ]
-    },
-    {
-      name: "Mishil",
-      url: "https://www.linkedin.com/in/ozashwita-bharadwaj-32393a298/",
-      note: "One of my friends. Currently working at Reuters as a Desk Editor. Glad to have her in my little corner of the internet!",
-      image: "https://media.licdn.com/dms/image/v2/D5603AQHgfS11EaSWEA/profile-displayphoto-scale_400_400/B56Z6tVg00JMAk-/0/1781024559532?e=1797465600&v=beta&t=eV2e9TJfjRu94x8QR8sDAs8TBL4lfDdrjQpMOHYwz3Q",
-      links: [
-        { label: "LinkedIn", url: "https://www.linkedin.com/in/ozashwita-bharadwaj-32393a298/" }
+        { label: "GitHub", url: "https://github.com" },
+        { label: "Instagram", url: "https://www.instagram.com" }
       ]
     }
   ]
 };
+
+
+/* ==========================================================================
+   WRITING CATEGORIES
+   Writing becomes a folder in the sidebar: "All", then one page for each category here.
+   A category page lists only its own posts, and opens at index.html#/writing/<slug>.
+
+     slug   the address (letters and numbers, no spaces), for example "tech"
+     title  the name in the sidebar and the page heading
+     intro  optional line under the heading
+
+   To put a post in a category, give it  category: "tech",  next to its date in posts.js
+   (or pick it in the editor's new Category box). A post with no category is only in "All".
+   A category can have its own banner: add  "writing/tech": "https://..."  to "banners".
+   Delete this block to bring back a plain Writing link.
+   ========================================================================== */
+
+const writingCategories = [
+  { slug: "personal", title: "Personal", intro: "Life, thoughts and things I collect." },
+  { slug: "tech", title: "Tech", intro: "Code, apps and how things are made." },
+];
