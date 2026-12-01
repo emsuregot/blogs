@@ -71,7 +71,7 @@ const pages = [
     updated: "2026-11-29",
     body:  `
 
-    ![](https://i.ibb.co/7JtY2mYb/Untitled-Artwork-6.png)
+
     `
   
   },
@@ -83,7 +83,6 @@ The best way to reach me is by email: [deepjuman@gmail.com](mailto:deepjuman@gma
 
 You can also find me on [GitHub](https://github.com/emsuregot/).
 
-![](https://i.ibb.co/Gfb2BbcJ/Untitled-Artwork-3.png)
 
 ## Reach me OUT. 
 *for any grammatical mistakes, or if any link is not working, or if you have any suggestions for the website, or if you want to send message to me just drop it below* >_<
@@ -159,7 +158,7 @@ const lists = [
   {
       slug: "wishlist",
       title: "Wishlist",
-      intro: "one day soon.\n\n![](https://i.ibb.co/Y4kJxB46/Untitled-Artwork-3.png)",
+      intro: "one day soon.",
       items: [
       {
         title: "Yashica Electro 35 CC",
@@ -568,6 +567,17 @@ const changelog = {
   entries: [
     {
       date: "2026-12-01",
+      time: "14:11",
+      tag: "Update",
+      id: "banners",
+      title: "Added banners to the pages",
+      body: `
+
+- added few banners to the pages. Cooking more.`
+
+    },
+    {
+      date: "2026-12-01",
       time: "11:40",
       tag: "New",
       body: `
@@ -723,4 +733,36 @@ const comments = {
 
   // Likes and other reactions under each post. Use false to turn them off.
   reactions: true
+};
+
+
+/* ==========================================================================
+   BANNERS
+   A picture under the title of each page.
+
+     default   used by every page that has no line of its own below. "" means none.
+     <page>    a picture for just that page. The page is its address, the part after #/
+               (writing, projects, photos, media, wishlist, gears, music, art, newsletter,
+               contact, bookmarks, changelog, now, about, or a page you added).
+               An empty "" turns the banner off for that page.
+     post      optional. Posts already have a cover picture, so they get no banner
+               unless you set one here.
+
+   Any image link works. The home page and the editor never have a banner.
+   A wide picture about three times as wide as it is tall looks best. It is
+   cropped to fit, and a very tall picture shows only its middle.
+   ========================================================================== */
+
+const banners = {
+  default: "https://ik.imagekit.io/rhs5tvh3k/artphotosmediabookmarks(2).png",
+  art: "https://ik.imagekit.io/rhs5tvh3k/Art,_Photos,_media,bookmarks.png",
+  music: "https://ik.imagekit.io/rhs5tvh3k/general%20page.png",
+  wishlist: "https://i.ibb.co/Y4kJxB46/Untitled-Artwork-3.png",
+
+  writing: "https://i.ibb.co/yFZK8qNz/Untitled-Artwork-4-1.png"
+
+  // Give a page its own picture by adding a line (and a comma after the line above):
+  // projects: "https://example.com/projects-banner.png",
+  // photos: "",
+  // post: "https://example.com/post-banner.png"
 };

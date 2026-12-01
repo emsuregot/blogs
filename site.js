@@ -863,10 +863,24 @@ async function publishToGithub(settings, state, report) {
 
 const app = document.getElementById("app");
 
+// The page the banner is for. The home page, the editor and "not found" have none.
+let bannerPage = "";
+
 // Puts a view on the page. The mode is "home", "wide" (for the editor) or empty.
 function show(html, mode) {
   app.className = mode || "";
   app.innerHTML = '<div class="view">' + html + "</div>";
+  addPageBanner();
+}
+
+// The banner goes right under the page's title.
+function addPageBanner() {
+  const url = pageBannerUrl(bannerPage);
+  const title = app.querySelector("h1");
+
+  if (url && title && !app.querySelector(".view-banner")) {
+    title.insertAdjacentHTML("afterend", bannerHtml(url));
+  }
 }
 
 function setTitle(part) {
@@ -982,7 +996,6 @@ function renderWriting() {
 
   show(`
     <h1 class="view-title">Writing</h1>
-    <img class="view-banner" src="https://i.ibb.co/yFZK8qNz/Untitled-Artwork-4-1.png" alt="Writing header image">
 
     <div class="filter">
       <input id="w-search" class="search-field" type="search" placeholder="Search posts" aria-label="Search posts" autocomplete="off">
@@ -2101,6 +2114,8 @@ function handleRoute() {
   closeLightbox();
   stopMusic();
 
+  bannerPage = page === "write" ? "" : page;
+
   // The home page has no sidebar.
   document.body.classList.toggle("is-home", page === "");
 
@@ -2183,6 +2198,7 @@ function handleRoute() {
     renderPage(customPage(page));
     setActiveLink(page);
   } else {
+    bannerPage = "";
     renderNotFound();
     setActiveLink("");
   }

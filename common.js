@@ -341,6 +341,30 @@ function commentSettings() {
   };
 }
 
+// The banner picture under a page's title. Set in the "banners" block at the bottom of content.js.
+// A page with its own line there uses it (an empty "" means no banner). Every other page uses "default".
+function pageBannerUrl(page) {
+  if (typeof banners === "undefined" || !banners || !page) {
+    return "";
+  }
+
+  // The media page also answers to #/books, #/anime and #/movies.
+  let key = page;
+
+  if (typeof mediaRoute === "function" && mediaSettings() && mediaRoute(page)) {
+    key = mediaSettings().page;
+  }
+
+  const wanted = Object.prototype.hasOwnProperty.call(banners, key) ? banners[key] : banners.default;
+
+  return typeof wanted === "string" ? wanted.trim() : "";
+}
+
+// Decorative, so it has no alt text. If the picture can't load, it simply disappears.
+function bannerHtml(url) {
+  return '<img class="view-banner" src="' + escapeHtml(safeUrl(url)) + '" alt="" decoding="async" onerror="this.remove()">';
+}
+
 function newsletterSettings() {
   if (typeof newsletter === "undefined" || !newsletter || !newsletter.username) {
     return null;
@@ -951,6 +975,20 @@ if (document.body.dataset.page === "post") {
 
   if (signup && signup.posts && article) {
     article.insertAdjacentHTML("afterend", newsletterBlockHtml(signup));
+  }
+
+  // Posts have their own cover picture, so a banner is only added if "post" is set in "banners".
+  const postBanner = typeof banners !== "undefined" && banners && typeof banners.post === "string" ? banners.post.trim() : "";
+
+  if (postBanner && article) {
+    const title = article.querySelector("h1");
+    const after = title && title.nextElementSibling && title.nextElementSibling.classList.contains("meta")
+      ? title.nextElementSibling
+      : title;
+
+    if (after) {
+      after.insertAdjacentHTML("afterend", bannerHtml(postBanner));
+    }
   }
 
   // Comments go under the post (and its sign-up form), above "Back to all posts".

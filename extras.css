@@ -249,3 +249,31 @@ html {
 .home-image {
   max-width: 100%;
 }
+
+
+/* ==========================================================================
+   Page banner: a picture under the title of each page.
+   ========================================================================== */
+
+.view-banner {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  margin: 16px 0 28px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+/* The title above a banner sits closer to it. */
+.view-title:has(+ .view-banner),
+.page h1:has(+ .view-banner),
+.article h1:has(+ .view-banner) {
+  margin-bottom: 0;
+}
+
+@media (max-width: 480px) {
+  .view-banner {
+    max-height: 160px;
+    margin-bottom: 22px;
+  }
+}
