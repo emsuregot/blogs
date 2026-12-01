@@ -78,10 +78,9 @@ const pages = [
   {
     slug: "now",
     title: "Now",
-    updated: "2026-11-29",
+    updated: "2026-12-01",
     body: `
 
-*pushing the last update of the day 22:38 29th november 2026.*
 
 ## Working on
 - changelog page.
