@@ -84,21 +84,22 @@ const pages = [
 *pushing the last update of the day 22:38 29th november 2026.*
 
 ## Working on
-
+- changelog page.
 - Working on illustrations.
 
 ## New!
+- Check out blog posts, you can comment on them using github account.
+- You can check out my [wallpaper](https://jeffnet.blog/index.html#/photos/hmg2hl) now.
+- Added a [bookmarks](#/bookmarks) page, where i will be adding the sites i like and use frequently.
+- Added a beautiful mp4 video on the home page.
 - Check out the [wishlist](#/wishlist) page, where i will be adding the things i want to buy in the future.
-- Added the [art page](#/art), so that you can see my illustrations and artworks. (linked )
-- Added the [newsletter](#/newsletter) page, so that you can subscribe to it.
-- Added the [rss](feed.xml) feed to the website, so that you can subscribe to it.
-- I finally completed the [music](#/music) page. I have connected the lastfm so that you guys can see what im listening to.
+
 
 
 ![](https://i.ibb.co/m5QJNbLz/Untitled-Artwork-7.png)
 
 ## What's next?
-- Will add video thing for my blog posts, also few more cool things soon.
+- adding a changelog page, so that you can see the updates i make to the website.
 
 I have added most of the illustrations i did in minutes, tho in [photos](#/photos), the pictures are **not mine**. I have saved all the links of the pictures i have used in the website, will probably look after some fast image hosting website and then put the images i clicked. I will try to add more of my illustrations in the future.
 
