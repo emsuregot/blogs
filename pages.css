@@ -253,3 +253,226 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ==========================================================================
+   Changelog: a thread of updates, a thin line with a dot for each entry.
+   ========================================================================== */
+
+.cl-thread {
+  position: relative;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The line that runs down the whole thread. */
+.cl-thread::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 0;
+  left: 5px;
+  width: 1px;
+  background: var(--border);
+}
+
+.cl-entry {
+  position: relative;
+  padding: 0 0 40px 32px;
+}
+
+.cl-entry:last-child {
+  padding-bottom: 0;
+}
+
+.cl-dot {
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--text);
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+/* On the changelog, the newest update has a filled dot. */
+#thread-changelog .cl-entry:first-child .cl-dot {
+  background: var(--text);
+}
+
+.cl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.cl-tag {
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+
+.cl-title {
+  margin: 2px 0 8px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.cl-body p,
+.cl-body ul,
+.cl-body ol {
+  margin: 0 0 1em;
+}
+
+.cl-body ul,
+.cl-body ol {
+  padding-left: 1.2em;
+}
+
+.cl-body li {
+  margin-bottom: 0.3em;
+}
+
+.cl-body > :last-child {
+  margin-bottom: 0;
+}
+
+.cl-body img {
+  display: block;
+  width: 100%;
+  border-radius: 4px;
+}
+
+
+/* ==========================================================================
+   Changelog and Now history: links, folds, and the "updated" dot in the sidebar.
+   ========================================================================== */
+
+.cl-entry {
+  scroll-margin-top: 72px;
+}
+
+.cl-date {
+  text-decoration: none;
+}
+
+.cl-date:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.cl-copy {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.cl-copy:hover,
+.cl-copy:focus-visible {
+  color: var(--text);
+}
+
+/* On a computer the button appears when you point at an entry. On a phone it is always there. */
+@media (hover: hover) {
+  .cl-copy {
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .cl-entry:hover .cl-copy,
+  .cl-entry:focus-within .cl-copy,
+  .cl-entry.is-target .cl-copy {
+    opacity: 1;
+  }
+}
+
+/* The entry a shared link points to. */
+.cl-entry.is-target .cl-dot {
+  background: var(--text);
+}
+
+.cl-entry.is-target .cl-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+/* Older Now snapshots sit in a box that opens on click. */
+.cl-fold > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.cl-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.cl-fold > summary::after {
+  content: "+";
+  margin-left: 10px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.cl-fold[open] > summary::after {
+  content: "\2013";
+}
+
+.cl-fold .cl-body {
+  margin-top: 4px;
+}
+
+.cl-body h2,
+.cl-body h3 {
+  margin: 1.2em 0 0.4em;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.cl-body .images {
+  margin-bottom: 1em;
+}
+
+/* A small dot beside a sidebar link that has something new. */
+.side-nav a.has-update::after,
+.nav-folder.has-update::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--text);
+  vertical-align: middle;
+  position: relative;
+  top: -1px;
+  animation: media-pulse 1.8s ease-in-out infinite;
+}
+
+/* In a folder, the dot sits on the page inside it, so the folder's own dot goes away when it is open. */
+.nav-group.is-open > .nav-folder.has-update::after {
+  display: none;
+}
+
+.nav-folder.has-update::after {
+  margin-left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-nav a.has-update::after,
+  .nav-folder.has-update::after {
+    animation: none;
+  }
+}

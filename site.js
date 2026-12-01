@@ -2154,6 +2154,31 @@ function handleRoute() {
   } else if (bookmarkSettings() && page === bookmarkSettings().page) {
     renderBookmarks();
     setActiveLink(page);
+  } else if (changelogSettings() && page === changelogSettings().page) {
+    const shown = Boolean(document.getElementById("thread-changelog"));
+
+    if (!shown) {
+      renderChangelog();
+    }
+
+    setActiveLink(page);
+
+    // A link to one entry scrolls to it. Moving between entries leaves the page where it is.
+    if (focusThreadEntry(parts[1]) && shown) {
+      return;
+    }
+  } else if (nowSettings() && page === nowSettings().page) {
+    const shown = Boolean(document.getElementById("thread-now"));
+
+    if (!shown) {
+      renderNow();
+    }
+
+    setActiveLink(page);
+
+    if (focusThreadEntry(parts[1]) && shown) {
+      return;
+    }
   } else if (customPage(page)) {
     renderPage(customPage(page));
     setActiveLink(page);

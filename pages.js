@@ -354,6 +354,223 @@ function renderBookmarks() {
   setTitle(heading);
 }
 
+/* 6. THREADS: the Changelog and the history on the Now page share one look */
+
+// Every entry gets a short, steady address like #/changelog/2026-12-01. It comes from the
+// entry's "id" if it has one, and from its date if not. Two entries on the same day get -2, -3
+// and so on, counted from the oldest, so a link you shared never changes when you add new entries.
+function threadKeys(entries) {
+  const keys = [];
+  const used = {};
+
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const base = slugify(String(entries[i].id || entries[i].date || "")) || "entry-" + (i + 1);
+    let key = base;
+    let number = 2;
+
+    while (used[key]) {
+      key = base + "-" + number;
+      number += 1;
+    }
+
+    used[key] = true;
+    keys[i] = key;
+  }
+
+  return keys;
+}
+
+// One entry of a thread. With options.fold, the text sits in a closed box that opens on click.
+function threadEntryHtml(item, base, options) {
+  const entry = item.entry;
+  const address = pageUrl("#/" + base + "/" + encodeURIComponent(item.key));
+  const when = formatDate(entry.date, entry.time);
+  const tag = entry.tag ? '<span class="cl-tag">' + escapeHtml(entry.tag) + "</span>" : "";
+  const title = escapeHtml(entry.title || options.fallback);
+  const body = entry.body ? '<div class="cl-body">' + renderMarkdown(entry.body) + "</div>" : "";
+
+  const content = options.fold
+    ? '<details class="cl-fold"><summary class="cl-title">' + title + "</summary>" + body + "</details>"
+    : '<h2 class="cl-title">' + title + "</h2>" + body;
+
+  return `
+    <li class="cl-entry" id="t-${escapeHtml(item.key)}">
+      <span class="cl-dot" aria-hidden="true"></span>
+      <div class="cl-head">
+        <a class="cl-date meta" href="${escapeHtml(address)}">${escapeHtml(when)}</a>
+        ${tag}
+        <button type="button" class="cl-copy" data-key="${escapeHtml(item.key)}">Copy link</button>
+      </div>
+      ${content}
+    </li>
+  `;
+}
+
+// items: a list of { entry, key }. base: the page address, for example "changelog".
+function threadHtml(items, base, options) {
+  return '<ol class="cl-thread" id="thread-' + base + '">' +
+    items.map(function (item) { return threadEntryHtml(item, base, options); }).join("") +
+  "</ol>";
+}
+
+// Makes the "Copy link" buttons work.
+function bindThread(base) {
+  const thread = document.getElementById("thread-" + base);
+
+  if (!thread) {
+    return;
+  }
+
+  thread.addEventListener("click", async function (event) {
+    const button = event.target.closest(".cl-copy");
+
+    if (!button) {
+      return;
+    }
+
+    const url = window.location.href.split("#")[0] + "#/" + base + "/" + encodeURIComponent(button.dataset.key);
+    const copied = await copyText(url);
+
+    if (!copied) {
+      window.prompt("Copy this link", url);
+      return;
+    }
+
+    button.textContent = "Link copied";
+
+    setTimeout(function () {
+      if (button.textContent === "Link copied") {
+        button.textContent = "Copy link";
+      }
+    }, 1800);
+  });
+}
+
+// Scrolls to the entry in the address (#/changelog/<key>) and marks it. Returns true if it was found.
+function focusThreadEntry(raw) {
+  document.querySelectorAll(".cl-entry.is-target").forEach(function (item) {
+    item.classList.remove("is-target");
+  });
+
+  if (!raw) {
+    return false;
+  }
+
+  let key = raw;
+
+  try {
+    key = decodeURIComponent(raw);
+  } catch (error) {
+    // A broken address just won't match any entry.
+  }
+
+  const entry = document.getElementById("t-" + key);
+
+  if (!entry) {
+    return false;
+  }
+
+  entry.classList.add("is-target");
+
+  const fold = entry.querySelector("details");
+
+  if (fold) {
+    fold.open = true;
+  }
+
+  // After the router has put the page at the top.
+  requestAnimationFrame(function () {
+    entry.scrollIntoView({ block: "start" });
+  });
+
+  return true;
+}
+
+function renderChangelog() {
+  const settings = changelogSettings();
+
+  if (!settings) {
+    renderNotFound();
+    return;
+  }
+
+  const page = customPage(settings.page);
+  const heading = page ? page.title : settings.title;
+
+  let intro = "";
+
+  if (page && page.body) {
+    intro = '<div class="list-intro">' + renderMarkdown(page.body) + "</div>";
+  } else if (settings.intro) {
+    intro = '<div class="list-intro"><p>' + renderInline(settings.intro) + "</p></div>";
+  }
+
+  const entries = settings.entries.filter(function (entry) {
+    return entry && (entry.title || entry.body);
+  });
+
+  const keys = threadKeys(entries);
+  const items = entries.map(function (entry, index) {
+    return { entry: entry, key: keys[index] };
+  });
+
+  show(`
+    <h1 class="view-title">${escapeHtml(heading)}</h1>
+    ${intro}
+    ${threadHtml(items, "changelog", { fold: false, fallback: "Update" })}
+  `);
+
+  bindThread("changelog");
+  setTitle(heading);
+}
+
+/* 7. NOW PAGE: the newest snapshot on top, older snapshots in a thread underneath */
+function renderNow() {
+  const settings = nowSettings();
+
+  if (!settings) {
+    renderNotFound();
+    return;
+  }
+
+  const entries = settings.entries.filter(function (entry) {
+    return entry && (entry.title || entry.body);
+  });
+
+  if (entries.length === 0) {
+    renderNotFound();
+    return;
+  }
+
+  const keys = threadKeys(entries);
+  const current = entries[0];
+
+  const past = entries.slice(1).map(function (entry, index) {
+    return { entry: entry, key: keys[index + 1] };
+  });
+
+  const updated = current.date
+    ? '<span class="meta">Updated ' + escapeHtml(formatDate(current.date, current.time)) + "</span>"
+    : "";
+
+  const earlier = past.length > 0
+    ? '<h2 class="media-heading">Earlier <span class="count">' + past.length + "</span></h2>" +
+      threadHtml(past, "now", { fold: true, fallback: "What I was up to" })
+    : "";
+
+  show(`
+    <section class="page">
+      <h1>${escapeHtml(settings.title)}</h1>
+      ${updated}
+      ${renderMarkdown(current.body || "")}
+    </section>
+    ${earlier}
+  `);
+
+  bindThread("now");
+  setTitle(settings.title);
+}
+
 /* 4. CUSTOM LIST LAYOUTS (Wishlist, Books, Gears) */
 const listLayouts = {
   wishlist: function (list) {

@@ -137,6 +137,189 @@ function bookmarkSettings() {
   };
 }
 
+// The Changelog page (see the "changelog" block in content.js).
+function changelogSettings() {
+  if (typeof changelog === "undefined" || !changelog) {
+    return null;
+  }
+
+  const entries = Array.isArray(changelog.entries) ? changelog.entries : [];
+
+  if (entries.length === 0) {
+    return null;
+  }
+
+  return {
+    page: changelog.page || "changelog",
+    title: changelog.title || "Changelog",
+    intro: changelog.intro || "",
+    entries: newestFirst(entries)
+  };
+}
+
+// The Now page, with its history of snapshots (see the "nowFeed" block in content.js).
+function nowSettings() {
+  if (typeof nowFeed === "undefined" || !nowFeed) {
+    return null;
+  }
+
+  const entries = Array.isArray(nowFeed.entries) ? nowFeed.entries : [];
+
+  if (entries.length === 0) {
+    return null;
+  }
+
+  return {
+    page: nowFeed.page || "now",
+    title: nowFeed.title || "Now",
+    entries: newestFirst(entries)
+  };
+}
+
+// A sortable "2026-12-01 14:30" for an entry. Without a time it counts as the start of the day.
+function entryStamp(entry) {
+  const time = /^\d{1,2}:\d{2}$/.test(entry.time || "") ? entry.time.padStart(5, "0") : "00:00";
+
+  return String(entry.date || "") + " " + time;
+}
+
+// Newest entry first, whatever order they were written in. Entries from the same moment keep their order.
+function newestFirst(list) {
+  return list
+    .filter(Boolean)
+    .map(function (entry, index) { return { entry: entry, index: index }; })
+    .sort(function (a, b) {
+      const first = entryStamp(a.entry);
+      const second = entryStamp(b.entry);
+
+      if (first === second) {
+        return a.index - b.index;
+      }
+
+      return second < first ? -1 : 1;
+    })
+    .map(function (item) { return item.entry; });
+}
+
+
+/* Update dots: a small dot in the sidebar when a page has something new since the visitor last looked.
+   What each visitor has seen is kept in their own browser (localStorage), so no server is needed. */
+
+const seenInMemory = {};
+
+// Which pages get a dot (the "updateBadges" list in content.js). Default: the changelog and Now.
+function badgeRoutes() {
+  return typeof updateBadges !== "undefined" && Array.isArray(updateBadges) ? updateBadges : ["changelog", "now"];
+}
+
+// The time of the newest update for each page that can show a dot.
+function updateStamps() {
+  const found = {};
+  const log = changelogSettings();
+  const now = nowSettings();
+
+  if (log) {
+    found[log.page] = entryStamp(log.entries[0]);
+  }
+
+  if (now) {
+    found[now.page] = entryStamp(now.entries[0]);
+  }
+
+  // Any other page with an "updated" date can show a dot too.
+  pages.forEach(function (page) {
+    if (page.updated && !found[page.slug]) {
+      found[page.slug] = page.updated + " 00:00";
+    }
+  });
+
+  // The Writing page: the newest post. (Post pages don't load the post list, so it's skipped there.)
+  if (typeof posts !== "undefined" && posts.length > 0) {
+    found.writing = posts.map(entryStamp).sort().pop();
+  }
+
+  const stamps = {};
+
+  badgeRoutes().forEach(function (route) {
+    if (found[route]) {
+      stamps[route] = found[route];
+    }
+  });
+
+  return stamps;
+}
+
+function readSeen() {
+  let saved = {};
+
+  try {
+    saved = JSON.parse(localStorage.getItem("seenUpdates") || "{}") || {};
+  } catch (error) {
+    saved = {};
+  }
+
+  // What was seen in this visit counts too, in case storage is blocked.
+  return Object.assign({}, saved, seenInMemory);
+}
+
+function writeSeen(route, stamp) {
+  seenInMemory[route] = stamp;
+
+  try {
+    const saved = JSON.parse(localStorage.getItem("seenUpdates") || "{}") || {};
+
+    saved[route] = stamp;
+    localStorage.setItem("seenUpdates", JSON.stringify(saved));
+  } catch (error) {
+    // Storage can be blocked, so dots simply won't be remembered between visits.
+  }
+}
+
+// A page this visitor has never been counted for starts as "seen", so a new visitor
+// isn't told that everything is new. Only updates made after that show a dot.
+function startUpdateDots() {
+  const stamps = updateStamps();
+  const seen = readSeen();
+
+  Object.keys(stamps).forEach(function (route) {
+    if (seen[route] === undefined) {
+      writeSeen(route, stamps[route]);
+    }
+  });
+}
+
+// Opening a page marks its updates as seen.
+function markSeen(route) {
+  const stamps = updateStamps();
+
+  if (stamps[route]) {
+    writeSeen(route, stamps[route]);
+  }
+}
+
+function syncUpdateDots() {
+  const stamps = updateStamps();
+  const seen = readSeen();
+
+  document.querySelectorAll(".side-nav a[data-route]").forEach(function (link) {
+    const route = link.dataset.route;
+    const fresh = Boolean(stamps[route]) && seen[route] !== undefined && stamps[route] > seen[route];
+
+    link.classList.toggle("has-update", fresh);
+
+    if (fresh) {
+      link.setAttribute("aria-label", link.textContent + " (updated)");
+    } else {
+      link.removeAttribute("aria-label");
+    }
+  });
+
+  // A closed folder shows a dot too, if a page inside it has something new.
+  document.querySelectorAll(".nav-group").forEach(function (group) {
+    group.querySelector(".nav-folder").classList.toggle("has-update", Boolean(group.querySelector("a.has-update")));
+  });
+}
+
 // Comments on posts, kept as GitHub Discussions (see the "comments" block in content.js).
 // Nothing is shown until all four of repo, repoId, category and categoryId are filled in.
 function commentSettings() {
@@ -375,7 +558,7 @@ function siteNav() {
     items.push({ label: "Music", route: listening.page });
   }
 
-  [artSettings(), newsletterSettings(), contactSettings(), bookmarkSettings()].forEach(function (settings) {
+  [artSettings(), newsletterSettings(), contactSettings(), bookmarkSettings(), changelogSettings(), nowSettings()].forEach(function (settings) {
     if (settings && !pages.some(function (page) { return page.slug === settings.page; })) {
       items.push({ label: settings.title, route: settings.page });
     }
@@ -396,7 +579,7 @@ const DEFAULT_NAV_GROUPS = [
   { label: "Gallery", routes: ["art", "photos"] },
   { label: "Library", routes: ["media", "music", "bookmarks"] },
   { label: "Stuff", routes: ["wishlist", "gears"] },
-  { label: "Me", routes: ["now", "about", "contact", "newsletter"] }
+  { label: "Me", routes: ["now", "changelog", "about", "contact", "newsletter"] }
 ];
 
 function navGroupList() {
@@ -655,6 +838,8 @@ document.querySelector(".side-nav").addEventListener("click", function (event) {
 });
 
 function setActiveLink(route) {
+  markSeen(route);
+
   document.querySelectorAll(".side-nav a").forEach(function (link) {
     link.classList.toggle("is-active", link.dataset.route === route);
   });
@@ -668,7 +853,12 @@ function setActiveLink(route) {
     // Open if it holds this page or you left it open. Other folders close again.
     setNavFolder(group, holdsPage || readNavOpen().indexOf(group.dataset.group) !== -1);
   });
+
+  syncUpdateDots();
 }
+
+startUpdateDots();
+syncUpdateDots();
 
 
 /* Theme */

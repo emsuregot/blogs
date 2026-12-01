@@ -76,42 +76,6 @@ const pages = [
   
   },
   {
-    slug: "now",
-    title: "Now",
-    updated: "2026-12-01",
-    body: `
-
-
-## Working on
-- changelog page.
-- Working on illustrations.
-
-## New!
-- Check out blog posts, you can comment on them using github account.
-- You can check out my [wallpaper](https://jeffnet.blog/index.html#/photos/hmg2hl) now.
-- Added a [bookmarks](#/bookmarks) page, where i will be adding the sites i like and use frequently.
-- Added a beautiful mp4 video on the home page.
-- Check out the [wishlist](#/wishlist) page, where i will be adding the things i want to buy in the future.
-
-
-
-![](https://i.ibb.co/m5QJNbLz/Untitled-Artwork-7.png)
-
-## What's next?
-- adding a changelog page, so that you can see the updates i make to the website.
-
-I have added most of the illustrations i did in minutes, tho in [photos](#/photos), the pictures are **not mine**. I have saved all the links of the pictures i have used in the website, will probably look after some fast image hosting website and then put the images i clicked. I will try to add more of my illustrations in the future.
-
-![unknown](https://i.pinimg.com/736x/a1/d3/f9/a1d3f9ecc8ed1fce033e33c0a5e11382.jpg)
-
-## Just chilling
-
-Sitting idle or probably listening to [music](#/music)
-
-https://i.ibb.co/JWPR3qPf/Untitled-Artwork-8.png
-`
-  },
-  {
     slug: "contact",
     title: "Contact",
     body: `
@@ -574,8 +538,162 @@ const navGroups = [
   { label: "Gallery", routes: ["art", "photos"] },
   { label: "Library", routes: ["media", "music", "bookmarks"] },
   { label: "Stuff", routes: ["wishlist", "gears"] },
-  { label: "Me", routes: ["now", "about", "contact", "newsletter"] }
+  { label: "Me", routes: ["now", "changelog", "about", "contact", "newsletter"] }
 ];
+
+
+/* ==========================================================================
+   CHANGELOG
+   A thread of site updates, newest first. To log an update, copy a block and
+   put it at the TOP of "entries".
+
+     date   year-month-day
+     time   optional, like "14:30"
+     title  required, a short headline
+     tag    optional, a small label such as "New", "Fix" or "Design"
+     body   what changed. Written like a blog post: "- " makes a bullet,
+            and links, **bold** and ![](image links) work too.
+     id     optional, a name for the entry's own link. Without one, the date is used,
+            so this entry opens at #/changelog/2026-12-01. Two entries on the same day
+            become 2026-12-01 and 2026-12-01-2.
+
+   Each entry has a "Copy link" button, and the newest one is always on top
+   (entries are sorted by date and time, so the order you write them in doesn't matter).
+   ========================================================================== */
+
+const changelog = {
+  page: "changelog",
+  title: "Changelog",
+  intro: "Everything I change on this site, newest first.",
+  entries: [
+    {
+      date: "2026-12-01",
+      time: "11:40",
+      tag: "New",
+      body: `
+      - Added comments on [blog posts](#/writing) using GitHub accounts.
+      `
+    },
+    {
+      date: "2026-12-01",
+      title: "Update dots, shareable links and a Now history",
+      tag: "Recent",
+      body: `
+- A small dot in the sidebar now shows when the changelog or [Now](#/now) has something new since your last visit.
+- Every changelog entry has its own link. Use "Copy link" under its date to share it.
+- The Now page keeps a history of my older snapshots, so you can see how things changed.
+`
+    },
+    {
+      date: "2026-12-01",
+      title: "Changelog page",
+      tag: "",
+      body: `
+- Added this changelog, written as a thread.
+- Posts, pages and photos are linked from the sidebar under **Me**.
+`
+    },
+    {
+      date: "2026-11-30",
+      title: "Bookmarks, wishlist and home video",
+      tag: "",
+      body: `
+- Added a [bookmarks](#/bookmarks) page for sites I use often.
+- Added a [wishlist](#/wishlist) page.
+- A looping mp4 video now plays on the home page.
+- Posts can now be commented on with a GitHub account.
+`
+    }
+  ]
+};
+
+
+/* ==========================================================================
+   NOW PAGE (with a history)
+   The newest entry is the Now page. Older ones are kept underneath as "Earlier",
+   each one in a box that opens on click, so you can look back at how things changed.
+
+   To update Now: copy a block, put it at the TOP of "entries", and write what is
+   true now. You don't need to move or copy the old text, it drops into "Earlier" by itself.
+
+     date   year-month-day (the newest date is shown as "Updated ...")
+     time   optional, like "14:30"
+     title  optional. Shown on older entries, for example "Exam season".
+            Without one they are called "What I was up to".
+     body   written like a blog post: ## headings, - bullets, links, images
+     id     optional, a name for the entry's own link (#/now/exam-season).
+            Without one, the date is used (#/now/2026-12-01).
+
+   Delete this whole block to use a plain "Now" page in "pages" instead.
+   ========================================================================== */
+
+const nowFeed = {
+  page: "now",
+  title: "Now",
+  updated: "2026-12-01",
+  entries: [
+    {
+      date: "2026-12-01",
+      time: "11:40",
+      title: "Working on illustrations and banners",
+      id: "illustrations and banners",
+      body: `
+
+- Writing a [blog](#/writing) post about the website, and how it is made.
+- Working on banners and illustrations for each page.
+- changed the [now](#/now) page to a feed of updates, so that you can see what i am working on and what i have done.
+- The [changelog](#/changelog) page is now live, where you can see all the updates i have made to the website.
+`
+    },
+    {
+      date: "2026-12-01",
+      title: "New features and updates",
+      id: "new-features",
+      body: `
+
+
+## Working on
+- changelog page.
+- Working on illustrations.
+
+## New!
+- Check out blog posts, you can comment on them using github account.
+- You can check out my [wallpaper](https://jeffnet.blog/index.html#/photos/hmg2hl) now.
+- Added a [bookmarks](#/bookmarks) page, where i will be adding the sites i like and use frequently.
+- Added a beautiful mp4 video on the home page.
+- Check out the [wishlist](#/wishlist) page, where i will be adding the things i want to buy in the future.
+
+
+
+![](https://i.ibb.co/m5QJNbLz/Untitled-Artwork-7.png)
+
+## What's next?
+- adding a changelog page, so that you can see the updates i make to the website.
+
+I have added most of the illustrations i did in minutes, tho in [photos](#/photos), the pictures are **not mine**. I have saved all the links of the pictures i have used in the website, will probably look after some fast image hosting website and then put the images i clicked. I will try to add more of my illustrations in the future.
+
+![unknown](https://i.pinimg.com/736x/a1/d3/f9/a1d3f9ecc8ed1fce033e33c0a5e11382.jpg)
+
+## Just chilling
+
+Sitting idle or probably listening to [music](#/music)
+
+https://i.ibb.co/JWPR3qPf/Untitled-Artwork-8.png
+`
+    }
+  ]
+};
+
+
+/* ==========================================================================
+   UPDATE DOTS
+   A small dot beside a sidebar link when that page has something new since the
+   visitor last looked. Each visitor's browser remembers what they have seen.
+   List the addresses that should get one. Add "writing" to also mark new posts.
+   (A first-time visitor isn't shown dots for what is already there. Only newer updates.)
+   ========================================================================== */
+
+const updateBadges = ["changelog", "now"];
 
 
 /* ==========================================================================
