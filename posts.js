@@ -22,6 +22,20 @@
 
 const posts = [
   {
+    slug: "demoooooo",
+    title: "DEMOOOOOO",
+    date: "2026-12-01",
+    time: "12:34",
+    cover: "https://ik.imagekit.io/rhs5tvh3k/bikim.png?updatedAt=1796104248477",
+    tags: ["test","demo","fun"],
+    body: `
+https://youtu.be/enlu4af_zEA
+
+nothing else. watch the video
+    `
+  },
+
+  {
     slug: "yashica-electro-35-cc",
     title: "Yashica Electro 35 CC",
     date: "2026-11-28",
