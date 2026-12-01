@@ -34,7 +34,16 @@
   background: var(--border);
 }
 
-.photo button:hover img {
+.photo a {
+  display: block;
+  width: 100%;
+  line-height: 0;
+  text-decoration: none;
+  cursor: zoom-in;
+}
+
+.photo button:hover img,
+.photo a:hover img {
   opacity: 0.92;
 }
 
@@ -62,6 +71,7 @@
 .lightbox-figure figcaption { color: #ccc; text-align: center; margin-top: 0.75rem; font-size: 0.9rem; }
 .lightbox-close, .lightbox-step { position: fixed; background: rgba(255,255,255,0.15); color: #fff; border: 0; padding: 0.5rem 0.9rem; cursor: pointer; border-radius: 4px; }
 .lightbox-close { top: 1rem; right: 1rem; }
+.lightbox-share { position: fixed; top: 1rem; left: 1rem; background: rgba(255,255,255,0.15); color: #fff; border: 0; padding: 0.5rem 0.9rem; cursor: pointer; border-radius: 4px; }
 .lightbox-step.prev { left: 1rem; }
 .lightbox-step.next { right: 1rem; }
 .now-playing { display: flex; gap: 1rem; align-items: center; padding: 1rem 0; border-top: 1px solid var(--border, #333); border-bottom: 1px solid var(--border, #333); margin: 1.5rem 0; }
@@ -74,3 +84,168 @@
 .album img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; margin-bottom: 0.4rem; }
 .period button { margin-right: 0.4rem; opacity: 0.6; cursor: pointer; }
 .period button.is-active { opacity: 1; font-weight: 600; }
+
+
+/* ==========================================================================
+   Sidebar tree: pages grouped into folders that open and close.
+   ========================================================================== */
+
+.nav-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.nav-folder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nav-folder:hover,
+.nav-group.has-active > .nav-folder {
+  color: var(--text);
+}
+
+/* A small arrow that points right when closed and down when open. */
+.nav-caret {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 2px 0 1px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.nav-folder[aria-expanded="true"] .nav-caret {
+  transform: rotate(45deg);
+}
+
+/* The pages inside a folder hang off a thin line, like branches of a tree. */
+.nav-children {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 4px 4px;
+  padding-left: 14px;
+  border-left: 1px solid var(--border);
+}
+
+.nav-children[hidden] {
+  display: none;
+}
+
+.nav-children a {
+  font-size: 0.9375rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-caret {
+    transition: none;
+  }
+}
+
+
+/* ==========================================================================
+   Scrolling: thin quiet scrollbars and smooth movement, on the page and the sidebar.
+   ========================================================================== */
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  scrollbar-gutter: stable;
+}
+
+/* The sidebar's bar stays invisible until you point at the sidebar. */
+.sidebar {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  overscroll-behavior: contain;
+}
+
+.sidebar:hover,
+.sidebar:focus-within {
+  scrollbar-color: var(--border) transparent;
+}
+
+/* Browsers that don't know the standard scrollbar settings. */
+@supports not (scrollbar-color: auto) {
+  html::-webkit-scrollbar,
+  .sidebar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  html::-webkit-scrollbar-track,
+  .sidebar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  html::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: var(--border);
+  }
+
+  .sidebar::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: transparent;
+  }
+
+  .sidebar:hover::-webkit-scrollbar-thumb {
+    background: var(--border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+
+/* ==========================================================================
+   Comments under a post (GitHub Discussions, through giscus).
+   ========================================================================== */
+
+.comments {
+  margin-top: 56px;
+  padding-top: 28px;
+  border-top: 1px solid var(--border);
+}
+
+.comments-title {
+  margin: 0 0 4px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.comments-note {
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.comments .giscus,
+.comments .giscus-frame {
+  width: 100%;
+}
+
+
+/* ==========================================================================
+   Home: a video fits the same space as a picture does.
+   ========================================================================== */
+
+.home-image {
+  max-width: 100%;
+}

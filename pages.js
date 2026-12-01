@@ -167,6 +167,193 @@ function renderContact() {
   setTitle(heading);
 }
 
+/* 5. BOOKMARKS PAGE */
+function bookmarkDomain(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch (error) {
+    return "";
+  }
+}
+
+// A small site icon. If it can't load, a plain letter is shown instead.
+function bookmarkIconHtml(item) {
+  const letter = escapeHtml(String(item.title).trim().charAt(0).toUpperCase());
+  const domain = bookmarkDomain(item.url || "");
+  const source = item.icon || (domain ? "https://www.google.com/s2/favicons?domain=" + encodeURIComponent(domain) + "&sz=64" : "");
+
+  if (!source) {
+    return '<span class="link-icon is-letter" aria-hidden="true">' + letter + "</span>";
+  }
+
+  return '<span class="link-icon" aria-hidden="true" data-letter="' + letter + '">' +
+    '<img src="' + escapeHtml(safeUrl(source)) + '" alt="" width="18" height="18" loading="lazy">' +
+  "</span>";
+}
+
+function bookmarkItemHtml(item) {
+  const name = item.url ? linkHtml(item.title, item.url) : escapeHtml(item.title);
+  const note = item.note ? "<p>" + renderInline(item.note) + "</p>" : "";
+  const meta = [bookmarkDomain(item.url || ""), item.date ? formatDate(item.date) : ""]
+    .filter(Boolean)
+    .map(escapeHtml)
+    .join(" · ");
+
+  return `
+    <li class="link-item">
+      ${bookmarkIconHtml(item)}
+      <div class="link-body">
+        <h3>${name}</h3>
+        ${meta ? '<span class="meta">' + meta + "</span>" : ""}
+        ${note}
+      </div>
+    </li>
+  `;
+}
+
+function bookmarkCategory(item) {
+  return item.category || "More";
+}
+
+function bookmarkMatches(item, query, category) {
+  if (category && bookmarkCategory(item) !== category) {
+    return false;
+  }
+
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const haystack = [item.title, item.note, item.category, item.url].join(" ").toLowerCase();
+
+  return words.every(function (word) {
+    return haystack.indexOf(word) !== -1;
+  });
+}
+
+function renderBookmarks() {
+  const settings = bookmarkSettings();
+
+  if (!settings) {
+    renderNotFound();
+    return;
+  }
+
+  const page = customPage(settings.page);
+  const heading = page ? page.title : settings.title;
+
+  let intro = "";
+
+  if (page && page.body) {
+    intro = '<div class="list-intro">' + renderMarkdown(page.body) + "</div>";
+  } else if (settings.intro) {
+    intro = '<div class="list-intro"><p>' + renderInline(settings.intro) + "</p></div>";
+  }
+
+  const items = settings.items.filter(function (item) {
+    return item && item.title;
+  });
+
+  // Folders of bookmarks, in the order they first appear.
+  const categories = [];
+  const counts = {};
+
+  items.forEach(function (item) {
+    const name = bookmarkCategory(item);
+
+    if (categories.indexOf(name) === -1) {
+      categories.push(name);
+    }
+
+    counts[name] = (counts[name] || 0) + 1;
+  });
+
+  const chips = categories.length > 1
+    ? '<div class="tag-filter" id="b-cats">' +
+        '<button type="button" data-cat="" class="is-active">All</button>' +
+        categories.map(function (name) {
+          return '<button type="button" data-cat="' + escapeHtml(name) + '">' + escapeHtml(name) + " (" + counts[name] + ")</button>";
+        }).join("") +
+      "</div>"
+    : "";
+
+  show(`
+    <h1 class="view-title">${escapeHtml(heading)}</h1>
+    ${intro}
+    <div class="filter">
+      <input id="b-search" class="search-field" type="search" placeholder="Search bookmarks" aria-label="Search bookmarks" autocomplete="off">
+      ${chips}
+    </div>
+    <div id="b-body"></div>
+    <p class="not-found" id="b-empty" hidden>No bookmarks match.</p>
+  `, "wide");
+
+  const search = document.getElementById("b-search");
+  const body = document.getElementById("b-body");
+  const empty = document.getElementById("b-empty");
+  const cats = document.getElementById("b-cats");
+
+  let query = "";
+  let activeCategory = "";
+
+  function update() {
+    const matches = items.filter(function (item) {
+      return bookmarkMatches(item, query, activeCategory);
+    });
+
+    body.innerHTML = categories.map(function (name) {
+      const group = matches.filter(function (item) {
+        return bookmarkCategory(item) === name;
+      });
+
+      if (group.length === 0) {
+        return "";
+      }
+
+      return '<section class="link-group">' +
+        '<h2 class="link-heading">' + escapeHtml(name) + ' <span class="count">' + group.length + "</span></h2>" +
+        '<ul class="link-list">' + group.map(bookmarkItemHtml).join("") + "</ul>" +
+      "</section>";
+    }).join("");
+
+    empty.hidden = matches.length > 0;
+  }
+
+  search.addEventListener("input", function () {
+    query = search.value;
+    update();
+  });
+
+  if (cats) {
+    cats.addEventListener("click", function (event) {
+      const button = event.target.closest("button");
+
+      if (!button) {
+        return;
+      }
+
+      activeCategory = button.dataset.cat;
+
+      cats.querySelectorAll("button").forEach(function (other) {
+        other.classList.toggle("is-active", other === button);
+      });
+
+      update();
+    });
+  }
+
+  // If a site icon can't load, show the first letter of the title instead.
+  body.addEventListener("error", function (event) {
+    const image = event.target;
+    const icon = image.closest ? image.closest(".link-icon") : null;
+
+    if (image.tagName === "IMG" && icon) {
+      icon.classList.add("is-letter");
+      icon.textContent = icon.dataset.letter;
+    }
+  }, true);
+
+  update();
+  setTitle(heading);
+}
+
 /* 4. CUSTOM LIST LAYOUTS (Wishlist, Books, Gears) */
 const listLayouts = {
   wishlist: function (list) {

@@ -345,6 +345,167 @@ function mediaMerge(own, fromAnilist) {
 
 
 /* ==========================================================================
+   TMDB: movie posters found by title
+   Give a movie a title (and a year, if the title is common) and its poster is found
+   for you. A poster you add yourself always wins. The key goes in content.js.
+   ========================================================================== */
+
+const MEDIA_TMDB_STORE = "tmdbPosters";
+const MEDIA_TMDB_DAY = 24 * 60 * 60 * 1000;
+
+function mediaTmdbRead() {
+  try {
+    return JSON.parse(localStorage.getItem(MEDIA_TMDB_STORE) || "{}") || {};
+  } catch (error) {
+    return {};
+  }
+}
+
+function mediaTmdbWrite(cache) {
+  try {
+    localStorage.setItem(MEDIA_TMDB_STORE, JSON.stringify(cache));
+  } catch (error) {
+    // Storage can be blocked, so posters are simply looked up again next time.
+  }
+}
+
+// Movies with no picture of their own.
+function mediaWantsPoster(item) {
+  return item.kind === "movie" && !item.image;
+}
+
+function mediaTmdbKey(item) {
+  return item.tmdb
+    ? "id:" + item.tmdb
+    : String(item.title).trim().toLowerCase() + "|" + (item.year || "");
+}
+
+// A poster that was found is remembered for a month. A title that wasn't found is
+// remembered for a day, so it isn't asked about again on every visit.
+function mediaTmdbFresh(entry) {
+  return Date.now() - (entry.t || 0) < (entry.image ? 30 : 1) * MEDIA_TMDB_DAY;
+}
+
+function mediaTmdbApply(item, entry) {
+  if (!entry.image) {
+    return;
+  }
+
+  item.image = entry.image;
+
+  if (!item.url && entry.url) {
+    item.url = entry.url;
+  }
+
+  if (!item.year && entry.year) {
+    item.year = entry.year;
+  }
+}
+
+// Fills in the posters that are already remembered. Returns the movies that still need a lookup.
+function mediaTmdbFromCache(list) {
+  const cache = mediaTmdbRead();
+
+  return list.filter(function (item) {
+    const entry = cache[mediaTmdbKey(item)];
+
+    if (entry && mediaTmdbFresh(entry)) {
+      mediaTmdbApply(item, entry);
+      return false;
+    }
+
+    return true;
+  });
+}
+
+async function mediaTmdbRequest(apiKey, path, params) {
+  const query = new URLSearchParams(params);
+  const headers = { "Accept": "application/json" };
+
+  // The long "API Read Access Token" (starts with eyJ) goes in a header.
+  // The short "API Key" goes in the address.
+  if (/^eyJ/.test(apiKey)) {
+    headers["Authorization"] = "Bearer " + apiKey;
+  } else {
+    query.set("api_key", apiKey);
+  }
+
+  const response = await fetch("https://api.themoviedb.org/3" + path + "?" + query.toString(), { headers: headers });
+
+  if (response.status === 401) {
+    throw new Error("key");
+  }
+
+  if (response.status === 404) {
+    return null;
+  }
+
+  if (!response.ok) {
+    throw new Error("TMDB answered " + response.status);
+  }
+
+  return response.json();
+}
+
+async function mediaTmdbLookup(apiKey, item) {
+  let movie = null;
+
+  if (item.tmdb) {
+    movie = await mediaTmdbRequest(apiKey, "/movie/" + encodeURIComponent(item.tmdb), {});
+  } else {
+    const params = { query: item.title, include_adult: "false" };
+
+    if (item.year) {
+      params.year = String(item.year);
+    }
+
+    const data = await mediaTmdbRequest(apiKey, "/search/movie", params);
+
+    // The best match that has a poster.
+    movie = ((data && data.results) || []).filter(function (result) { return result.poster_path; })[0] || null;
+  }
+
+  return {
+    image: movie && movie.poster_path ? "https://image.tmdb.org/t/p/w342" + movie.poster_path : "",
+    year: movie && movie.release_date ? movie.release_date.slice(0, 4) : "",
+    url: movie && movie.id ? "https://www.themoviedb.org/movie/" + movie.id : "",
+    t: Date.now()
+  };
+}
+
+// Looks the movies up a few at a time and calls onUpdate after each group, so posters appear as they arrive.
+async function mediaTmdbFill(apiKey, list, onUpdate) {
+  const cache = mediaTmdbRead();
+  let failure = null;
+
+  for (let start = 0; start < list.length; start += 4) {
+    await Promise.all(list.slice(start, start + 4).map(async function (item) {
+      try {
+        const entry = await mediaTmdbLookup(apiKey, item);
+
+        cache[mediaTmdbKey(item)] = entry;
+        mediaTmdbApply(item, entry);
+      } catch (error) {
+        failure = failure || error;
+      }
+    }));
+
+    // A wrong key fails every lookup, so stop at once.
+    if (failure && failure.message === "key") {
+      break;
+    }
+
+    mediaTmdbWrite(cache);
+    onUpdate();
+  }
+
+  if (failure) {
+    throw failure;
+  }
+}
+
+
+/* ==========================================================================
    The page
    ========================================================================== */
 
@@ -382,6 +543,7 @@ async function renderMedia(startTab) {
     <div class="media-tabs" id="media-tabs"></div>
     <div class="media-body" id="media-body"></div>
     <p class="media-note" id="media-note"></p>
+    <p class="media-note" id="media-credit"></p>
   `, "wide");
 
   setTitle(heading);
@@ -389,9 +551,18 @@ async function renderMedia(startTab) {
   const tabs = document.getElementById("media-tabs");
   const body = document.getElementById("media-body");
   const note = document.getElementById("media-note");
+  const credit = document.getElementById("media-credit");
 
   let items = settings.items.map(mediaNormalize);
   let active = startTab || "all";
+
+  // Movies with no picture of their own get a poster from TMDB. Ones looked up before show at once.
+  const wantPoster = settings.tmdb ? items.filter(mediaWantsPoster) : [];
+  const toLookUp = mediaTmdbFromCache(wantPoster);
+
+  if (wantPoster.length > 0) {
+    credit.textContent = "Movie posters from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.";
+  }
 
   function draw() {
     // A tab with nothing in it falls back to All.
@@ -429,6 +600,21 @@ async function renderMedia(startTab) {
   }, true);
 
   draw();
+
+  if (toLookUp.length > 0) {
+    mediaTmdbFill(settings.tmdb, toLookUp, function () {
+      // Someone may have gone to another page while it was loading.
+      if (body === document.getElementById("media-body")) {
+        draw();
+      }
+    }).catch(function (error) {
+      if (credit === document.getElementById("media-credit")) {
+        credit.textContent = error.message === "key"
+          ? "Couldn't load posters from TMDB. Check the key in content.js."
+          : "Couldn't load some posters from TMDB right now.";
+      }
+    });
+  }
 
   if (!settings.anilist) {
     return;

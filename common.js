@@ -101,6 +101,7 @@ function mediaSettings() {
     title: media.title || "Media",
     intro: media.intro || "",
     anilist: media.anilist || "",
+    tmdb: String(media.tmdb || "").trim(),
     items: items
   };
 }
@@ -115,6 +116,47 @@ function feedLinks() {
 }
 
 /* Newsletter, Contact and Art settings (see add-more-to-content.js) */
+
+// The Bookmarks page (see the "bookmarks" block at the bottom of content.js).
+function bookmarkSettings() {
+  if (typeof bookmarks === "undefined" || !bookmarks) {
+    return null;
+  }
+
+  const items = Array.isArray(bookmarks.items) ? bookmarks.items : [];
+
+  if (items.length === 0) {
+    return null;
+  }
+
+  return {
+    page: bookmarks.page || "bookmarks",
+    title: bookmarks.title || "Bookmarks",
+    intro: bookmarks.intro || "",
+    items: items
+  };
+}
+
+// Comments on posts, kept as GitHub Discussions (see the "comments" block in content.js).
+// Nothing is shown until all four of repo, repoId, category and categoryId are filled in.
+function commentSettings() {
+  if (typeof comments === "undefined" || !comments) {
+    return null;
+  }
+
+  if (!comments.repo || !comments.repoId || !comments.category || !comments.categoryId) {
+    return null;
+  }
+
+  return {
+    repo: comments.repo,
+    repoId: comments.repoId,
+    category: comments.category,
+    categoryId: comments.categoryId,
+    reactions: comments.reactions !== false,
+    lang: comments.lang || "en"
+  };
+}
 
 function newsletterSettings() {
   if (typeof newsletter === "undefined" || !newsletter || !newsletter.username) {
@@ -333,7 +375,7 @@ function siteNav() {
     items.push({ label: "Music", route: listening.page });
   }
 
-  [artSettings(), newsletterSettings(), contactSettings()].forEach(function (settings) {
+  [artSettings(), newsletterSettings(), contactSettings(), bookmarkSettings()].forEach(function (settings) {
     if (settings && !pages.some(function (page) { return page.slug === settings.page; })) {
       items.push({ label: settings.title, route: settings.page });
     }
@@ -346,6 +388,118 @@ function siteNav() {
   items.push({ label: "About", route: "about" });
 
   return items;
+}
+
+// The sidebar as a tree. Pages that share a folder in "navGroups" (content.js) are tucked
+// into it. Everything else stays a plain link. The home page still lists every page flat.
+const DEFAULT_NAV_GROUPS = [
+  { label: "Gallery", routes: ["art", "photos"] },
+  { label: "Library", routes: ["media", "music", "bookmarks"] },
+  { label: "Stuff", routes: ["wishlist", "gears"] },
+  { label: "Me", routes: ["now", "about", "contact", "newsletter"] }
+];
+
+function navGroupList() {
+  return typeof navGroups !== "undefined" && Array.isArray(navGroups) ? navGroups : DEFAULT_NAV_GROUPS;
+}
+
+// A list of plain links and folders: { label, route } or { label, children: [...] }.
+function navTree() {
+  const items = siteNav();
+  const groups = navGroupList();
+  const byRoute = {};
+  const groupOf = {};
+  const placed = {};
+  const tree = [];
+
+  items.forEach(function (item) {
+    byRoute[item.route] = item;
+  });
+
+  groups.forEach(function (group, index) {
+    (group.routes || []).forEach(function (route) {
+      if (byRoute[route] && groupOf[route] === undefined) {
+        groupOf[route] = index;
+      }
+    });
+  });
+
+  items.forEach(function (item) {
+    const index = groupOf[item.route];
+
+    if (index === undefined) {
+      tree.push(item);
+      return;
+    }
+
+    // The folder sits where its first page used to be.
+    if (placed[index]) {
+      return;
+    }
+
+    placed[index] = true;
+
+    const children = groups[index].routes
+      .filter(function (route, position, all) {
+        return byRoute[route] && groupOf[route] === index && all.indexOf(route) === position;
+      })
+      .map(function (route) { return byRoute[route]; });
+
+    // A folder with a single page is just that page.
+    tree.push(children.length === 1 ? children[0] : { label: groups[index].label, children: children });
+  });
+
+  return tree;
+}
+
+function navLinkHtml(item) {
+  return '<a href="' + pageUrl("#/" + item.route) + '" data-route="' + escapeHtml(item.route) + '">' + escapeHtml(item.label) + "</a>";
+}
+
+function navNodeHtml(node, index) {
+  if (!node.children) {
+    return navLinkHtml(node);
+  }
+
+  const id = "nav-group-" + index;
+
+  return '<div class="nav-group" data-group="' + escapeHtml(node.label) + '">' +
+    '<button type="button" class="nav-folder" aria-expanded="false" aria-controls="' + id + '">' +
+      '<span class="nav-caret" aria-hidden="true"></span>' + escapeHtml(node.label) +
+    "</button>" +
+    '<div class="nav-children" id="' + id + '" hidden>' + node.children.map(navLinkHtml).join("") + "</div>" +
+  "</div>";
+}
+
+// Which folders you left open, remembered between visits.
+function readNavOpen() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("navOpen") || "[]");
+
+    return Array.isArray(saved) ? saved : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function rememberNavFolder(label, open) {
+  const list = readNavOpen().filter(function (name) { return name !== label; });
+
+  if (open) {
+    list.push(label);
+  }
+
+  try {
+    localStorage.setItem("navOpen", JSON.stringify(list));
+  } catch (error) {
+    // Storage can be blocked, so folders simply won't be remembered.
+  }
+}
+
+function setNavFolder(group, open) {
+  group.classList.toggle("is-open", open);
+  group.querySelector(".nav-folder").setAttribute("aria-expanded", String(open));
+  group.querySelector(".nav-children").hidden = !open;
 }
 
 // The time right now, written like "14:32".
@@ -393,9 +547,7 @@ function chromeHtml() {
     `
     : "";
 
-  const navLinks = siteNav().map(function (item) {
-    return '<a href="' + pageUrl("#/" + item.route) + '" data-route="' + escapeHtml(item.route) + '">' + escapeHtml(item.label) + "</a>";
-  });
+  const navLinks = navTree().map(navNodeHtml);
 
   const listening = musicSettings();
 
@@ -483,9 +635,38 @@ document.addEventListener("keydown", function (event) {
   }
 });
 
+// Folders open the way you left them.
+document.querySelectorAll(".nav-group").forEach(function (group) {
+  setNavFolder(group, readNavOpen().indexOf(group.dataset.group) !== -1);
+});
+
+document.querySelector(".side-nav").addEventListener("click", function (event) {
+  const button = event.target.closest(".nav-folder");
+
+  if (!button) {
+    return;
+  }
+
+  const group = button.parentElement;
+  const open = button.getAttribute("aria-expanded") !== "true";
+
+  setNavFolder(group, open);
+  rememberNavFolder(group.dataset.group, open);
+});
+
 function setActiveLink(route) {
   document.querySelectorAll(".side-nav a").forEach(function (link) {
     link.classList.toggle("is-active", link.dataset.route === route);
+  });
+
+  // The folder that holds the current page opens by itself.
+  document.querySelectorAll(".nav-group").forEach(function (group) {
+    const holdsPage = Boolean(group.querySelector("a.is-active"));
+
+    group.classList.toggle("has-active", holdsPage);
+
+    // Open if it holds this page or you left it open. Other folders close again.
+    setNavFolder(group, holdsPage || readNavOpen().indexOf(group.dataset.group) !== -1);
   });
 }
 
@@ -495,6 +676,7 @@ function setActiveLink(route) {
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
   themeToggle.textContent = theme === "dark" ? "Light" : "Dark";
+  syncCommentsTheme(theme);
 }
 
 function getSavedTheme() {
@@ -580,6 +762,85 @@ if (document.body.dataset.page === "post") {
   if (signup && signup.posts && article) {
     article.insertAdjacentHTML("afterend", newsletterBlockHtml(signup));
   }
+
+  // Comments go under the post (and its sign-up form), above "Back to all posts".
+  const commentConfig = commentSettings();
+
+  if (commentConfig && article) {
+    const backLink = document.querySelector(".back-link");
+    const commentsHtml =
+      '<section class="comments" id="comments">' +
+        '<h2 class="comments-title">Comments</h2>' +
+        '<p class="comments-note">You can comment with a GitHub account.</p>' +
+        '<div id="comments-box"></div>' +
+      "</section>";
+
+    if (backLink) {
+      backLink.insertAdjacentHTML("beforebegin", commentsHtml);
+    } else {
+      article.insertAdjacentHTML("afterend", commentsHtml);
+    }
+
+    loadComments(commentConfig);
+  }
+}
+
+// The comment box follows the site's light and dark theme.
+function commentsThemeName(theme) {
+  return theme === "dark" ? "noborder_dark" : "noborder_light";
+}
+
+function syncCommentsTheme(theme) {
+  const frame = document.querySelector("iframe.giscus-frame");
+
+  if (frame && frame.contentWindow) {
+    frame.contentWindow.postMessage({ giscus: { setConfig: { theme: commentsThemeName(theme) } } }, "https://giscus.app");
+  }
+}
+
+// Every post gets its own discussion, named after the post's address (posts/<this part>.html).
+function loadComments(settings) {
+  let slug = (window.location.pathname.split("/").pop() || "").replace(/\.html?$/i, "");
+
+  try {
+    slug = decodeURIComponent(slug);
+  } catch (error) {
+    // Keep the address as it is.
+  }
+
+  const box = document.getElementById("comments-box");
+
+  if (!slug || !box) {
+    return;
+  }
+
+  const attributes = {
+    "data-repo": settings.repo,
+    "data-repo-id": settings.repoId,
+    "data-category": settings.category,
+    "data-category-id": settings.categoryId,
+    "data-mapping": "specific",
+    "data-term": slug,
+    "data-strict": "0",
+    "data-reactions-enabled": settings.reactions ? "1" : "0",
+    "data-emit-metadata": "0",
+    "data-input-position": "top",
+    "data-theme": commentsThemeName(document.documentElement.getAttribute("data-theme")),
+    "data-lang": settings.lang,
+    "data-loading": "lazy"
+  };
+
+  const script = document.createElement("script");
+
+  script.src = "https://giscus.app/client.js";
+  script.async = true;
+  script.crossOrigin = "anonymous";
+
+  Object.keys(attributes).forEach(function (name) {
+    script.setAttribute(name, attributes[name]);
+  });
+
+  box.appendChild(script);
 }
 
 

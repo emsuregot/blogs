@@ -873,10 +873,33 @@ function setTitle(part) {
   document.title = part ? part + " | " + siteName : siteName;
 }
 
-function renderHome() {
-  const image = homeImage
-    ? '<img class="home-image" src="' + escapeHtml(safeUrl(homeImage)) + '" alt="' + escapeHtml(siteName) + '">'
+// The picture, GIF or video at the top of the home page.
+// A link ending in .mp4, .webm or .mov plays as a quiet looping video. Anything else is a picture.
+function homeMediaHtml() {
+  if (!homeImage) {
+    return "";
+  }
+
+  const source = safeUrl(homeImage);
+
+  if (!/\.(mp4|m4v|webm|mov|ogv)(\?|#|$)/i.test(source)) {
+    return '<img class="home-image" src="' + escapeHtml(source) + '" alt="' + escapeHtml(siteName) + '">';
+  }
+
+  const poster = typeof homePoster !== "undefined" && homePoster
+    ? ' poster="' + escapeHtml(safeUrl(homePoster)) + '"'
     : "";
+
+  // People who asked their device for less motion get the still picture, not a moving one.
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  return '<video class="home-image" src="' + escapeHtml(source) + '"' + poster +
+    ' muted loop playsinline preload="' + (still ? "metadata" : "auto") + '"' + (still ? "" : " autoplay") +
+    ' aria-label="' + escapeHtml(siteName) + '"></video>';
+}
+
+function renderHome() {
+  const image = homeMediaHtml();
 
   const lines = homeLines.map(function (line) {
     return "<p>" + renderInline(line) + "</p>";
@@ -898,6 +921,22 @@ function renderHome() {
       <ul class="home-links">${links.join("")}</ul>
     </div>
   `, "home");
+
+  const video = document.querySelector(".home-image");
+
+  if (video && video.tagName === "VIDEO") {
+    video.muted = true;
+
+    if (video.hasAttribute("autoplay")) {
+      const started = video.play();
+
+      if (started && started.catch) {
+        started.catch(function () {
+          // The browser refused to autoplay. The picture stays on its first frame.
+        });
+      }
+    }
+  }
 
   setTitle("");
 }
@@ -1050,6 +1089,51 @@ function renderPage(page) {
 
 let lightboxIndex = 0;
 let lightboxItems = [];
+let lightboxBase = "";      // "photos" when the open picture has its own web address
+let lightboxPushed = false; // true when opening it added a step to the browser history
+
+// Every photo gets a short, steady address like #/photos/1k3f9a. It comes from the picture's
+// link, so it doesn't change when you add or reorder photos. Give a photo an "id" in content.js
+// if you'd rather choose the address yourself.
+function photoKeys() {
+  const used = {};
+
+  return photoList().map(function (photo) {
+    let key = "";
+
+    if (photo.id) {
+      key = String(photo.id).trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
+    }
+
+    if (!key) {
+      let hash = 5381;
+      const text = String(photo.url);
+
+      for (let i = 0; i < text.length; i++) {
+        hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;
+      }
+
+      key = hash.toString(36);
+    }
+
+    // Two photos should never share an address.
+    const base = key;
+    let number = 2;
+
+    while (used[key]) {
+      key = base + "-" + number;
+      number += 1;
+    }
+
+    used[key] = true;
+
+    return key;
+  });
+}
+
+function photoHash(index) {
+  return "#/photos/" + encodeURIComponent(photoKeys()[index]);
+}
 
 function ensureLightbox() {
   let box = document.getElementById("lightbox");
@@ -1061,6 +1145,7 @@ function ensureLightbox() {
   document.body.insertAdjacentHTML("beforeend", `
     <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
       <button type="button" class="lightbox-close" data-close>Close</button>
+      <button type="button" class="lightbox-share" data-share hidden>Share</button>
       <button type="button" class="lightbox-step prev" data-step="-1" aria-label="Previous photo">Prev</button>
 
       <figure class="lightbox-figure">
@@ -1076,7 +1161,9 @@ function ensureLightbox() {
 
   box.addEventListener("click", function (event) {
     if (event.target === box || event.target.hasAttribute("data-close")) {
-      closeLightbox();
+      dismissLightbox();
+    } else if (event.target.hasAttribute("data-share")) {
+      shareLightboxPhoto(event.target);
     } else if (event.target.dataset.step) {
       stepLightbox(Number(event.target.dataset.step));
     }
@@ -1097,13 +1184,20 @@ function showLightboxPhoto() {
   image.src = safeUrl(photo.url);
   image.alt = photo.caption || "";
   caption.innerHTML = escapeHtml(text) + (text && link ? " · " : "") + link;
+
+  // Only pictures with their own address can be shared.
+  const share = document.querySelector("#lightbox [data-share]");
+
+  share.hidden = lightboxBase !== "photos";
+  share.textContent = "Share";
 }
 
-function openLightbox(index, items) {
+function openLightbox(index, items, base) {
   const box = ensureLightbox();
 
   lightboxItems = items || photoList();
   lightboxIndex = index;
+  lightboxBase = base || "";
   showLightboxPhoto();
 
   box.hidden = false;
@@ -1119,6 +1213,25 @@ function closeLightbox() {
   }
 
   document.body.classList.remove("lightbox-open");
+  lightboxPushed = false;
+}
+
+// Closing by hand (button, backdrop, Esc) also puts the address back to the photo grid.
+function dismissLightbox() {
+  const box = document.getElementById("lightbox");
+
+  if (box && !box.hidden && lightboxBase === "photos") {
+    if (lightboxPushed) {
+      // Opening the photo added a step to the history, so go back over it. The router closes the viewer.
+      lightboxPushed = false;
+      history.back();
+      return;
+    }
+
+    history.replaceState(null, "", "#/photos");
+  }
+
+  closeLightbox();
 }
 
 function stepLightbox(step) {
@@ -1126,6 +1239,101 @@ function stepLightbox(step) {
 
   lightboxIndex = (lightboxIndex + step + total) % total;
   showLightboxPhoto();
+
+  if (lightboxBase === "photos") {
+    history.replaceState(null, "", photoHash(lightboxIndex));
+  }
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (error) {
+    // Older browsers, or a page that isn't secure: fall back to a hidden text box.
+  }
+
+  const area = document.createElement("textarea");
+  let copied = false;
+
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.cssText = "position:fixed;top:0;left:0;opacity:0;";
+  document.body.appendChild(area);
+  area.select();
+
+  try {
+    copied = document.execCommand("copy");
+  } catch (error) {
+    copied = false;
+  }
+
+  area.remove();
+
+  return copied;
+}
+
+// Share sheet on phones, copied link on computers.
+async function shareLightboxPhoto(button) {
+  const photo = lightboxItems[lightboxIndex];
+  const url = window.location.href.split("#")[0] + photoHash(lightboxIndex);
+  const title = (photo.caption || "Photo") + " | " + siteName;
+
+  if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
+    try {
+      await navigator.share({ title: title, url: url });
+      return;
+    } catch (error) {
+      if (error && error.name === "AbortError") {
+        return;
+      }
+    }
+  }
+
+  const copied = await copyText(url);
+
+  if (!copied) {
+    window.prompt("Copy this link", url);
+    return;
+  }
+
+  button.textContent = "Link copied";
+
+  setTimeout(function () {
+    if (button.textContent === "Link copied") {
+      button.textContent = "Share";
+    }
+  }, 1800);
+}
+
+// Called by the router when the address is #/photos/<id>.
+function openPhotoFromHash(raw) {
+  if (!raw) {
+    return;
+  }
+
+  let id = raw;
+
+  try {
+    id = decodeURIComponent(raw);
+  } catch (error) {
+    // A broken address just won't match any photo.
+  }
+
+  const index = photoKeys().indexOf(id);
+
+  if (index === -1) {
+    history.replaceState(null, "", "#/photos");
+    return;
+  }
+
+  openLightbox(index, photoList(), "photos");
+}
+
+function openPhotoFromGrid(index) {
+  history.pushState(null, "", photoHash(index));
+  openLightbox(index, photoList(), "photos");
+  lightboxPushed = true;
 }
 
 document.addEventListener("keydown", function (event) {
@@ -1136,7 +1344,7 @@ document.addEventListener("keydown", function (event) {
   }
 
   if (event.key === "Escape") {
-    closeLightbox();
+    dismissLightbox();
   } else if (event.key === "ArrowLeft") {
     stepLightbox(-1);
   } else if (event.key === "ArrowRight") {
@@ -1148,9 +1356,9 @@ function renderPhotos() {
   const figures = photoList().map(function (photo, index) {
     return (
       '<figure class="photo">' +
-        '<button type="button" data-index="' + index + '" aria-label="Open photo ' + (index + 1) + '">' +
+        '<a href="' + photoHash(index) + '" data-index="' + index + '" aria-label="Open photo ' + (index + 1) + '">' +
           imageHtml(photo.caption || "", photo.url) +
-        "</button>" +
+        "</a>" +
       "</figure>"
     );
   });
@@ -1158,11 +1366,15 @@ function renderPhotos() {
   show('<h1 class="view-title">Photos</h1><div class="photo-grid" id="photo-grid">' + figures.join("") + "</div>", "wide");
 
   document.getElementById("photo-grid").addEventListener("click", function (event) {
-    const button = event.target.closest("button");
+    const link = event.target.closest("a");
 
-    if (button) {
-      openLightbox(Number(button.dataset.index), photoList());
+    // A click with Ctrl, Cmd or Shift is left alone, so "open in a new tab" still works.
+    if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
     }
+
+    event.preventDefault();
+    openPhotoFromGrid(Number(link.dataset.index));
   });
 
   setTitle("Photos");
@@ -1908,8 +2120,19 @@ function handleRoute() {
     renderProjects();
     setActiveLink("projects");
   } else if (page === "photos" && photoList().length > 0) {
-    renderPhotos();
+    // Going between a photo and the grid leaves the grid where it is.
+    const gridShown = Boolean(document.getElementById("photo-grid"));
+
+    if (!gridShown) {
+      renderPhotos();
+    }
+
     setActiveLink("photos");
+    openPhotoFromHash(parts[1]);
+
+    if (gridShown) {
+      return;
+    }
   } else if (mediaSettings() && mediaRoute(page)) {
     renderMedia(mediaStartTab(page, parts[1]));
     setActiveLink(mediaSettings().page);
@@ -1928,6 +2151,9 @@ function handleRoute() {
   } else if (contactSettings() && page === contactSettings().page) {
     renderContact();
     setActiveLink(page);
+  } else if (bookmarkSettings() && page === bookmarkSettings().page) {
+    renderBookmarks();
+    setActiveLink(page);
   } else if (customPage(page)) {
     renderPage(customPage(page));
     setActiveLink(page);
@@ -1936,7 +2162,8 @@ function handleRoute() {
     setActiveLink("");
   }
 
-  window.scrollTo(0, 0);
+  // Jump straight to the top. Smooth scrolling would make every page slide up slowly.
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
 }
 
 window.addEventListener("hashchange", handleRoute);

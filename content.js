@@ -13,14 +13,21 @@
 
 const siteName = "jeffnet";
 
-// The round picture in the middle of the home page. Paste any image link.
+// The picture at the top of the home page. Paste any image or GIF link.
+// A link ending in .mp4, .webm or .mov plays as a quiet looping video instead
+// (no sound, starts by itself). Keep a video small, a few megabytes at most.
+// A video file is far smaller than the same clip as a GIF, so convert GIFs if you can.
 // Leave it as "" to hide it.
-const homeImage = "https://i.pinimg.com/736x/8b/76/fe/8b76feb327f04925b8891d93e51eaab7.jpg";
+const homeImage = "https://ik.imagekit.io/rhs5tvh3k/videos/From%20Klickpin.com-%2018%20Stylish%20rustic%20wedding%20sign%20ideas%20that%20instantly%20upgrade%20your%20space%20style%20or%20celebration%20without%20much%20effort%20for%20anyone%20plan%20(1).mp4";
+
+// Optional, only for a video: a picture shown while it loads, and to people who have asked
+// their device for less motion. Leave it as "" for none.
+const homePoster = "https://i.pinimg.com/736x/8b/76/fe/8b76feb327f04925b8891d93e51eaab7.jpg";
 
 // The few lines under the picture. One line per item.
 const homeLines = [
   "Hi, I'm Juman.",
-  "welcome to jeffnet bwahahahah.",
+  "welcome to jeffnet bwahahahah."
 ];
 
 
@@ -61,7 +68,7 @@ const pages = [
   {
     slug: "music",
     title: "Music",
-    updated: "2026-11-30",
+    updated: "2026-11-29",
     body:  `
 
     ![](https://i.ibb.co/7JtY2mYb/Untitled-Artwork-6.png)
@@ -71,18 +78,21 @@ const pages = [
   {
     slug: "now",
     title: "Now",
-    updated: "2026-11-30",
+    updated: "2026-11-29",
     body: `
+
+*pushing the last update of the day 22:38 29th november 2026.*
 
 ## Working on
 
-- Writing a blog on how i have built this website and how i have made it look like this.
 - Working on illustrations.
-- A bookmark page, where i will be adding the links of the websites i like and use frequently and will contain my wallpaper or other video links too.
 
 ## New!
-- Added a [media](#/media) page, where i will be adding the anime, movies and books i am watching or reading. You can also check out my [AniList](https://anilist.co/user/z4dsu/) profile for more details.
 - Check out the [wishlist](#/wishlist) page, where i will be adding the things i want to buy in the future.
+- Added the [art page](#/art), so that you can see my illustrations and artworks. (linked )
+- Added the [newsletter](#/newsletter) page, so that you can subscribe to it.
+- Added the [rss](feed.xml) feed to the website, so that you can subscribe to it.
+- I finally completed the [music](#/music) page. I have connected the lastfm so that you guys can see what im listening to.
 
 
 ![](https://i.ibb.co/m5QJNbLz/Untitled-Artwork-7.png)
@@ -478,6 +488,13 @@ const media = {
   // Anything you add by hand below wins over AniList if the title is the same.
   anilist: "z4dsu",
 
+  // Optional. Finds posters for your movies by title, so you don't paste picture links.
+  // Make a free account at themoviedb.org, open Settings > API, and paste either the
+  // "API Key" or the long "API Read Access Token" here. Leave it empty to turn this off.
+  // A movie that has its own image keeps it. If the wrong poster is picked, add the
+  // year, or add the movie's number from its themoviedb.org address, like  tmdb: 603
+  tmdb: "ff2161e7c4ffc8c1ca9d5b0a7084714c",
+
   // Add things by hand. Newest first.
   //
   //   type      "anime", "movie" or "book"
@@ -495,12 +512,97 @@ const media = {
   //   total     optional. With a total, progress counts episodes or pages
   //             (Episode 8 of 12). Without it, progress is a percent.
   //   isbn      optional, for books. The cover is found for you if you give no image.
+  //   tmdb      optional, for movies. The number in the movie's themoviedb.org address.
   items: [
     // { type: "anime", title: "An anime I'm watching", status: "Watching", progress: 8, total: 12, year: 2026, rating: 9, image: "https://picsum.photos/id/1011/400/600" },
     // { type: "anime", title: "An anime I finished", status: "Completed", year: 2024, rating: 8, image: "https://picsum.photos/id/1015/400/600" },
-    // { type: "movie", title: "A movie I watched", status: "Watched", year: 2023, rating: 9, image: "https://picsum.photos/id/1025/400/600" },
+{ type: "movie", title: "Accepted", status: "Watched", year: 2006, rating: 9},
     // { type: "movie", title: "A movie I want to see", status: "Watchlist", image: "https://picsum.photos/id/1035/400/600" },
+    // With a TMDB key above, no image is needed: { type: "movie", title: "Spider-Man 2", year: 2004, status: "Watched", rating: 9 },
 { type: "book", title: "Three Days of Happiness", author: "Sugaru Miaki", status: "Reading", progress: 0, isbn: "", image:"https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx97553-vqJj5DFS8v2p.jpg" },
     // { type: "book", title: "A book I finished", author: "Someone", status: "Read", rating: 8 }
   ]
+};
+
+
+/* ==========================================================================
+   BOOKMARKS
+   Adds a Bookmarks page: sites you like, grouped into folders, with search.
+
+     page      the address: "bookmarks" opens index.html#/bookmarks
+     title     the page heading and link name
+     intro     optional line under the heading
+     items     newest first. Each one has:
+                 title     required
+                 url       the site
+                 category  the folder it goes in (no category goes in "More")
+                 note      optional, a short line (links and **bold** work)
+                 date      optional, year-month-day
+                 icon      optional, an image link, if the automatic icon is wrong
+
+   The little site icons come from Google's favicon service. If one can't load,
+   the first letter of the title is shown instead. The ones below are examples,
+   so replace them with your own.
+   ========================================================================== */
+
+const bookmarks = {
+  page: "bookmarks",
+  title: "Bookmarks",
+  intro: "Sites and tools I keep coming back to.",
+  items: [
+    { title: "MDN Web Docs", url: "https://developer.mozilla.org", category: "Code", note: "Where I look things up when I forget how the web works." },
+    { title: "Can I use", url: "https://caniuse.com", category: "Code", note: "Checks whether a browser feature is safe to use." },
+    { title: "Coolors", url: "https://coolors.co", category: "Design", note: "Colour palettes in a few seconds." },
+    { title: "Wallhaven", url: "https://wallhaven.cc", category: "Design", note: "Where my wallpapers come from." },
+    { title: "35mmc", url: "https://35mmc.com", category: "Photography", note: "Film cameras, reviews and stories." },
+    { title: "AniList", url: "https://anilist.co", category: "Watch and listen", note: "My anime list lives here." },
+    { title: "Last.fm", url: "https://www.last.fm", category: "Watch and listen", note: "Keeps track of what I listen to." },
+    { title: "Letterboxd", url: "https://letterboxd.com", category: "Watch and listen", note: "A diary for films." }
+  ]
+};
+
+
+/* ==========================================================================
+   SIDEBAR FOLDERS
+   The sidebar groups pages into folders that open and close. Each folder
+   lists the addresses of its pages (the part after #/). A page that is in no
+   folder stays a plain link, and a folder that ends up with one page is shown
+   as that page. Delete this block to use the built-in folders instead.
+   ========================================================================== */
+
+const navGroups = [
+  { label: "Gallery", routes: ["art", "photos"] },
+  { label: "Library", routes: ["media", "music", "bookmarks"] },
+  { label: "Stuff", routes: ["wishlist", "gears"] },
+  { label: "Me", routes: ["now", "about", "contact", "newsletter"] }
+];
+
+
+/* ==========================================================================
+   COMMENTS
+   Adds comments under every post, stored as GitHub Discussions in your repository
+   (through giscus, which is free and has no ads). Readers comment with a GitHub account.
+
+   Set it up once:
+     1. Your repository must be public.
+     2. On GitHub, open the repository's Settings, then General, and turn on Discussions.
+     3. Install the giscus app on the repository: github.com/apps/giscus
+     4. Open giscus.app, type your repository (owner/name), and pick a category.
+        "Announcements" is a good one, because only you can start new discussions in it.
+     5. At the bottom of that page, under "Enable giscus", copy the values of
+        data-repo-id and data-category-id into the lines below.
+
+   Until repoId and categoryId are filled in, no comments are shown.
+   Each post gets its own discussion, named after its address (posts/<name>.html).
+   Comments appear on the post's own page, so posts published before this keep working.
+   ========================================================================== */
+
+const comments = {
+  repo: "emsuregot/blogs",
+  repoId: "R_kgDOV_Un6w",
+  category: "Announcements",
+  categoryId: "DIC_kwDOV_Un684DMXQv",
+
+  // Likes and other reactions under each post. Use false to turn them off.
+  reactions: true
 };

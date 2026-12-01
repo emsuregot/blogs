@@ -323,3 +323,11 @@
     transition: none;
   }
 }
+
+.media-note:empty {
+  display: none;
+}
+
+.media-note + .media-note {
+  margin-top: 8px;
+}
