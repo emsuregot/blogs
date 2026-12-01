@@ -26,6 +26,7 @@ const posts = [
     title: "I made my own Mp3 player",
     date: "2026-11-20",
     time: "21:56",
+    category: "tech",
     cover: "https://i.ibb.co/Q7dCNKGb/image.png",
     tags: ["programming","project","mp3"],
     body: `
@@ -124,6 +125,7 @@ You can view the repo (It's fully open-source)
     slug: "demoooooo",
     title: "DEMOOOOOO",
     date: "2026-12-01",
+    category: "tech",
     time: "12:34",
     cover: "https://ik.imagekit.io/rhs5tvh3k/bikim.png?updatedAt=1796104248477",
     tags: ["test","demo","fun"],
@@ -138,6 +140,7 @@ nothing else. watch the video
     slug: "yashica-electro-35-cc",
     title: "Yashica Electro 35 CC",
     date: "2026-11-28",
+    category: "review",
     cover: "https://cdn.shopify.com/s/files/1/0633/0793/9943/files/f410860098b241a8a29f7d350f9bec87.jpg?v=1795700124&width=1200&height=1037&crop=center",
     excerpt: "wishlist 1",
     body: `
