@@ -860,6 +860,15 @@ const friends = {
         { label: "GitHub", url: "https://github.com/arkaprabhadey11" },
         { label: "Instagram", url: "https://www.instagram.com/adi_ark_____/" }
       ]
+    },
+    {
+      name: "Binit Baro",
+      url: "https://www.linkedin.com/in/b-jordan-a3b605453/",
+      note: "My working collegue and a friend. He is studying MBBS.",
+      image: "https://media.licdn.com/dms/image/v2/D4E03AQEwXuzIV0Xefw/profile-displayphoto-scale_400_400/B4EaIx9bg9JwAg-/0/1796134518764?e=1797465600&v=beta&t=WgwOU0B_dUr5sBFyEert1cRwZ1RMhA_N0ZuNsWnTu8M",
+      links: [
+        { label: "Instagram", url: "https://www.instagram.com/ig_jordxn/" }
+      ]
     }
   ]
 };
