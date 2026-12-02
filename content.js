@@ -71,6 +71,8 @@ const pages = [
     updated: "2026-11-29",
     body:  `
 
+This page is temporarily inactive. Check [changelog](#/changelog/removing-music-page).
+![](https://media1.tenor.com/m/Xt7ns1EZUEIAAAAC/panda-animated.gif)
 
     `
   
@@ -309,18 +311,18 @@ const siteUrl = "https://jeffnet.blog";
    here, because it can only read public listening data. Don't reuse it elsewhere.
    ========================================================================== */
 
-const music = {
-  username: "emsuregot",
-  apiKey: "94ce1f221b591ca9337bdc601b81e8bd",
+// const music = {
+//   username: "emsuregot",
+//   apiKey: "94ce1f221b591ca9337bdc601b81e8bd",
 
-  // The address of your music page, for example "music" opens index.html#/music.
-  // If you already have a Music page in "pages", its text is kept and the
-  // listening sections are added underneath it.
-  page: "music",
+//   // The address of your music page, for example "music" opens index.html#/music.
+//   // If you already have a Music page in "pages", its text is kept and the
+//   // listening sections are added underneath it.
+//   page: "music",
 
-  // Show a small "Now playing" line in the sidebar of every page.
-  sidebar: true
-};
+//   // Show a small "Now playing" line in the sidebar of every page.
+//   sidebar: true
+// };
 
 /* ==========================================================================
    Paste everything you want from below at the BOTTOM of your content.js.
@@ -566,6 +568,17 @@ const changelog = {
   intro: "Everything I change on this site, newest first.",
   entries: [
     {
+      date: "2026-12-02",
+      time: "07:35",
+      tag: "Update",
+      id: "removing-music-page",
+      title: "Removing Music page",
+      body: `- The Music page is now removed, as it was not working properly and was not being used.
+      
+- The lastfm API is now deprecated since it asked for a paid plan to use it, so i have removed the music page and the lastfm API from the site. I have found an alternative called [ListenBrainz](https://listenbrainz.org/) which is free and open source, but they also going through some email verification issues, so i will be adding it later when it is fixed.
+`
+    },
+    {
       date: "2026-12-01",
       time: "22:10",
       tag: "New",
@@ -778,7 +791,7 @@ const comments = {
 const banners = {
   default: "https://ik.imagekit.io/rhs5tvh3k/artphotosmediabookmarks(2).png",
   art: "https://ik.imagekit.io/rhs5tvh3k/Art,_Photos,_media,bookmarks.png",
-  music: "https://ik.imagekit.io/rhs5tvh3k/general%20page.png",
+  // music: "https://ik.imagekit.io/rhs5tvh3k/general%20page.png",
   wishlist: "https://i.ibb.co/Y4kJxB46/Untitled-Artwork-3.png",
 
   writing: "https://i.ibb.co/yFZK8qNz/Untitled-Artwork-4-1.png"
