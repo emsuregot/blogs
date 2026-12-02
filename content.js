@@ -501,6 +501,7 @@ const media = {
 { type: "movie", title: "Accepted", status: "Watched", year: 2006, rating: 9},
 { type: "movie", title: "The perfect score", year:2004, status: "On hold"},
 { type: "movie", title: "Road Trip", year: 2000, status: "Watched", rating: 9},
+{ type: "movie", title: "EuroTrip", year: 2004, status: "Watching", rating: 9},
     // With a TMDB key above, no image is needed: { type: "movie", title: "Spider-Man 2", year: 2004, status: "Watched", rating: 9 },
 { type: "book", title: "Three Days of Happiness", author: "Sugaru Miaki", status: "Reading", progress: 0, isbn: "", image:"https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx97553-vqJj5DFS8v2p.jpg" },
     // { type: "book", title: "A book I finished", author: "Someone", status: "Read", rating: 8 }
