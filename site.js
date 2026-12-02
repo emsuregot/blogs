@@ -682,7 +682,9 @@ function loadGithub() {
     repo: saved.repo || "",
     branch: saved.branch || "main",
     folder: saved.folder || "",
-    token: saved.token || ""
+    token: saved.token || "",
+    // Drafts are backed up to GitHub by themselves, unless this is turned off.
+    backup: saved.backup !== false
   };
 }
 
@@ -1528,13 +1530,14 @@ function renderList(list) {
 }
 
 
-/* Music page (needs the Last.fm settings from add-music-to-content.js) */
+/* Music page (needs the ListenBrainz username from content.js) */
 
+// ListenBrainz works out its statistics by week, month, year and all time.
 const MUSIC_PERIODS = [
-  { value: "7day", label: "7 days" },
-  { value: "1month", label: "1 month" },
-  { value: "12month", label: "12 months" },
-  { value: "overall", label: "All time" }
+  { value: "this_week", label: "This week" },
+  { value: "this_month", label: "This month" },
+  { value: "this_year", label: "This year" },
+  { value: "all_time", label: "All time" }
 ];
 
 let musicTimer = null;
@@ -1580,29 +1583,32 @@ function recentHtml(tracks) {
   }).join("");
 }
 
-function albumHtml(album) {
-  const image = lastfmImage(album.image);
-  const artist = album.artist && album.artist.name ? album.artist.name : "";
+function albumHtml(release) {
+  const name = release.release_name || "Unknown album";
+  const link = release.release_mbid ? "https://musicbrainz.org/release/" + release.release_mbid : listenbrainzProfile();
+  const image = listenbrainzCover(release);
 
   const cover = image
-    ? imageHtml(album.name, image)
-    : '<span class="album-empty">' + escapeHtml(album.name.slice(0, 2)) + "</span>";
+    ? imageHtml(name, image)
+    : '<span class="album-empty">' + escapeHtml(name.slice(0, 2)) + "</span>";
 
   return (
-    '<a class="album" href="' + escapeHtml(safeUrl(fullUrl(album.url))) + '" target="_blank" rel="noopener noreferrer">' +
+    '<a class="album" href="' + escapeHtml(safeUrl(link)) + '" target="_blank" rel="noopener noreferrer">' +
       cover +
-      '<span class="album-name">' + escapeHtml(album.name) + "</span>" +
-      '<span class="album-artist">' + escapeHtml(artist) + "</span>" +
+      '<span class="album-name">' + escapeHtml(name) + "</span>" +
+      '<span class="album-artist">' + escapeHtml(release.artist_name || "") + "</span>" +
     "</a>"
   );
 }
 
 function artistHtml(artist) {
-  const plays = Number(artist.playcount) || 0;
+  const plays = Number(artist.listen_count) || 0;
+  const name = artist.artist_name || "Unknown artist";
+  const label = artist.artist_mbid ? linkHtml(name, "https://musicbrainz.org/artist/" + artist.artist_mbid) : escapeHtml(name);
 
   return `
     <li class="recent-item">
-      <span class="recent-main">${linkHtml(artist.name, fullUrl(artist.url))}</span>
+      <span class="recent-main">${label}</span>
       <span class="meta">${plays} ${plays === 1 ? "play" : "plays"}</span>
     </li>
   `;
@@ -1613,10 +1619,10 @@ function renderMusic() {
   const page = customPage(settings.page);
   const heading = page ? page.title : "Music";
   const intro = page && page.body ? '<div class="list-intro">' + renderMarkdown(page.body) + "</div>" : "";
-  const profile = "https://www.last.fm/user/" + encodeURIComponent(settings.username);
+  const profile = listenbrainzProfile();
 
   const periodButtons = MUSIC_PERIODS.map(function (period) {
-    const active = period.value === "1month" ? ' class="is-active"' : "";
+    const active = period.value === "this_month" ? ' class="is-active"' : "";
 
     return '<button type="button" data-period="' + period.value + '"' + active + ">" + period.label + "</button>";
   }).join("");
@@ -1640,7 +1646,7 @@ function renderMusic() {
       <h2 class="music-heading">Top artists</h2>
       <ul class="recent-list" id="m-artists"></ul>
 
-      <p class="music-credit">Listening data from <a href="${profile}" target="_blank" rel="noopener noreferrer">Last.fm</a></p>
+      <p class="music-credit">Listening data from <a href="${profile}" target="_blank" rel="noopener noreferrer">ListenBrainz</a></p>
     </section>
   `);
 
@@ -1649,6 +1655,26 @@ function renderMusic() {
   const period = document.getElementById("m-period");
   const albums = document.getElementById("m-albums");
   const artists = document.getElementById("m-artists");
+
+  // If a cover can't load, show the first letters of the title instead.
+  document.querySelector(".music").addEventListener("error", function (event) {
+    const image = event.target;
+
+    if (image.tagName !== "IMG") {
+      return;
+    }
+
+    const cover = image.closest(".np-cover");
+    const album = image.closest(".album");
+    const label = album ? (album.querySelector(".album-name") || {}).textContent || "" : (document.querySelector(".np-title") || {}).textContent || "";
+
+    if (cover) {
+      cover.classList.add("is-empty");
+      cover.textContent = label.slice(0, 2);
+    } else if (album) {
+      image.outerHTML = '<span class="album-empty">' + escapeHtml(label.slice(0, 2)) + "</span>";
+    }
+  }, true);
 
   let topRequest = 0;
 
@@ -1665,7 +1691,7 @@ function renderMusic() {
       now.innerHTML = nowPlayingHtml(tracks[0]);
       recent.innerHTML = recentHtml(tracks);
     } catch (error) {
-      now.textContent = "Couldn't reach Last.fm. Check the username and API key in content.js, and that your Last.fm profile is public.";
+      now.textContent = "Couldn't reach ListenBrainz. Check the username in content.js. Your ListenBrainz profile must be public.";
     }
   }
 
@@ -1677,8 +1703,8 @@ function renderMusic() {
 
     try {
       const answers = await Promise.all([
-        lastfm("user.gettopalbums", { period: value, limit: 9 }),
-        lastfm("user.gettopartists", { period: value, limit: 8 })
+        listenbrainz("/stats/user/{user}/releases", { range: value, count: 9 }),
+        listenbrainz("/stats/user/{user}/artists", { range: value, count: 8 })
       ]);
 
       // A newer choice was made while waiting, so this answer is out of date.
@@ -1686,9 +1712,9 @@ function renderMusic() {
         return;
       }
 
-      const albumList = [].concat(answers[0].topalbums.album || []);
-      const artistList = [].concat(answers[1].topartists.artist || []);
-      const empty = '<p class="not-found">Nothing here yet.</p>';
+      const albumList = answers[0] && answers[0].payload ? answers[0].payload.releases || [] : [];
+      const artistList = answers[1] && answers[1].payload ? answers[1].payload.artists || [] : [];
+      const empty = '<p class="not-found">Nothing here yet. ListenBrainz fills these in once it has worked out your listens.</p>';
 
       albums.innerHTML = albumList.length > 0 ? albumList.map(albumHtml).join("") : empty;
       artists.innerHTML = artistList.length > 0 ? artistList.map(artistHtml).join("") : empty;
@@ -1712,7 +1738,7 @@ function renderMusic() {
   });
 
   loadListening();
-  loadTop("1month");
+  loadTop("this_month");
 
   // Refreshes now playing every 30 seconds while the page is open.
   stopMusic();
@@ -1740,8 +1766,14 @@ function renderNotFound() {
    (needs the publishing settings) or download a zip and upload it yourself.
    ========================================================================== */
 
+// A short random name that stays with a post for good, so a draft backed up from one
+// device finds the same post on another.
+function newUid() {
+  return "d-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
 function blankPost() {
-  return { slug: "", title: "", date: todayLocal(), time: nowTime(), cover: "", excerpt: "", tags: "", category: "", draft: false, body: "", dirty: true };
+  return { uid: newUid(), edited: new Date().toISOString(), slug: "", title: "", date: todayLocal(), time: nowTime(), cover: "", excerpt: "", tags: "", category: "", draft: false, body: "", dirty: true };
 }
 
 function freshState() {
@@ -1749,6 +1781,8 @@ function freshState() {
     deleted: [],
     posts: posts.map(function (post) {
       return {
+        uid: post.slug || newUid(),
+        edited: "",
         slug: post.slug || "",
         title: post.title || "",
         date: post.date || "",
@@ -1769,6 +1803,11 @@ function loadState() {
   const saved = readStorage(STATE_KEY);
 
   if (saved && Array.isArray(saved.posts) && saved.posts.length > 0) {
+    saved.posts.forEach(function (post) {
+      post.uid = post.uid || post.slug || newUid();
+      post.edited = post.edited || "";
+    });
+
     return { posts: saved.posts, deleted: saved.deleted || [] };
   }
 
@@ -1785,6 +1824,15 @@ function insertText(textarea, text) {
   textarea.setRangeText(text, textarea.selectionStart, textarea.selectionEnd, "end");
   textarea.focus();
 }
+
+// Set by the editor while it is open. Sends a waiting draft backup right away.
+let editorBackupNow = null;
+
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden && editorBackupNow) {
+    editorBackupNow();
+  }
+});
 
 function renderEditor() {
   const github = loadGithub();
@@ -1838,6 +1886,7 @@ function renderEditor() {
         <button type="button" id="e-download">Download zip</button>
         <button type="button" id="e-reset">Discard changes</button>
         <span id="e-status" class="status" role="status"></span>
+        <span id="e-autosave" class="status" role="status"></span>
       </div>
 
       <details class="settings" id="e-settings">
@@ -1853,6 +1902,9 @@ function renderEditor() {
         </div>
 
         <label>Access token <input id="g-token" type="password" autocomplete="off"></label>
+
+        <label class="check"><input id="g-backup" type="checkbox"> Back up my drafts to GitHub by themselves (as drafts.json, a few seconds after you stop typing)</label>
+        <p class="note">Your site's repository is public, so a backed-up draft can be read by anyone who knows its address. Turn this off for anything private. Drafts are always kept in this browser either way.</p>
 
         <button type="button" id="g-save">Save settings</button>
         <button type="button" id="g-forget">Forget settings</button>
@@ -1880,11 +1932,138 @@ function renderEditor() {
   const status = document.getElementById("e-status");
   const publishButton = document.getElementById("e-publish");
 
+  const autosave = document.getElementById("e-autosave");
+
   let state = loadState();
   let current = 0;
 
   function saveState() {
     writeStorage(STATE_KEY, state);
+  }
+
+  function clock() {
+    return new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+  }
+
+  function noteAutosave(text) {
+    autosave.textContent = text;
+  }
+
+  // Drafts: every post that is a draft or has changes that aren't published yet.
+  function draftPosts() {
+    return state.posts.filter(function (post) {
+      return isUsed(post) && (post.draft || post.dirty);
+    });
+  }
+
+  function backupOn() {
+    const settings = loadGithub();
+
+    return githubReady(settings) && settings.backup;
+  }
+
+  let backupTimer = null;
+  let backupRunning = false;
+
+  async function backupDrafts() {
+    const settings = loadGithub();
+
+    if (!githubReady(settings) || !settings.backup) {
+      return;
+    }
+
+    if (backupRunning) {
+      scheduleBackup(5000);
+      return;
+    }
+
+    backupRunning = true;
+    noteAutosave("Backing up drafts…");
+
+    try {
+      const folder = settings.folder.replace(/^\/+|\/+$/g, "");
+      const text = JSON.stringify({ posts: draftPosts() }, null, 2) + "\n";
+
+      await putFile(settings, (folder ? folder + "/" : "") + "drafts.json", text, "Save drafts");
+      noteAutosave("Drafts backed up to GitHub, " + clock() + ".");
+    } catch (error) {
+      noteAutosave("Saved in this browser. Couldn't back up to GitHub: " + error.message);
+    } finally {
+      backupRunning = false;
+    }
+  }
+
+  // Waits until you stop typing, so GitHub isn't sent a new version on every key.
+  function scheduleBackup(delay) {
+    clearTimeout(backupTimer);
+
+    if (backupOn()) {
+      backupTimer = setTimeout(backupDrafts, delay || 15000);
+    }
+  }
+
+  // Leaving the tab or the page sends any waiting draft at once.
+  editorBackupNow = function () {
+    if (backupTimer) {
+      clearTimeout(backupTimer);
+      backupTimer = null;
+      backupDrafts();
+    }
+  };
+
+  // Brings back drafts saved from another browser or device, or from before this browser was cleared.
+  async function restoreDrafts() {
+    const settings = loadGithub();
+
+    if (!githubReady(settings) || !settings.backup) {
+      return;
+    }
+
+    const folder = settings.folder.replace(/^\/+|\/+$/g, "");
+    const file = await githubRequest(settings, "GET", (folder ? folder + "/" : "") + "drafts.json");
+
+    if (!file || !file.content) {
+      return;
+    }
+
+    let remote = [];
+
+    try {
+      remote = JSON.parse(fromBase64(file.content)).posts || [];
+    } catch (error) {
+      return;
+    }
+
+    const wanted = state.posts[current] ? state.posts[current].uid : "";
+    let restored = 0;
+
+    remote.forEach(function (post) {
+      if (!post || !post.uid || typeof post.body !== "string") {
+        return;
+      }
+
+      const local = state.posts.filter(function (item) { return item.uid === post.uid; })[0];
+
+      if (!local) {
+        state.posts.unshift(Object.assign({}, post));
+        restored += 1;
+      } else if ((post.edited || "") > (local.edited || "")) {
+        Object.assign(local, post);
+        restored += 1;
+      }
+    });
+
+    if (restored === 0) {
+      return;
+    }
+
+    // A restored blank post shouldn't leave the editor showing nothing.
+    current = Math.max(0, state.posts.findIndex(function (item) { return item.uid === wanted; }));
+
+    saveState();
+    fillSelect();
+    loadFields();
+    noteAutosave("Brought back " + restored + (restored === 1 ? " draft" : " drafts") + " from GitHub.");
   }
 
   function fillSelect() {
@@ -1940,6 +2119,7 @@ function renderEditor() {
     post.draft = draftBox.checked;
     post.body = body.value;
     post.dirty = true;
+    post.edited = new Date().toISOString();
 
     select.options[current].textContent = postLabel(post);
 
@@ -1948,6 +2128,8 @@ function renderEditor() {
     showAddress();
 
     status.textContent = "";
+    noteAutosave("Saved in this browser, " + clock() + (backupOn() ? ". Backing up soon…" : "."));
+    scheduleBackup();
   }
 
   function runAction(action) {
@@ -2032,6 +2214,7 @@ function renderEditor() {
       saveState();
 
       status.textContent = "Published. Your site updates in about a minute.";
+      scheduleBackup(1000);
     } catch (error) {
       status.textContent = "Couldn't publish: " + error.message;
     } finally {
@@ -2073,6 +2256,7 @@ function renderEditor() {
     fillSelect();
     loadFields();
     saveState();
+    scheduleBackup();
 
     title.focus();
   });
@@ -2099,6 +2283,7 @@ function renderEditor() {
     fillSelect();
     loadFields();
     saveState();
+    scheduleBackup();
   });
 
   document.querySelector(".editor-form").addEventListener("input", readFields);
@@ -2147,6 +2332,7 @@ function renderEditor() {
   const branch = document.getElementById("g-branch");
   const folder = document.getElementById("g-folder");
   const token = document.getElementById("g-token");
+  const backupBox = document.getElementById("g-backup");
   const settingsStatus = document.getElementById("g-status");
 
   owner.value = github.owner;
@@ -2154,6 +2340,7 @@ function renderEditor() {
   branch.value = github.branch;
   folder.value = github.folder;
   token.value = github.token;
+  backupBox.checked = github.backup;
 
   document.getElementById("g-save").addEventListener("click", function () {
     writeStorage(GITHUB_KEY, {
@@ -2161,10 +2348,15 @@ function renderEditor() {
       repo: repo.value.trim(),
       branch: branch.value.trim() || "main",
       folder: folder.value.trim(),
-      token: token.value.trim()
+      token: token.value.trim(),
+      backup: backupBox.checked
     });
 
     settingsStatus.textContent = "Saved in this browser.";
+
+    if (backupOn()) {
+      restoreDrafts().catch(function () {});
+    }
   });
 
   document.getElementById("g-forget").addEventListener("click", function () {
@@ -2175,6 +2367,7 @@ function renderEditor() {
     branch.value = "main";
     folder.value = "";
     token.value = "";
+    backupBox.checked = true;
 
     settingsStatus.textContent = "Settings removed from this browser.";
   });
@@ -2182,6 +2375,13 @@ function renderEditor() {
   fillSelect();
   loadFields();
   setTitle("Editor");
+
+  noteAutosave(backupOn() ? "Drafts save themselves here and on GitHub." : "Drafts save themselves in this browser.");
+
+  // Drafts from another device or an earlier visit, if the backup is on.
+  restoreDrafts().catch(function () {
+    // No backup yet, or GitHub can't be reached. The drafts in this browser are still here.
+  });
 }
 
 

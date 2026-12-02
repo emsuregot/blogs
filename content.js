@@ -93,14 +93,12 @@ const pages = [
   {
     slug: "music",
     title: "Music",
-    updated: "2026-11-29",
+    updated: "2026-12-02",
     body:  `
 
-This page is temporarily inactive. Check [changelog](#/changelog/removing-music-page).
-![](https://media1.tenor.com/m/Xt7ns1EZUEIAAAAC/panda-animated.gif)
+What I'm listening to, straight from [ListenBrainz](https://listenbrainz.org/).
 
     `
-  
   },
   {
     slug: "contact",
@@ -317,37 +315,31 @@ const lists = [
 const siteUrl = "https://jeffnet.blog";
 
 /* ==========================================================================
-   Music: show what you're listening to.
-   Paste this at the BOTTOM of your content.js.
+   Music: show what you're listening to, through ListenBrainz.
+   ListenBrainz is free and open source. It needs no API key. Setup, once:
 
-   How it works: Spotify sends what you play to Last.fm (a free service),
-   and your site reads it from there. Setup, once:
+   1. Make an account at listenbrainz.org and verify your email.
+   2. Under Settings > Connect services, connect Spotify (or another source).
+      From then on, what you play is added to your ListenBrainz listens.
+   3. Put your ListenBrainz username below. Your profile is public by default,
+      which is what lets your site read it.
 
-   1. Make a free account at last.fm.
-   2. On last.fm go to Settings > Applications and connect Spotify.
-      From then on, everything you play on Spotify appears on Last.fm.
-   3. On last.fm go to Settings > Privacy and make sure "Hide recent
-      listening information" is NOT ticked, so your site is allowed to read it.
-   4. Create an API key at https://www.last.fm/api/account/create
-      (any name and description; leave the callback address empty).
-   5. Fill in your username and the key below.
-
-   The API key can be seen by anyone who views your site's code. That is fine
-   here, because it can only read public listening data. Don't reuse it elsewhere.
+   ListenBrainz brings in Spotify plays every so often, so this page can be a few
+   minutes behind, and the "Now playing" line may stay empty.
    ========================================================================== */
 
-// const music = {
-//   username: "emsuregot",
-//   apiKey: "94ce1f221b591ca9337bdc601b81e8bd",
+const music = {
+  // Your ListenBrainz username (the name in your profile address: listenbrainz.org/user/<name>).
+  username: "emsuregot",
 
-//   // The address of your music page, for example "music" opens index.html#/music.
-//   // If you already have a Music page in "pages", its text is kept and the
-//   // listening sections are added underneath it.
-//   page: "music",
+  // The address of your music page, for example "music" opens index.html#/music.
+  // If you already have a Music page in "pages", its text is kept and the
+  // listening sections are added underneath it.
+  page: "music",
 
-//   // Show a small "Now playing" line in the sidebar of every page.
-//   sidebar: true
-// };
+  // Show a small "Now playing" line in the sidebar of every page.
+  sidebar: true
+};
 
 /* ==========================================================================
    Paste everything you want from below at the BOTTOM of your content.js.
@@ -508,7 +500,7 @@ const media = {
     // { type: "anime", title: "An anime I finished", status: "Completed", year: 2024, rating: 8, image: "https://picsum.photos/id/1015/400/600" },
 { type: "movie", title: "Accepted", status: "Watched", year: 2006, rating: 9},
 { type: "movie", title: "The perfect score", year:2004, status: "On hold"},
-{ type: "movie", title: "Road Trip", year: 2000, status: "Watching", rating: 9},
+{ type: "movie", title: "Road Trip", year: 2000, status: "Watched", rating: 9},
     // With a TMDB key above, no image is needed: { type: "movie", title: "Spider-Man 2", year: 2004, status: "Watched", rating: 9 },
 { type: "book", title: "Three Days of Happiness", author: "Sugaru Miaki", status: "Reading", progress: 0, isbn: "", image:"https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx97553-vqJj5DFS8v2p.jpg" },
     // { type: "book", title: "A book I finished", author: "Someone", status: "Read", rating: 8 }
@@ -593,6 +585,18 @@ const changelog = {
   title: "Changelog",
   intro: "Everything I change on this site, newest first.",
   entries: [
+    {
+      date: "2026-12-02",
+      time: "18:30",
+      tag: "New",
+      id: "music-is-back",
+      title: "Music is back, with ListenBrainz",
+      body: `
+- The [music](#/music) page is working again. It now reads from [ListenBrainz](https://listenbrainz.org/), which is free and open source.
+- It shows what i played last, my recent listens, and my top albums and artists.
+- The editor now saves drafts by itself, in the browser and on GitHub, so they don't get lost.
+`
+    },
     {
       date: "2026-12-02",
       time: "08:30",
@@ -838,7 +842,7 @@ const comments = {
 const banners = {
   default: "https://ik.imagekit.io/rhs5tvh3k/artphotosmediabookmarks(2).png",
   art: "https://ik.imagekit.io/rhs5tvh3k/Art,_Photos,_media,bookmarks.png",
-  // music: "https://ik.imagekit.io/rhs5tvh3k/general%20page.png",
+  music: "https://ik.imagekit.io/rhs5tvh3k/general%20page.png",
   wishlist: "https://i.ibb.co/Y4kJxB46/Untitled-Artwork-3.png",
   about: "https://i.ibb.co/fYXHMHw7/Untitled-Design.jpg",
   archive: "",

@@ -542,96 +542,99 @@ function newsletterBlockHtml(settings) {
 }
 
 
-/* Music: what you're listening to, through Last.fm (see add-music-to-content.js) */
+/* Music: what you're listening to, through ListenBrainz (free and open source).
+   Reading a public profile needs no key or password, only the username. */
 
 function musicSettings() {
-  if (typeof music === "undefined" || !music || !music.username || !music.apiKey) {
+  if (typeof music === "undefined" || !music || !music.username) {
     return null;
   }
 
   return {
-    username: music.username,
-    apiKey: music.apiKey,
+    username: String(music.username).trim(),
     page: music.page || "music",
     sidebar: music.sidebar !== false
   };
 }
 
-const lastfmCache = {};
+function listenbrainzProfile() {
+  return "https://listenbrainz.org/user/" + encodeURIComponent(musicSettings().username) + "/";
+}
 
-// Asks Last.fm a question. Answers are kept for 20 seconds so pages don't ask twice.
-async function lastfm(method, extra) {
+const listenbrainzCache = {};
+
+// Asks ListenBrainz a question. "{user}" in the path becomes your username.
+// Answers are kept for 20 seconds so pages don't ask twice. Returns null when there is no answer yet
+// (ListenBrainz answers "204" for statistics it hasn't worked out).
+async function listenbrainz(path, params) {
   const settings = musicSettings();
-  const query = new URLSearchParams(Object.assign({
-    method: method,
-    user: settings.username,
-    api_key: settings.apiKey,
-    format: "json"
-  }, extra));
-
-  const key = query.toString();
-  const saved = lastfmCache[key];
+  const query = new URLSearchParams(params || {}).toString();
+  const url = "https://api.listenbrainz.org/1" + path.replace("{user}", encodeURIComponent(settings.username)) + (query ? "?" + query : "");
+  const saved = listenbrainzCache[url];
 
   if (saved && Date.now() - saved.time < 20000) {
     return saved.data;
   }
 
-  const response = await fetch("https://ws.audioscrobbler.com/2.0/?" + key);
+  const response = await fetch(url, { headers: { "Accept": "application/json" } });
+
+  if (response.status === 204) {
+    listenbrainzCache[url] = { time: Date.now(), data: null };
+    return null;
+  }
 
   if (!response.ok) {
-    throw new Error("Last.fm answered " + response.status);
+    throw new Error("ListenBrainz answered " + response.status);
   }
 
   const data = await response.json();
 
-  if (data.error) {
-    throw new Error(data.message || "Last.fm error " + data.error);
-  }
-
-  lastfmCache[key] = { time: Date.now(), data: data };
+  listenbrainzCache[url] = { time: Date.now(), data: data };
 
   return data;
 }
 
-function fullUrl(url) {
-  return /^https?:\/\//i.test(url || "") ? url : "https://" + (url || "www.last.fm");
-}
-
-// The biggest real picture in a Last.fm image list (Last.fm's grey star means "no picture").
-function lastfmImage(images) {
-  const list = Array.isArray(images) ? images : [];
-
-  for (let i = list.length - 1; i >= 0; i--) {
-    const url = list[i]["#text"];
-
-    if (url && url.indexOf("2a96cbd8b46e442fc41c2b86b821562f") === -1) {
-      return url;
-    }
+// A cover picture from the Cover Art Archive. Empty if the release isn't known.
+function listenbrainzCover(info) {
+  if (info.caa_id && info.caa_release_mbid) {
+    return "https://archive.org/download/mbid-" + info.caa_release_mbid + "/mbid-" + info.caa_release_mbid + "-" + info.caa_id + "_thumb250.jpg";
   }
 
-  return "";
+  return info.release_mbid ? "https://coverartarchive.org/release/" + info.release_mbid + "/front-250" : "";
 }
 
-function parseTrack(track) {
-  const artist = track.artist || {};
-  const album = track.album || {};
-  const attributes = track["@attr"] || {};
+function parseListen(listen) {
+  const meta = listen.track_metadata || {};
+  const info = meta.additional_info || {};
+  const mapped = meta.mbid_mapping || {};
+  const recording = mapped.recording_mbid || info.recording_mbid || "";
+  const release = mapped.release_mbid || info.release_mbid || "";
+  const origin = [info.origin_url, info.spotify_id].filter(function (link) { return /^https?:\/\//i.test(link || ""); })[0] || "";
 
   return {
-    title: track.name || "",
-    artist: artist["#text"] || artist.name || "",
-    album: album["#text"] || "",
-    url: fullUrl(track.url),
-    image: lastfmImage(track.image),
-    playing: attributes.nowplaying === "true",
-    time: track.date ? Number(track.date.uts) * 1000 : 0
+    title: meta.track_name || "Unknown track",
+    artist: meta.artist_name || "",
+    album: meta.release_name || "",
+    url: recording ? "https://musicbrainz.org/recording/" + recording : origin || listenbrainzProfile(),
+    image: listenbrainzCover({ caa_id: mapped.caa_id, caa_release_mbid: mapped.caa_release_mbid, release_mbid: release }),
+    playing: Boolean(listen.playing_now),
+    time: listen.listened_at ? Number(listen.listened_at) * 1000 : 0
   };
 }
 
+// What is playing right now (if anything), followed by the latest listens.
 async function recentTracks(limit) {
-  const data = await lastfm("user.getrecenttracks", { limit: limit });
+  const answers = await Promise.all([
+    listenbrainz("/user/{user}/playing-now").catch(function () { return null; }),
+    listenbrainz("/user/{user}/listens", { count: limit })
+  ]);
 
-  return [].concat(data.recenttracks.track || []).map(parseTrack);
+  const playing = answers[0] && answers[0].payload && Array.isArray(answers[0].payload.listens) ? answers[0].payload.listens : [];
+  const recent = answers[1] && answers[1].payload && Array.isArray(answers[1].payload.listens) ? answers[1].payload.listens : [];
+
+  return playing.slice(0, 1)
+    .map(function (listen) { return parseListen(Object.assign({}, listen, { playing_now: true })); })
+    .concat(recent.map(parseListen));
 }
 
 function timeAgo(time) {
