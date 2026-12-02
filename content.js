@@ -33,17 +33,42 @@ const homeLines = [
 
 // The About page. Leave a blank line between paragraphs.
 const about = `
-![im likely to be ascii](https://i.ibb.co/fYXHMHw7/Untitled-Design.jpg)
+I am Juman, a 12th standard student who loves to code and explore new technologies. This blog is my personal space, where i share my thoughts, my projects and bits of my life.
 
-I am Juman, a 12th standard student. I love to code and explore new technologies. This blog is my personal space where i share my thoughts, experiences, personal life and projects. 
+There is nothing fancy here. I keep it simple and straight forward, cause i respect your time.
 
-There is nothing much, i will keep it simple and straight forward cause i respect your time. 
+## At a glance
+- **Name:** Juman (jeffnet online)
+- **Studying:** 12th standard
+- **Into:** coding, photography, editing, cinematography and music
+- **Setup:** on Linux since I was 12, with a pile of [gears](#/gears) I use daily
+- **Find me:** [GitHub](https://github.com/emsuregot/), [Instagram](https://www.instagram.com/emsuregot/) and [LinkedIn](https://www.linkedin.com/in/jumandeep)
 
-Hobbies: Coding, photography, editing, cinematography, music.
+## What I make
+I build small desktop apps for myself, mostly black and terminal-style: a task manager with a water tracker, a music player, a YouTube player, and an ASCII art generator. They are all on the [projects](#/projects) page.
 
-*Will soon update my social links, so that you can reach me easily.*
+The one i am proudest of is Light, my own mp3 player. I wrote about how it started in [I made my own Mp3 player](posts/i-made-my-own-mp3-player.html).
 
-I write here whenever I have something worth saying. You can reach me at [deepjuman@gmail.com](https://mail.google.com/mail/u/0/#inbox?compose=DmwnWrRtsNPfjvnmWlLdxlHzHBTdJfjQMnVlPSgBwvwpdtGXFPXNTXslFmLBJQCrvXXwgZRXhncg).
+## What I like
+- Coding and trying out new tech, even when it breaks.
+- Photography and old film cameras, which is why my [wishlist](#/wishlist) looks the way it does.
+- Editing, cinematography and drawing. Most of the illustrations on this site are mine.
+- Music, anime and movies. See what i am watching and reading on the [media](#/media) page.
+
+## About this blog
+I wanted a quiet place of my own, with no feeds and no noise. So this site is plain HTML, CSS and JavaScript, with no framework and no database, hosted on GitHub, and i keep tweaking it myself.
+
+> A small site that you own is worth more than a big one that you rent.
+
+You can follow every change on the [changelog](#/changelog), and see what i am up to right now on the [now](#/now) page.
+
+## Say hi
+- Leave a note in the [guestbook](#/guestbook).
+- Meet the people i hang out with on the [friends](#/friends) page.
+- Send me a message from the [contact](#/contact) page.
+- Or email me at [deepjuman@gmail.com](mailto:deepjuman@gmail.com).
+
+I write here whenever i have something worth saying.
 `;
 
 // Shown in the sidebar and on the home page. Add or remove lines as you like.
@@ -569,6 +594,27 @@ const changelog = {
   entries: [
     {
       date: "2026-12-02",
+      time: "08:30",
+      tag: "New",
+      id: "archive-page",
+      title: "An archive of every post",
+      body: `
+- New [archive](#/archive) page, found under Writing in the sidebar. It lists every post by year, newest first, and you can search it.
+`
+    },
+    {
+      date: "2026-12-02",
+      time: "08:10",
+      tag: "Update",
+      id: "better-about",
+      title: "A better About page",
+      body: `
+- The [about](#/about) page now has sections: a quick summary, what i make, what i like, and why this blog exists.
+- The banner on it is the illustration that used to sit inside the text.
+`
+    },
+    {
+      date: "2026-12-02",
       time: "07:35",
       tag: "Update",
       id: "removing-music-page",
@@ -793,6 +839,14 @@ const banners = {
   art: "https://ik.imagekit.io/rhs5tvh3k/Art,_Photos,_media,bookmarks.png",
   // music: "https://ik.imagekit.io/rhs5tvh3k/general%20page.png",
   wishlist: "https://i.ibb.co/Y4kJxB46/Untitled-Artwork-3.png",
+  about: "https://i.ibb.co/fYXHMHw7/Untitled-Design.jpg",
+  archive: "",
+  friends: "https://i.ibb.co/2YYTmYcH/friends-banner.png",
+  photos: "https://i.ibb.co/LDVxBc25/photos-banner.png",
+  media: "https://i.ibb.co/FbgX5TwR/media-banner.png",
+  bookmarks: "https://i.ibb.co/gcshb34/bookmarks-banner.png",
+  gears: "https://i.ibb.co/b58fGQww/gears-banner.png",
+  now: "https://i.ibb.co/xtgYfws9/now-banner.png",
 
   writing: "https://i.ibb.co/yFZK8qNz/Untitled-Artwork-4-1.png"
 

@@ -977,6 +977,75 @@ function postItemHtml(post) {
   `;
 }
 
+// Every post on one page, newest first, grouped by year.
+function renderArchive() {
+  const sorted = posts.slice().sort(function (a, b) {
+    return (b.date + " " + (b.time || "")).localeCompare(a.date + " " + (a.time || ""));
+  });
+
+  const years = {};
+
+  sorted.forEach(function (post) {
+    const year = (post.date || "").slice(0, 4) || "Undated";
+    (years[year] = years[year] || []).push(post);
+  });
+
+  const yearNames = Object.keys(years).sort().reverse();
+  const first = sorted.length ? sorted[sorted.length - 1] : null;
+  const since = first && first.date ? " since " + first.date.slice(0, 4) : "";
+
+  const groups = yearNames.map(function (year) {
+    const rows = years[year].map(function (post) {
+      const category = post.category && categoryFor(post.category);
+      const day = post.date ? new Date(post.date + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
+      const search = [post.title, post.excerpt, post.body, tagList(post).join(" ")].join(" ").toLowerCase();
+
+      return '<li class="archive-row" data-search="' + escapeHtml(search) + '">' +
+        '<time class="archive-date" datetime="' + escapeHtml(post.date || "") + '">' + escapeHtml(day) + "</time>" +
+        '<a href="posts/' + encodeURIComponent(post.slug) + '.html">' + escapeHtml(post.title) + "</a>" +
+        (category ? '<span class="archive-cat">' + escapeHtml(category.title) + "</span>" : "") +
+        "</li>";
+    }).join("");
+
+    return '<section class="archive-year"><h2>' + escapeHtml(year) + ' <span class="meta">' + years[year].length + "</span></h2>" +
+      '<ul class="archive-list">' + rows + "</ul></section>";
+  }).join("");
+
+  show(`
+    <h1 class="view-title">Archive</h1>
+    <div class="list-intro"><p>${sorted.length} ${sorted.length === 1 ? "post" : "posts"}${since}. Every post, newest first.</p></div>
+    <div class="filter">
+      <input id="a-search" class="search-field" type="search" placeholder="Search the archive" aria-label="Search the archive" autocomplete="off">
+    </div>
+    <div id="a-groups">${groups}</div>
+    <p class="not-found" id="a-empty" hidden>No posts match.</p>
+  `);
+
+  const box = document.getElementById("a-search");
+
+  box.addEventListener("input", function () {
+    const query = box.value.trim().toLowerCase();
+    let shown = 0;
+
+    document.querySelectorAll("#a-groups .archive-year").forEach(function (section) {
+      let inside = 0;
+
+      section.querySelectorAll(".archive-row").forEach(function (row) {
+        const match = !query || row.getAttribute("data-search").indexOf(query) !== -1;
+        row.hidden = !match;
+        inside += match ? 1 : 0;
+      });
+
+      section.hidden = inside === 0;
+      shown += inside;
+    });
+
+    document.getElementById("a-empty").hidden = shown > 0;
+  });
+
+  setTitle("Archive");
+}
+
 function renderWriting(category) {
   // Inside a category, only its own posts.
   const source = category ? posts.filter(function (post) { return post.category === category.slug; }) : posts;
@@ -2158,6 +2227,9 @@ function handleRoute() {
       renderWriting(category);
       setActiveLink(category ? "writing/" + category.slug : "writing");
     }
+  } else if (page === "archive") {
+    renderArchive();
+    setActiveLink("archive");
   } else if (page === "about") {
     renderAbout();
     setActiveLink("about");

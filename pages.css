@@ -630,3 +630,16 @@
     transition: none;
   }
 }
+
+/* Archive */
+.archive-year { margin: 0 0 1.6rem; }
+.archive-year h2 { font-size: 1.15rem; margin: 0 0 .4rem; display: flex; align-items: baseline; gap: .4rem; }
+.archive-year h2 .meta { font-size: .8rem; font-weight: 400; margin: 0; }
+.archive-list { list-style: none; margin: 0; padding: 0; }
+.archive-row { display: flex; align-items: baseline; gap: .9rem; padding: .4rem 0; border-top: 1px solid var(--border); }
+.archive-row:first-child { border-top: 0; }
+.archive-row[hidden], .archive-year[hidden] { display: none; }
+.archive-date { flex: 0 0 4.2rem; font-size: .85rem; color: var(--muted, #888); white-space: nowrap; }
+.archive-row a { flex: 1; min-width: 0; }
+.archive-cat { font-size: .78rem; color: var(--muted, #888); white-space: nowrap; }
+@media (max-width: 560px) { .archive-date { flex-basis: 3.4rem; } .archive-cat { display: none; } }

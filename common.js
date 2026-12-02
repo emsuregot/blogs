@@ -685,15 +685,13 @@ function categoryFor(slug) {
 function writingNode(item) {
   const categories = categoryList();
 
-  if (categories.length === 0) {
-    return item;
-  }
-
   return {
     label: item.label,
-    children: [{ label: "All", route: item.route }].concat(categories.map(function (category) {
-      return { label: category.title, route: item.route + "/" + category.slug };
-    }))
+    children: [{ label: "All", route: item.route }]
+      .concat(categories.map(function (category) {
+        return { label: category.title, route: item.route + "/" + category.slug };
+      }))
+      .concat([{ label: "Archive", route: "archive" }])
   };
 }
 
