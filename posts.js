@@ -134,6 +134,7 @@ https://youtu.be/NlSHtWlultI
     slug: "i-made-my-own-mp3-player",
     title: "I made my own Mp3 player",
     date: "2026-11-20",
+    category: "tech",
     time: "21:56",
     cover: "https://i.ibb.co/Q7dCNKGb/image.png",
     tags: ["programming","project","mp3"],
