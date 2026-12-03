@@ -248,8 +248,10 @@ nothing else. watch the video
     slug: "yashica-electro-35-cc",
     title: "Yashica Electro 35 CC",
     date: "2026-11-28",
+    category: "review",
     cover: "https://cdn.shopify.com/s/files/1/0633/0793/9943/files/f410860098b241a8a29f7d350f9bec87.jpg?v=1795700124&width=1200&height=1037&crop=center",
     excerpt: "wishlist 1",
+    tags: ["camera"],
     body: `
 ## The hunger of vintage cameras will eat me someday.
 There's a dude on Discord who is like older than me and is like a crazy person collecting all the retro cameras with all the film rolls and stuff. He is one of my friends from Germany and is helping me out to choose the cameras for my collection. He is into SLR cameras. By stalking, I found that he had a club or a studio in Germany. He is such a cool dude with all the knowledge and suggestions about the cameras. 
