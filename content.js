@@ -501,7 +501,8 @@ const media = {
     // { type: "anime", title: "An anime I finished", status: "Completed", year: 2024, rating: 8, image: "https://picsum.photos/id/1015/400/600" },
 { type: "movie", title: "Accepted", status: "Watched", year: 2006, rating: 9},
 { type: "movie", title: "The perfect score", year:2004, status: "On hold"},
-{ type: "movie", title: "Road Trip", year: 2000, status: "Watching", rating: 9},
+{ type: "movie", title: "Road Trip", year: 2000, status: "Watched", rating: 9},
+{ type: "movie", title: "EuroTrip", year: 2004, status: "Watching", rating: 9},
     // With a TMDB key above, no image is needed: { type: "movie", title: "Spider-Man 2", year: 2004, status: "Watched", rating: 9 },
 { type: "book", title: "Three Days of Happiness", author: "Sugaru Miaki", status: "Reading", progress: 0, isbn: "", image:"https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx97553-vqJj5DFS8v2p.jpg" },
     // { type: "book", title: "A book I finished", author: "Someone", status: "Read", rating: 8 }
@@ -1004,9 +1005,9 @@ const writingCategories = [
 
    Set it up once:
      1. Make an account at goatcounter.com and choose a site code, for example "jeffnet".
-        Your dashboard is then at https://jeffnet.goatcounter.com
+        Your dashboard is then at https://emsuregot.goatcounter.com
      2. Put that code below, between the quotes.
-     3. To stop counting your own visits, open your site once as  https://jeffnet.blog/?nocount
+     3. To stop counting your own visits, open your site once as  https://emsuregot.blog/?nocount
         in each browser you use. (The editor is never counted.)
 
    Leave it as "" to turn visit counts off.
