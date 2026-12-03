@@ -939,6 +939,16 @@ const friends = {
   intro: "People I know on the internet, and where you can find them.",
   items: [
     {
+      name: "Harshita Baruah",
+      url: "https://www.linkedin.com/in/harshita-baruah-81ab7b453/",
+      note: "My best friend and my go-to person. She is currently a student at Handique Girls' College pursuing philosophy.",
+      image: "https://media.licdn.com/dms/image/v2/D4D03AQH2cQPR1Ft78w/profile-displayphoto-scale_400_400/B4DaI7TysTJUAg-/0/1796291374889?e=1798070400&v=beta&t=I7Vu_Uu0k5ox-2OUsRSsstaiuc0EB5a8seKYcr7Yf64",
+      links: [
+        { label: "Instagram", url: "https://www.instagram.com/hiyaoexcw" },
+        { label: "LinkedIn", url: "https://www.linkedin.com/in/harshita-baruah-81ab7b453/" }
+      ]
+    },
+    {
       name: "Arka Prabha Dey",
       url: "https://github.com/arkaprabhadey11",
       note: "My working collegue and a friend. He is a data science student.",
