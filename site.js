@@ -214,15 +214,85 @@ function renderBlock(block) {
     return renderImages(lines);
   }
 
+  // Table
+  if (lines.length >= 2 && lines[0].indexOf("|") !== -1 && isTableDivider(lines[1])) {
+    return renderTable(lines);
+  }
+
   // Normal paragraph
   return "<p>" + lines.map(renderInline).join("<br>") + "</p>";
 }
 
-function renderMarkdown(source) {
-  return source
+// A fenced code block: three backticks, the code, three backticks. Blank lines inside stay inside.
+function codeBlockHtml(language, code) {
+  const label = language ? '<span class="code-lang">' + escapeHtml(language) + "</span>" : "";
+
+  return '<div class="code-block">' + label +
+    '<button type="button" class="code-copy" aria-label="Copy the code">Copy</button>' +
+    '<pre' + (language ? ' data-lang="' + escapeHtml(language) + '"' : "") + "><code>" + escapeHtml(code) + "</code></pre></div>";
+}
+
+// One row of a table: "| a | b |" becomes ["a", "b"]. A pipe written as \| stays in the cell.
+function tableCells(line) {
+  return line
     .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split(/(?<!\\)\|/)
+    .map(function (cell) { return cell.replace(/\\\|/g, "|").trim(); });
+}
+
+function isTableDivider(line) {
+  return /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$/.test(line) && line.indexOf("|") !== -1;
+}
+
+function renderTable(lines) {
+  const head = tableCells(lines[0]);
+
+  const aligns = tableCells(lines[1]).map(function (cell) {
+    if (/^:-+:$/.test(cell)) { return "center"; }
+    if (/-:$/.test(cell)) { return "right"; }
+    return "";
+  });
+
+  const cell = function (tag, text, index) {
+    const align = aligns[index] ? ' style="text-align:' + aligns[index] + '"' : "";
+
+    return "<" + tag + align + ">" + renderInline(text || "") + "</" + tag + ">";
+  };
+
+  const rows = lines.slice(2).map(function (line) {
+    const cells = tableCells(line);
+
+    return "<tr>" + head.map(function (name, index) { return cell("td", cells[index], index); }).join("") + "</tr>";
+  });
+
+  return '<div class="table-wrap"><table><thead><tr>' +
+    head.map(function (name, index) { return cell("th", name, index); }).join("") +
+    "</tr></thead><tbody>" + rows.join("") + "</tbody></table></div>";
+}
+
+function renderMarkdown(source) {
+  const codes = [];
+
+  // Code blocks are lifted out first, so their blank lines and symbols aren't read as writing.
+  const text = String(source).trim().replace(/^([ \t]*)```[ \t]*([\w+#.-]*)[ \t]*\n([\s\S]*?)\n[ \t]*```[ \t]*$/gm, function (match, indent, language, code) {
+    const lines = code.split("\n").map(function (line) {
+      return indent && line.indexOf(indent) === 0 ? line.slice(indent.length) : line;
+    });
+
+    codes.push({ language: language, code: lines.join("\n") });
+
+    return "\n\n\u0001" + (codes.length - 1) + "\u0001\n\n";
+  });
+
+  return text
     .split(/\n\s*\n/)
-    .map(renderBlock)
+    .map(function (block) {
+      const found = block.trim().match(/^\u0001(\d+)\u0001$/);
+
+      return found ? codeBlockHtml(codes[Number(found[1])].language, codes[Number(found[1])].code) : renderBlock(block);
+    })
     .filter(Boolean)
     .join("\n");
 }
@@ -230,6 +300,8 @@ function renderMarkdown(source) {
 // A short plain-text summary, used when a post has no excerpt of its own.
 function makeExcerpt(body) {
   const plain = body
+    .replace(/```[\s\S]*?```/g, "")
+    .replace(/^\|.*\|\s*$/gm, "")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/https?:\/\/\S+/g, "")
@@ -501,7 +573,7 @@ function buildPostsFile(list) {
 function buildFeed(list) {
   const base = feedUrl();
 
-  const items = list.slice(0, 20).map(function (post) {
+  const items = newestFirst(list).slice(0, 20).map(function (post) {
     const link = base + "/posts/" + encodeURIComponent(post.slug) + ".html";
     const description = post.excerpt || makeExcerpt(post.body || "");
     // With a time, the date is read in your own time zone. Without one, it is midnight UTC.
@@ -981,9 +1053,7 @@ function postItemHtml(post) {
 
 // Every post on one page, newest first, grouped by year.
 function renderArchive() {
-  const sorted = posts.slice().sort(function (a, b) {
-    return (b.date + " " + (b.time || "")).localeCompare(a.date + " " + (a.time || ""));
-  });
+  const sorted = newestFirst(posts);
 
   const years = {};
 
@@ -1050,7 +1120,9 @@ function renderArchive() {
 
 function renderWriting(category) {
   // Inside a category, only its own posts.
-  const source = category ? posts.filter(function (post) { return post.category === category.slug; }) : posts;
+  // Newest first by the date you gave each post, however they were saved or imported.
+  const everything = newestFirst(posts);
+  const source = category ? everything.filter(function (post) { return post.category === category.slug; }) : everything;
 
   // Every tag used by a post, with how many posts use it.
   const tagCounts = {};
@@ -1870,6 +1942,8 @@ function renderEditor() {
             <button type="button" data-action="heading">Heading</button>
             <button type="button" data-action="quote">Quote</button>
             <button type="button" data-action="bold">Bold</button>
+            <button type="button" data-action="code">Code</button>
+            <button type="button" data-action="table">Table</button>
           </div>
           <textarea id="e-body" rows="18" placeholder="Start writing here. Paste an image link on its own line to add a photo."></textarea>
         </div>
@@ -2186,6 +2260,16 @@ function renderEditor() {
 
     if (action === "bold") {
       insertText(body, "**" + (selected || "bold text") + "**");
+    }
+
+    if (action === "code") {
+      const language = selected ? "" : (prompt("Language (optional, like js, python or bash):") || "").replace(/[^\w+#.-]/g, "");
+
+      insertText(body, "\n\n```" + language + "\n" + (selected || "your code here") + "\n```\n\n");
+    }
+
+    if (action === "table") {
+      insertText(body, "\n\n| Name | Detail |\n| --- | --- |\n| First | Something |\n| Second | Something else |\n\n");
     }
   }
 
@@ -2516,6 +2600,11 @@ function handleRoute() {
 
   // Jump straight to the top. Smooth scrolling would make every page slide up slowly.
   window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+
+  // One visit counted for the page that opened. The editor is never counted.
+  if (page !== "write") {
+    trackPage("/" + parts.join("/"));
+  }
 }
 
 window.addEventListener("hashchange", handleRoute);

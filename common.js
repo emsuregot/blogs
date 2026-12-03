@@ -1109,6 +1109,117 @@ if (document.getElementById("side-music")) {
 }
 
 
+/* Visit counts (GoatCounter: free, no cookies, no tracking of people).
+   Turned on by "analytics" in content.js. Nothing loads until you fill in your code. */
+
+function analyticsCode() {
+  const code = typeof analytics !== "undefined" && analytics ? String(analytics.goatcounter || "").trim() : "";
+
+  return /^[a-z0-9-]+$/i.test(code) ? code : "";
+}
+
+let analyticsLoaded = false;
+let analyticsPending = "";
+
+// Opening your site once with ?nocount at the end stops this browser from counting your own visits.
+function startAnalytics() {
+  const code = analyticsCode();
+
+  if (!code) {
+    return;
+  }
+
+  try {
+    if (/[?&]nocount\b/.test(window.location.search)) {
+      localStorage.setItem("skipgc", "t");
+    }
+  } catch (error) {
+    // Storage can be blocked. Counting then simply carries on.
+  }
+
+  // Post pages are real pages, so they are counted when they load. The rest of the site is
+  // one page that changes, so the router tells the counter about each page by hand.
+  window.goatcounter = { no_onload: document.body.dataset.page !== "post" };
+
+  const script = document.createElement("script");
+
+  script.async = true;
+  script.src = "https://gc.zgo.at/count.js";
+  script.setAttribute("data-goatcounter", "https://" + code + ".goatcounter.com/count");
+
+  script.addEventListener("load", function () {
+    analyticsLoaded = true;
+
+    if (analyticsPending) {
+      trackPage(analyticsPending);
+    }
+  });
+
+  document.head.appendChild(script);
+}
+
+function trackPage(path) {
+  if (!analyticsCode()) {
+    return;
+  }
+
+  if (!analyticsLoaded || !window.goatcounter || typeof window.goatcounter.count !== "function") {
+    analyticsPending = path;
+    return;
+  }
+
+  analyticsPending = "";
+  window.goatcounter.count({ path: path, title: document.title });
+}
+
+startAnalytics();
+
+
+/* The "Copy" button on code blocks (posts and pages) */
+
+document.addEventListener("click", function (event) {
+  const button = event.target.closest ? event.target.closest(".code-copy") : null;
+
+  if (!button) {
+    return;
+  }
+
+  const code = button.parentElement.querySelector("code");
+  const text = code ? code.textContent : "";
+
+  function done(ok) {
+    button.textContent = ok ? "Copied" : "Press Ctrl+C";
+
+    setTimeout(function () {
+      button.textContent = "Copy";
+    }, 1600);
+  }
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+    return;
+  }
+
+  const area = document.createElement("textarea");
+
+  area.value = text;
+  area.style.cssText = "position:fixed;top:0;left:0;opacity:0;";
+  document.body.appendChild(area);
+  area.select();
+
+  let ok = false;
+
+  try {
+    ok = document.execCommand("copy");
+  } catch (error) {
+    ok = false;
+  }
+
+  area.remove();
+  done(ok);
+});
+
+
 /* Blog post pages */
 
 if (document.body.dataset.page === "post") {

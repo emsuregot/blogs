@@ -97,6 +97,7 @@ const pages = [
     body:  `
 
 What I'm listening to, straight from [ListenBrainz](https://listenbrainz.org/).
+![](https://media1.tenor.com/m/Xt7ns1EZUEIAAAAC/panda-animated.gif)
 
     `
   },
@@ -500,8 +501,7 @@ const media = {
     // { type: "anime", title: "An anime I finished", status: "Completed", year: 2024, rating: 8, image: "https://picsum.photos/id/1015/400/600" },
 { type: "movie", title: "Accepted", status: "Watched", year: 2006, rating: 9},
 { type: "movie", title: "The perfect score", year:2004, status: "On hold"},
-{ type: "movie", title: "Road Trip", year: 2000, status: "Watched", rating: 9},
-{ type: "movie", title: "EuroTrip", year: 2004, status: "Watching", rating: 9},
+{ type: "movie", title: "Road Trip", year: 2000, status: "Watching", rating: 9},
     // With a TMDB key above, no image is needed: { type: "movie", title: "Spider-Man 2", year: 2004, status: "Watched", rating: 9 },
 { type: "book", title: "Three Days of Happiness", author: "Sugaru Miaki", status: "Reading", progress: 0, isbn: "", image:"https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx97553-vqJj5DFS8v2p.jpg" },
     // { type: "book", title: "A book I finished", author: "Someone", status: "Read", rating: 8 }
@@ -586,6 +586,17 @@ const changelog = {
   title: "Changelog",
   intro: "Everything I change on this site, newest first.",
   entries: [
+    {
+      date: "2026-12-03",
+      time: "09:00",
+      tag: "Update",
+      id: "code-tables-sorting",
+      title: "Code blocks, tables and a tidier Writing page",
+      body: `
+- Posts can now have code blocks, with a Copy button, and tables.
+- Writing now lists posts by their date, newest first, even if they were added in a different order.
+`
+    },
     {
       date: "2026-12-02",
       time: "18:30",
@@ -843,7 +854,7 @@ const comments = {
 const banners = {
   default: "https://ik.imagekit.io/rhs5tvh3k/artphotosmediabookmarks(2).png",
   art: "https://ik.imagekit.io/rhs5tvh3k/Art,_Photos,_media,bookmarks.png",
-  music: "https://ik.imagekit.io/rhs5tvh3k/general%20page.png",
+  // music: "https://ik.imagekit.io/rhs5tvh3k/general%20page.png",
   wishlist: "https://i.ibb.co/Y4kJxB46/Untitled-Artwork-3.png",
   about: "https://i.ibb.co/fYXHMHw7/Untitled-Design.jpg",
   archive: "",
@@ -984,3 +995,23 @@ const writingCategories = [
   { slug: "tech", title: "Tech", intro: "Code, apps and how things are made." },
   { slug: "review", title: "Review", intro: "Products and services I've tried." },
 ];
+
+
+/* ==========================================================================
+   VISIT COUNTS (GoatCounter)
+   Shows you how many people visit and which pages they read. It is free for a
+   personal site, uses no cookies and doesn't follow people around.
+
+   Set it up once:
+     1. Make an account at goatcounter.com and choose a site code, for example "jeffnet".
+        Your dashboard is then at https://jeffnet.goatcounter.com
+     2. Put that code below, between the quotes.
+     3. To stop counting your own visits, open your site once as  https://jeffnet.blog/?nocount
+        in each browser you use. (The editor is never counted.)
+
+   Leave it as "" to turn visit counts off.
+   ========================================================================== */
+
+const analytics = {
+  goatcounter: "emsuregot"
+};
