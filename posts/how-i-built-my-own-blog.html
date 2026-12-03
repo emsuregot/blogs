@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How I built my own blog. | jeffnet</title>
+  <meta name="description" content="Plain HTML, CSS and JavaScript. No framework, no database. Here is how jeffnet came together, and what broke on the way.">
+  <meta property="og:title" content="How I built my own blog.">
+  <meta property="og:description" content="Plain HTML, CSS and JavaScript. No framework, no database. Here is how jeffnet came together, and what broke on the way.">
+  <meta property="og:image" content="https://ik.imagekit.io/rhs5tvh3k/thumbnail%20how%20imade%20my%20web(1).png">
+
+  <!-- Sets the colour theme before the page paints, so it doesn't flash. -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("theme");
+        document.documentElement.setAttribute("data-theme", saved || "light");
+      } catch (error) {}
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+
+  <!-- Loads the styles with a number that changes every minute, so updates show up by themselves. -->
+  <script>
+    document.write('<link rel="stylesheet" href="../style.css?v=' + Math.floor(Date.now() / 60000) + '">');
+  </script>
+</head>
+<body data-root="../" data-page="post">
+
+  <main id="app">
+    <div class="view">
+      <article class="article">
+        <h1>How I built my own blog.</h1>
+        <span class="meta">3 December 2026, 9:45 am · 6 min read · programming, project</span>
+        <figure class="cover"><img src="https://ik.imagekit.io/rhs5tvh3k/thumbnail%20how%20imade%20my%20web(1).png" alt="How I built my own blog." loading="lazy"></figure>
+        <h2>Why build it at all</h2>
+        <p>There are a hundred places where i could have just made a blog in five minutes. Sign up, pick a theme, type, done. But i keep coming back to the same thought i had when i built my mp3 player: if you only rent something, it can be taken away, or filled with ads, or changed whenever the company feels like it.</p>
+        <blockquote><p>A small site that you own is worth more than a big one that you rent.</p></blockquote>
+        <p>So i made one. This is the story of how, with the boring parts and the broken parts left in.</p>
+        <h2>The rules i gave myself</h2>
+        <ul><li>No framework, no build step, no database. Just HTML, CSS and JavaScript.</li><li>Double click <code>index.html</code> and the site should open. Nothing to install.</li><li>Everything i would want to change lives in one settings file, so i never have to dig through code to fix a typo.</li><li>Quiet by default. No feeds, no popups, no noise.</li></ul>
+        <h2>What it is made of</h2>
+        <p>The whole site is a handful of files in a GitHub repository.</p>
+        <div class="table-wrap"><table><thead><tr><th>File</th><th>What it does</th></tr></thead><tbody><tr><td><code>index.html</code></td><td>The one page everything is shown on</td></tr><tr><td><code>content.js</code></td><td>My settings: name, About text, links, banners, friends, changelog</td></tr><tr><td><code>posts.js</code></td><td>My blog posts (the editor writes this one for me)</td></tr><tr><td><code>common.js</code></td><td>The sidebar, dark mode and small helpers every page uses</td></tr><tr><td><code>site.js</code></td><td>The home page, writing list, archive and the editor</td></tr><tr><td><code>pages.js</code> and <code>media.js</code></td><td>Wishlist, gears, bookmarks, friends, and the anime, movies and books page</td></tr><tr><td><code>style.css</code> and friends</td><td>How it all looks</td></tr></tbody></table></div>
+        <p>It is hosted on GitHub and my own domain, jeffnet.blog, points to it. That is the whole infrastructure. No server, no bill besides the domain.</p>
+        <h2>How the pages work</h2>
+        <p>The site is really one page that changes what it shows. The part of the address after the <code>#</code> decides which page you see, so <code>#/about</code> is the About page and <code>#/writing</code> is the list of posts. This is called a hash router, and the idea is tiny. Here is a simplified version:</p>
+        <div class="code-block"><span class="code-lang">js</span><button type="button" class="code-copy" aria-label="Copy the code">Copy</button><pre data-lang="js"><code>window.addEventListener(&quot;hashchange&quot;, handleRoute);
+        
+        function handleRoute() {
+          const page = location.hash.replace(&quot;#/&quot;, &quot;&quot;).split(&quot;/&quot;)[0];
+        
+          if (page === &quot;about&quot;) renderAbout();
+          else if (page === &quot;writing&quot;) renderWriting();
+          // every new page is one more branch like this
+        }</code></pre></div>
+        <p>Blog posts are different. Each post is its own real HTML page, so you can share a link to one post and it just opens.</p>
+        <h2>Writing posts</h2>
+        <p>I wrote a small editor into the site itself (it is hidden, so only i know where it is). I type a post in a simple format, with <code>##</code> for headings and <code>- </code> for bullets, and it shows a live preview next to it. When i press Publish, it sends the post to GitHub and the site updates in about a minute.</p>
+        <p>Later i added a few things to it:<br>- A table of contents that builds itself from my headings.<br>- Categories, so Writing has Personal, Tech and Review inside it.<br>- Code blocks with a Copy button, and tables. (You are looking at both right now.)<br>- Drafts that save themselves, so closing a tab never eats a post.</p>
+        <h2>The pages, one by one</h2>
+        <p>I did not plan all of this on day one. It grew one small idea at a time:<br>- <a href="https://jeffnet.blog/index.html#/now" target="_blank" rel="noopener noreferrer">Now</a>: what i am up to, with a history of older snapshots.<br>- <a href="https://jeffnet.blog/index.html#/changelog" target="_blank" rel="noopener noreferrer">Changelog</a>: every change to the site, written as a thread.<br>- <a href="https://jeffnet.blog/index.html#/archive" target="_blank" rel="noopener noreferrer">Archive</a>: every post in one place, by year.<br>- <a href="https://jeffnet.blog/index.html#/friends" target="_blank" rel="noopener noreferrer">Friends</a> and the <a href="https://jeffnet.blog/index.html#/guestbook" target="_blank" rel="noopener noreferrer">guestbook</a>.<br>- <a href="https://jeffnet.blog/index.html#/bookmarks" target="_blank" rel="noopener noreferrer">Bookmarks</a>, a <a href="https://jeffnet.blog/index.html#/wishlist" target="_blank" rel="noopener noreferrer">wishlist</a>, <a href="https://jeffnet.blog/index.html#/gears" target="_blank" rel="noopener noreferrer">gears</a>, <a href="https://jeffnet.blog/index.html#/photos" target="_blank" rel="noopener noreferrer">photos</a> and <a href="https://jeffnet.blog/index.html#/art" target="_blank" rel="noopener noreferrer">art</a>.<br>- A <a href="https://jeffnet.blog/index.html#/media" target="_blank" rel="noopener noreferrer">media</a> page for anime, movies and books, which pulls my anime list from AniList and movie posters from TMDB.<br>- Comments on posts, kept as GitHub Discussions through giscus, so there is no comment database to run.<br>- A <a href="https://jeffnet.blog/index.html#/newsletter" target="_blank" rel="noopener noreferrer">newsletter</a>, a <a href="https://jeffnet.blog/index.html#/contact" target="_blank" rel="noopener noreferrer">contact form</a> and an <a href="https://jeffnet.blog/feed.xml" target="_blank" rel="noopener noreferrer">RSS feed</a>.<br>- Visit counts with <a href="https://www.goatcounter.com/" target="_blank" rel="noopener noreferrer">GoatCounter</a>, which uses no cookies and does not follow anyone around.</p>
+        <h2>The music page that broke</h2>
+        <p>This one deserves its own section. I wanted a page showing what i am listening to, so i used Last.fm. It worked, and then Last.fm started asking for a paid Pro plan just to use its API. I switched to ListenBrainz, which is free and open source, but the verification email never reached me for a while.</p>
+        <p>So the Music page sat there saying it was inactive, and i wrote that down in the changelog instead of pretending it was fine. Once my account was verified, i rebuilt the page on ListenBrainz. It needs no API key at all, only my username.</p>
+        <h2>The doodles</h2>
+        <p>Every page has a banner. They are all drawn in the same style: grey scribbly lines with red fills, a bit messy on purpose. I started with a few i drew myself, then made the rest of the set in the same style with Claude&#39;s help, because i wanted every page to have one and i did not want to spend a month drawing.I will later draw the ones again.</p>
+        <h2>How i used Claude</h2>
+        <p>I will be honest about this, because it is a blog about how it was made. Claude wrote few of the code. What i did was decide what the site should do, say what was wrong when something broke, test it on my own phone and computer, and keep saying &quot;make it simpler&quot;. I knew what i wanted the site to feel like, and having something do the typing made that faster.</p>
+        <p>If you are curious, that is the same way i built my <a href="https://jeffnet.blog/posts/i-made-my-own-mp3-player.html" target="_blank" rel="noopener noreferrer">mp3 player</a>.</p>
+        <h2>What i learned</h2>
+        <ul><li>Start small. The first version was just a home page and a list of posts.</li><li>Keep all the settings in one file. Future me is lazy.</li><li>A changelog is a gift to yourself. I can see exactly when and why i broke something.</li><li>Things will break, and that is fine. Say so and fix it.</li><li>Check it on a phone. Half the people who visit will be on one.</li></ul>
+        <h2>What is next</h2>
+        <ul><li>A guestbook form for friends who do not have a GitHub account.</li><li>My own photos on the Photos page instead of pictures i saved from Pinterest.</li><li>More posts. Obviously.</li></ul>
+        <p>If you spot a broken link or have an idea for the site, the <a href="https://jeffnet.blog/index.html#/guestbook" target="_blank" rel="noopener noreferrer">guestbook</a> and the <a href="https://jeffnet.blog/index.html#/contact" target="_blank" rel="noopener noreferrer">contact page</a> are open.</p>
+        <p>Thanks for reading. See you in the next one.</p>
+        <figure class="video"><div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/NlSHtWlultI?rel=0" title="YouTube video" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div></figure>
+      </article>
+      <a class="back-link" href="../index.html#/writing">Back to all posts</a>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var version = Math.floor(Date.now() / 60000);
+      ["content.js", "common.js"].forEach(function (file) {
+        document.write('<script src="../' + file + '?v=' + version + '"><\/script>');
+      });
+    })();
+  </script>
+</body>
+</html>
