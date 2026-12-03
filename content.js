@@ -97,7 +97,6 @@ const pages = [
     body:  `
 
 What I'm listening to, straight from [ListenBrainz](https://listenbrainz.org/).
-![](https://media1.tenor.com/m/Xt7ns1EZUEIAAAAC/panda-animated.gif)
 
     `
   },
@@ -742,6 +741,12 @@ const nowFeed = {
   updated: "2026-12-01",
   entries: [
     {
+      date: "2026-12-03",
+      time: "14:33",
+      title: "idle",
+      id: "idle",
+      body: `Writing blogs and making it more smoother.`},
+    {
       date: "2026-12-01",
       time: "11:40",
       title: "Working on illustrations and banners",
@@ -855,7 +860,7 @@ const comments = {
 const banners = {
   default: "https://ik.imagekit.io/rhs5tvh3k/artphotosmediabookmarks(2).png",
   art: "https://ik.imagekit.io/rhs5tvh3k/Art,_Photos,_media,bookmarks.png",
-  // music: "https://ik.imagekit.io/rhs5tvh3k/general%20page.png",
+  music: "https://ik.imagekit.io/rhs5tvh3k/general%20page.png",
   wishlist: "https://i.ibb.co/Y4kJxB46/Untitled-Artwork-3.png",
   about: "https://i.ibb.co/fYXHMHw7/Untitled-Design.jpg",
   archive: "",
