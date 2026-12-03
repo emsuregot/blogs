@@ -1,0 +1,19 @@
+{
+  "posts": [
+    {
+      "uid": "d-mx701v47yfhmk",
+      "edited": "2026-12-03T03:33:37.672Z",
+      "slug": "",
+      "title": "How I built my own blog.",
+      "date": "2026-12-03",
+      "time": "09:02",
+      "cover": "",
+      "excerpt": "",
+      "tags": "programming, project",
+      "category": "tech",
+      "draft": false,
+      "body": "",
+      "dirty": true
+    }
+  ]
+}
