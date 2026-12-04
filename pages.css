@@ -732,3 +732,82 @@
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* ==========================================================================
+   Share buttons, reading progress bar, "page not found" and picture uploads.
+   ========================================================================== */
+
+.share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 1rem;
+}
+
+.share-label {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.share a,
+.share button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.share a:hover,
+.share button:hover,
+.share a:focus-visible,
+.share button:focus-visible {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.read-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  height: 2px;
+  pointer-events: none;
+}
+
+.read-progress i {
+  display: block;
+  height: 100%;
+  background: var(--text);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.notfound-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 8px 0 24px;
+}
+
+.notfound h1 {
+  margin-bottom: 8px;
+}
+
+.upload-row {
+  margin: -8px 0 20px;
+}
+
+.editor textarea.is-drop {
+  border-color: var(--text);
+  border-style: dashed;
+}

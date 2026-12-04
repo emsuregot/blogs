@@ -183,6 +183,21 @@ function entryStamp(entry) {
   return String(entry.date || "") + " " + time;
 }
 
+// The date and time right now, in the same shape as entryStamp, like "2026-12-04 21:30".
+function nowStamp() {
+  return todayLocal() + " " + nowTime();
+}
+
+// A post dated in the future is "scheduled": it stays hidden until its day (and time, if it has one).
+function isScheduled(post) {
+  return Boolean(post && post.date) && entryStamp(post) > nowStamp();
+}
+
+// The posts a visitor can see. The editor still sees all of them.
+function livePosts() {
+  return typeof posts === "undefined" ? [] : posts.filter(function (post) { return !isScheduled(post); });
+}
+
 // Newest entry first, whatever order they were written in. Entries from the same moment keep their order.
 function newestFirst(list) {
   return list
@@ -234,8 +249,8 @@ function updateStamps() {
   });
 
   // The Writing page: the newest post. (Post pages don't load the post list, so it's skipped there.)
-  if (typeof posts !== "undefined" && posts.length > 0) {
-    found.writing = posts.map(entryStamp).sort().pop();
+  if (livePosts().length > 0) {
+    found.writing = livePosts().map(entryStamp).sort().pop();
   }
 
   const stamps = {};
@@ -1175,6 +1190,136 @@ function trackPage(path) {
 startAnalytics();
 
 
+/* "Page not found": the doodle and the words. Used by the 404 page and by unknown addresses inside the site. */
+
+function notFoundHtml() {
+  return '<section class="page notfound">' +
+    "<h1>Page not found</h1>" +
+    '<svg class="notfound-art" role="img" aria-label="A confused doodle person with a magnifying glass, looking for a page that is not there" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" width="900" height="300"><defs><filter id="nfw" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.055" numOctaves="2" seed="14" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="8"/></filter></defs><g filter="url(#nfw)" fill="none" stroke="#7d7d7d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="250" cy="112" r="26"/><circle cx="241" cy="112" r="7" stroke-width="3"/><circle cx="261" cy="113" r="7" stroke-width="3"/><path d="M248,112 L254,113" stroke-width="3"/><path d="M240,130 Q250,122 262,131" stroke-width="3"/><path d="M224,106 L228,80 L240,92 L246,76 L256,91 L266,78 L276,108" stroke-width="3.5"/><path d="M250,138 L246,214 M247,158 L306,182 M247,160 L212,196 M246,214 L222,280 M246,214 L280,280"/><path d="M222,280 L204,282 M280,280 L300,282"/><circle cx="356" cy="146" r="36" fill="#e6333f" fill-opacity=".22"/><circle cx="356" cy="146" r="36"/><path d="M306,182 L330,170" stroke-width="7"/><path d="M340,128 Q350,118 364,122" stroke-width="3"/><path d="M196,52 Q210,36 226,46 Q236,56 224,64 Q214,68 212,58" stroke-width="3.5"/><path d="M286,60 L300,44 M296,72 L316,62" stroke-width="3.5"/><path d="M540,58 L672,54 L712,96 L710,262 L542,268Z" stroke-dasharray="3 12" stroke-width="5"/><path d="M672,54 L674,98 L712,96" stroke-dasharray="3 10" stroke-width="4"/><path d="M590,122 Q588,92 622,94 Q656,96 650,126 Q646,144 624,154 Q620,162 622,174" stroke="#e6333f" stroke-width="8"/><circle cx="622" cy="206" r="7" fill="#e6333f" stroke="#e6333f"/><path d="M572,236 L600,235 M616,236 L660,234" stroke-dasharray="2 9" stroke-width="4"/><path d="M426,268 Q412,252 426,240 Q442,230 456,242 Q468,256 452,270 Q440,276 426,268Z M430,252 L444,258 M440,242 L448,252"/><path d="M770,226 Q750,218 752,240 Q756,258 776,252 L792,246" /><path d="M826,262 L842,256 Q864,252 862,232 Q858,214 836,222" /><path d="M800,230 L808,222 M812,246 L822,252 M806,238 L818,236" stroke="#e6333f" stroke-width="4"/><path d="M760,60 L772,48 M776,80 L796,76 M752,86 L764,100" stroke-width="3.5"/></g></svg>' +
+    "<p>That page doesn't exist, or it has moved. Try the " + '<a href="' + pageUrl("#/") + '">home page</a>' + " or the " + '<a href="' + pageUrl("#/writing") + '">writing</a>' + ".</p>" +
+  "</section>";
+}
+
+
+/* Copy text to the clipboard. Returns true if it worked. */
+
+async function copyToClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (error) {
+    // Fall back to a hidden text box.
+  }
+
+  const area = document.createElement("textarea");
+  let ok = false;
+
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.cssText = "position:fixed;top:0;left:0;opacity:0;";
+  document.body.appendChild(area);
+  area.select();
+
+  try {
+    ok = document.execCommand("copy");
+  } catch (error) {
+    ok = false;
+  }
+
+  area.remove();
+
+  return ok;
+}
+
+
+/* Post pages: share buttons and a reading progress bar */
+
+function shareUrl() {
+  const base = feedUrl();
+
+  return base ? base + window.location.pathname : window.location.href.split("#")[0].split("?")[0];
+}
+
+function shareHtml(title) {
+  const url = shareUrl();
+  const x = "https://x.com/intent/post?text=" + encodeURIComponent(title) + "&url=" + encodeURIComponent(url);
+  const whatsapp = "https://wa.me/?text=" + encodeURIComponent(title + " " + url);
+  const more = navigator.share ? '<button type="button" class="share-more">More…</button>' : "";
+
+  return '<div class="share" role="group" aria-label="Share this post">' +
+    '<span class="share-label">Share</span>' +
+    '<button type="button" class="share-copy">Copy link</button>' +
+    '<a href="' + escapeHtml(x) + '" target="_blank" rel="noopener noreferrer">X</a>' +
+    '<a href="' + escapeHtml(whatsapp) + '" target="_blank" rel="noopener noreferrer">WhatsApp</a>' +
+    more +
+  "</div>";
+}
+
+document.addEventListener("click", async function (event) {
+  const target = event.target.closest ? event.target.closest(".share-copy, .share-more") : null;
+
+  if (!target) {
+    return;
+  }
+
+  const heading = document.querySelector(".article h1");
+  const title = heading ? heading.textContent : document.title;
+
+  if (target.classList.contains("share-more")) {
+    try {
+      await navigator.share({ title: title, url: shareUrl() });
+    } catch (error) {
+      // The visitor closed the share sheet.
+    }
+
+    return;
+  }
+
+  const ok = await copyToClipboard(shareUrl());
+
+  target.textContent = ok ? "Link copied" : "Press Ctrl+C";
+
+  setTimeout(function () {
+    target.textContent = "Copy link";
+  }, 1800);
+});
+
+// A thin line at the top of the screen that fills as you read down the post.
+function startReadProgress(article) {
+  const bar = document.createElement("div");
+
+  bar.className = "read-progress";
+  bar.setAttribute("aria-hidden", "true");
+  bar.innerHTML = "<i></i>";
+  document.body.appendChild(bar);
+
+  const fill = bar.firstChild;
+  let waiting = false;
+
+  function update() {
+    waiting = false;
+
+    const box = article.getBoundingClientRect();
+    const length = box.height - window.innerHeight;
+    const done = length > 0 ? Math.min(1, Math.max(0, -box.top / length)) : 0;
+
+    fill.style.transform = "scaleX(" + done + ")";
+  }
+
+  function ask() {
+    if (!waiting) {
+      waiting = true;
+      requestAnimationFrame(update);
+    }
+  }
+
+  window.addEventListener("scroll", ask, { passive: true });
+  window.addEventListener("resize", ask);
+  window.addEventListener("load", ask);
+  update();
+}
+
+
 /* The "Copy" button on code blocks (posts and pages) */
 
 document.addEventListener("click", function (event) {
@@ -1228,16 +1373,36 @@ if (document.body.dataset.page === "post") {
   const signup = newsletterSettings();
   const article = document.querySelector(".article");
 
-  if (signup && signup.posts && article) {
+  // A post that is scheduled for later says so, until its time comes.
+  const publishAt = document.body.dataset.publish || "";
+  const notYet = Boolean(publishAt) && publishAt > nowStamp();
+
+  if (notYet && article) {
+    article.innerHTML = "<h1>Not published yet</h1>" +
+      '<span class="meta">This post is scheduled for ' + escapeHtml(formatDate(publishAt.slice(0, 10), publishAt.slice(11))) + ".</span>" +
+      "<p>Come back then.</p>";
+    document.title = "Not published yet | " + siteName;
+  }
+
+  if (signup && signup.posts && article && !notYet) {
     article.insertAdjacentHTML("afterend", newsletterBlockHtml(signup));
   }
 
-  addTableOfContents(article);
+  if (article && !notYet) {
+    const heading = article.querySelector("h1");
+
+    article.insertAdjacentHTML("afterend", shareHtml(heading ? heading.textContent : document.title));
+    startReadProgress(article);
+  }
+
+  if (!notYet) {
+    addTableOfContents(article);
+  }
 
   // Posts have their own cover picture, so a banner is only added if "post" is set in "banners".
   const postBanner = typeof banners !== "undefined" && banners && typeof banners.post === "string" ? banners.post.trim() : "";
 
-  if (postBanner && article) {
+  if (postBanner && article && !notYet) {
     const title = article.querySelector("h1");
     const after = title && title.nextElementSibling && title.nextElementSibling.classList.contains("meta")
       ? title.nextElementSibling
@@ -1251,7 +1416,7 @@ if (document.body.dataset.page === "post") {
   // Comments go under the post (and its sign-up form), above "Back to all posts".
   const commentConfig = commentSettings();
 
-  if (commentConfig && article) {
+  if (commentConfig && article && !notYet) {
     const backLink = document.querySelector(".back-link");
     const commentsHtml =
       '<section class="comments" id="comments">' +

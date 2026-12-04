@@ -587,6 +587,20 @@ const changelog = {
   intro: "Everything I change on this site, newest first.",
   entries: [
     {
+      date: "2026-12-04",
+      time: "09:00",
+      tag: "New",
+      id: "share-schedule-uploads",
+      title: "Share buttons, scheduled posts, picture uploads and more",
+      body: `
+- Every post now has **share** buttons (copy link, X and WhatsApp) and a thin reading progress line at the top.
+- A post dated in the future now stays hidden until its day. Nice for writing ahead.
+- The editor can upload pictures straight to this site: drop one in, paste one, or press Upload image.
+- A new "page not found" page, with a doodle, for addresses that don't exist.
+- Added a sitemap and a robots file, so search engines can find the posts.
+`
+    },
+    {
       date: "2026-12-03",
       time: "09:00",
       tag: "Update",
@@ -938,7 +952,7 @@ const friends = {
   title: "Friends",
   intro: "People I know on the internet, and where you can find them.",
   items: [
-    {
+        {
       name: "Harshita Baruah",
       url: "https://www.linkedin.com/in/harshita-baruah-81ab7b453/",
       note: "My best friend and my go-to person. She is currently a student at Handique Girls' College pursuing philosophy.",
@@ -1022,7 +1036,7 @@ const writingCategories = [
      1. Make an account at goatcounter.com and choose a site code, for example "jeffnet".
         Your dashboard is then at https://emsuregot.goatcounter.com
      2. Put that code below, between the quotes.
-     3. To stop counting your own visits, open your site once as  https://emsuregot.blog/?nocount
+     3. To stop counting your own visits, open your site once as  https://jeffnet.blog/?nocount
         in each browser you use. (The editor is never counted.)
 
    Leave it as "" to turn visit counts off.

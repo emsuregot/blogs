@@ -436,7 +436,7 @@ function buildPostPage(post) {
     "    document.write('<link rel=\"stylesheet\" href=\"../style.css?v=' + Math.floor(Date.now() / 60000) + '\">');",
     "  </script>",
     "</head>",
-    '<body data-root="../" data-page="post">',
+    '<body data-root="../" data-page="post" data-publish="' + escapeHtml(entryStamp(post)) + '">',
     "",
     '  <main id="app">',
     '    <div class="view">',
@@ -569,11 +569,35 @@ function buildPostsFile(list) {
   return POSTS_FILE_HEADER + "const posts = [\n" + list.map(buildPostCode).join(",\n\n") + "\n];\n";
 }
 
+// sitemap.xml and robots.txt, for search engines. Only made when siteUrl is set in content.js.
+function buildSitemap(list) {
+  const base = feedUrl();
+  const live = newestFirst(list.filter(function (post) { return !isScheduled(post); }));
+
+  function entry(address, date) {
+    const modified = /^\d{4}-\d{2}-\d{2}$/.test(date || "") ? "<lastmod>" + date + "</lastmod>" : "";
+
+    return "  <url><loc>" + escapeHtml(address) + "</loc>" + modified + "</url>";
+  }
+
+  const rows = [entry(base + "/", live[0] ? live[0].date : "")].concat(
+    live.map(function (post) { return entry(base + "/posts/" + encodeURIComponent(post.slug) + ".html", post.date); })
+  );
+
+  return ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    .concat(rows, ["</urlset>", ""]).join("\n");
+}
+
+function buildRobots() {
+  return "User-agent: *\nAllow: /\n\nSitemap: " + feedUrl() + "/sitemap.xml\n";
+}
+
 // The RSS feed (feed.xml). Only made when siteUrl is set in content.js.
 function buildFeed(list) {
   const base = feedUrl();
 
-  const items = newestFirst(list).slice(0, 20).map(function (post) {
+  // A scheduled post is left out until its day.
+  const items = newestFirst(list.filter(function (post) { return !isScheduled(post); })).slice(0, 20).map(function (post) {
     const link = base + "/posts/" + encodeURIComponent(post.slug) + ".html";
     const description = post.excerpt || makeExcerpt(post.body || "");
     // With a time, the date is read in your own time zone. Without one, it is midnight UTC.
@@ -926,12 +950,119 @@ async function publishToGithub(settings, state, report) {
   if (feedUrl()) {
     report("Updating the feed…");
     await putFile(settings, prefix + "feed.xml", buildFeed(used), "Update feed");
+
+    report("Updating the sitemap…");
+    await putFile(settings, prefix + "sitemap.xml", buildSitemap(used), "Update sitemap");
+    await putFile(settings, prefix + "robots.txt", buildRobots(), "Update robots.txt");
   }
 
   for (let i = 0; i < removed.length; i++) {
     report("Removing deleted posts…");
     await removeFile(settings, prefix + "posts/" + removed[i] + ".html", "Delete post: " + removed[i]);
   }
+}
+
+
+/* ==========================================================================
+   Picture uploads: a picture goes straight into the "images" folder of your repository
+   ========================================================================== */
+
+const IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/svg+xml": "svg" };
+const IMAGE_LONGEST_SIDE = 2000;
+const IMAGE_MAX_BYTES = 20 * 1024 * 1024;
+
+function bytesToBase64(bytes) {
+  let binary = "";
+
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  }
+
+  return btoa(binary);
+}
+
+// Big photos are made smaller first (phone photos can be many megabytes). GIFs and SVGs are left alone.
+async function prepareImage(file) {
+  const extension = IMAGE_TYPES[file.type];
+
+  if (!extension) {
+    throw new Error("only JPG, PNG, WebP, GIF and SVG pictures work");
+  }
+
+  let blob = file;
+
+  if (file.type !== "image/gif" && file.type !== "image/svg+xml") {
+    try {
+      const bitmap = await createImageBitmap(file);
+      const longest = Math.max(bitmap.width, bitmap.height);
+
+      if (longest > IMAGE_LONGEST_SIDE) {
+        const scale = IMAGE_LONGEST_SIDE / longest;
+        const canvas = document.createElement("canvas");
+
+        canvas.width = Math.round(bitmap.width * scale);
+        canvas.height = Math.round(bitmap.height * scale);
+        canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+        const smaller = await new Promise(function (resolve) { canvas.toBlob(resolve, file.type, 0.88); });
+
+        if (smaller && smaller.type === file.type && smaller.size < file.size) {
+          blob = smaller;
+        }
+      }
+
+      if (bitmap.close) {
+        bitmap.close();
+      }
+    } catch (error) {
+      // The browser couldn't read it to shrink it. The original is sent as it is.
+    }
+  }
+
+  if (blob.size > IMAGE_MAX_BYTES) {
+    throw new Error("it is bigger than 20 MB");
+  }
+
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), extension: extension, blob: blob };
+}
+
+// Sends one picture to GitHub. Returns its web address, and a local copy for the preview.
+async function uploadImage(settings, file) {
+  const prepared = await prepareImage(file);
+  const folder = settings.folder.replace(/^\/+|\/+$/g, "");
+  const prefix = folder ? folder + "/" : "";
+
+  let stem = slugify(String(file.name || "").replace(/\.[^.]+$/, ""));
+
+  // A picture pasted from the clipboard is always called "image", so give it its own name.
+  if (!stem || /^image\d*$/.test(stem)) {
+    stem = "image-" + Date.now().toString(36);
+  }
+
+  const place = "images/" + todayLocal().slice(0, 7) + "/";
+  let path = place + stem + "." + prepared.extension;
+  let number = 2;
+
+  while (await githubRequest(settings, "GET", prefix + path)) {
+    path = place + stem + "-" + number + "." + prepared.extension;
+    number += 1;
+
+    if (number > 50) {
+      throw new Error("too many pictures with that name");
+    }
+  }
+
+  await githubRequest(settings, "PUT", prefix + path, {
+    message: "Add picture: " + path,
+    content: bytesToBase64(prepared.bytes),
+    branch: settings.branch
+  });
+
+  const address = feedUrl()
+    ? feedUrl() + "/" + path
+    : "https://raw.githubusercontent.com/" + settings.owner + "/" + settings.repo + "/" + settings.branch + "/" + prefix + path;
+
+  return { url: address, local: URL.createObjectURL(prepared.blob) };
 }
 
 
@@ -1053,7 +1184,7 @@ function postItemHtml(post) {
 
 // Every post on one page, newest first, grouped by year.
 function renderArchive() {
-  const sorted = newestFirst(posts);
+  const sorted = newestFirst(livePosts());
 
   const years = {};
 
@@ -1121,7 +1252,7 @@ function renderArchive() {
 function renderWriting(category) {
   // Inside a category, only its own posts.
   // Newest first by the date you gave each post, however they were saved or imported.
-  const everything = newestFirst(posts);
+  const everything = newestFirst(livePosts());
   const source = category ? everything.filter(function (post) { return post.category === category.slug; }) : everything;
 
   // Every tag used by a post, with how many posts use it.
@@ -1824,9 +1955,7 @@ function renderMusic() {
 }
 
 function renderNotFound() {
-  show(`
-    <p class="not-found">That page doesn't exist. <a href="#/">Go back home</a>.</p>
-  `);
+  show(notFoundHtml());
 
   setTitle("Not found");
 }
@@ -1887,7 +2016,7 @@ function loadState() {
 }
 
 function postLabel(post) {
-  const name = (post.title.trim() || "Untitled") + (post.draft ? " [draft]" : "");
+  const name = (post.title.trim() || "Untitled") + (post.draft ? " [draft]" : isScheduled(post) ? " [scheduled]" : "");
 
   return post.date ? name + " (" + post.date + ")" : name;
 }
@@ -1931,12 +2060,14 @@ function renderEditor() {
             <label>Time (optional) <input id="e-time" type="time"></label>
           </div>
           <label>Cover image link (optional) <input id="e-cover" type="url" placeholder="https://"></label>
+          <div class="upload-row"><button type="button" id="e-cover-upload">Upload a picture instead</button></div>
           <label>Short summary (optional) <input id="e-excerpt" type="text"></label>
           <label class="check"><input id="e-draft" type="checkbox"> Keep as a draft (not published)</label>
 
           <p class="field-label">Post</p>
           <div class="toolbar" role="toolbar" aria-label="Formatting">
             <button type="button" data-action="image">Image</button>
+            <button type="button" data-action="upload">Upload image</button>
             <button type="button" data-action="video">Video</button>
             <button type="button" data-action="link">Link</button>
             <button type="button" data-action="heading">Heading</button>
@@ -1945,7 +2076,8 @@ function renderEditor() {
             <button type="button" data-action="code">Code</button>
             <button type="button" data-action="table">Table</button>
           </div>
-          <textarea id="e-body" rows="18" placeholder="Start writing here. Paste an image link on its own line to add a photo."></textarea>
+          <textarea id="e-body" rows="18" placeholder="Start writing here. Paste an image link on its own line to add a photo, or drop or paste a picture to upload it."></textarea>
+          <input id="e-pick" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml" multiple style="display:none">
         </div>
 
         <div class="editor-preview">
@@ -2150,8 +2282,68 @@ function renderEditor() {
     select.value = String(current);
   }
 
+  // Pictures just uploaded show from this browser at once, because the site needs a minute to have them.
+  const uploaded = {};
+
   function showPreview() {
-    preview.innerHTML = articleHtml(state.posts[current]);
+    let html = articleHtml(state.posts[current]);
+
+    Object.keys(uploaded).forEach(function (address) {
+      html = html.split(escapeHtml(address)).join(uploaded[address]);
+    });
+
+    preview.innerHTML = html;
+  }
+
+  const picker = document.getElementById("e-pick");
+  let pickTarget = "body";
+
+  async function uploadPictures(files, target) {
+    const pictures = Array.prototype.slice.call(files).filter(function (file) {
+      return /^image\//.test(file.type);
+    });
+
+    if (pictures.length === 0) {
+      status.textContent = "That isn't a picture.";
+      return;
+    }
+
+    const settings = loadGithub();
+
+    if (!githubReady(settings)) {
+      document.getElementById("e-settings").open = true;
+      status.textContent = "Fill in the publishing settings below first. Pictures are sent to your GitHub.";
+      return;
+    }
+
+    const wanted = target === "cover" ? pictures.slice(0, 1) : pictures;
+    let sent = 0;
+
+    for (let i = 0; i < wanted.length; i++) {
+      status.textContent = "Uploading " + (i + 1) + " of " + wanted.length + "…";
+
+      try {
+        const result = await uploadImage(settings, wanted[i]);
+
+        uploaded[result.url] = result.local;
+
+        if (target === "cover") {
+          cover.value = result.url;
+        } else {
+          insertText(body, "\n\n![](" + result.url + ")\n\n");
+        }
+
+        sent += 1;
+      } catch (error) {
+        status.textContent = "Couldn't upload " + (wanted[i].name || "the picture") + ": " + error.message;
+        break;
+      }
+    }
+
+    if (sent > 0) {
+      readFields();
+      status.textContent = "Uploaded " + sent + (sent === 1 ? " picture" : " pictures") + ". It is on your site in about a minute.";
+    }
   }
 
   function showAddress() {
@@ -2219,6 +2411,11 @@ function renderEditor() {
       const caption = (prompt("Caption (optional):") || "").replace(/[\[\]]/g, "");
 
       insertText(body, "\n\n![" + caption + "](" + url.trim() + ")\n\n");
+    }
+
+    if (action === "upload") {
+      pickTarget = "body";
+      picker.click();
     }
 
     if (action === "video") {
@@ -2297,7 +2494,10 @@ function renderEditor() {
       state.deleted = [];
       saveState();
 
-      status.textContent = "Published. Your site updates in about a minute.";
+      const waiting = usedPosts(state.posts).filter(isScheduled).length;
+
+      status.textContent = "Published. Your site updates in about a minute." +
+        (waiting > 0 ? " " + waiting + (waiting === 1 ? " post is" : " posts are") + " scheduled, and will show on " + (waiting === 1 ? "its" : "their") + " day." : "");
       scheduleBackup(1000);
     } catch (error) {
       status.textContent = "Couldn't publish: " + error.message;
@@ -2321,6 +2521,8 @@ function renderEditor() {
 
     if (feedUrl()) {
       files.push({ name: "feed.xml", text: buildFeed(used) });
+      files.push({ name: "sitemap.xml", text: buildSitemap(used) });
+      files.push({ name: "robots.txt", text: buildRobots() });
     }
 
     downloadBlob("blog-update.zip", buildZip(files));
@@ -2382,6 +2584,46 @@ function renderEditor() {
   });
 
   publishButton.addEventListener("click", publish);
+
+  // Pictures: the Upload image button, dropping a file on the box, or pasting one.
+  document.getElementById("e-cover-upload").addEventListener("click", function () {
+    pickTarget = "cover";
+    picker.click();
+  });
+
+  picker.addEventListener("change", function () {
+    uploadPictures(picker.files, pickTarget);
+    picker.value = "";
+  });
+
+  body.addEventListener("dragover", function (event) {
+    if (event.dataTransfer && Array.prototype.indexOf.call(event.dataTransfer.types, "Files") !== -1) {
+      event.preventDefault();
+      body.classList.add("is-drop");
+    }
+  });
+
+  body.addEventListener("dragleave", function () {
+    body.classList.remove("is-drop");
+  });
+
+  body.addEventListener("drop", function (event) {
+    body.classList.remove("is-drop");
+
+    if (event.dataTransfer && event.dataTransfer.files.length > 0) {
+      event.preventDefault();
+      uploadPictures(event.dataTransfer.files, "body");
+    }
+  });
+
+  body.addEventListener("paste", function (event) {
+    const files = event.clipboardData ? Array.prototype.slice.call(event.clipboardData.files).filter(function (file) { return /^image\//.test(file.type); }) : [];
+
+    if (files.length > 0) {
+      event.preventDefault();
+      uploadPictures(files, "body");
+    }
+  });
 
   // Sends every post page again, for example after the site's design has changed.
   document.getElementById("e-rebuild").addEventListener("click", function () {
