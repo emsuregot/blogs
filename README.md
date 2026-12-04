@@ -1,7 +1,6 @@
 # My personal blog
 
-Open `index.html` in a browser to see the site. No install or build step.
-
+check the website - jeffnet.blog
 ## Folder
 
     index.html     the main page (home, writing list, about, editor)
