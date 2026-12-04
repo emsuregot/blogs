@@ -952,7 +952,7 @@ const friends = {
   title: "Friends",
   intro: "People I know on the internet, and where you can find them.",
   items: [
-        {
+    {
       name: "Harshita Baruah",
       url: "https://www.linkedin.com/in/harshita-baruah-81ab7b453/",
       note: "My best friend and my go-to person. She is currently a student at Handique Girls' College pursuing philosophy.",
@@ -1044,4 +1044,21 @@ const writingCategories = [
 
 const analytics = {
   goatcounter: "emsuregot"
+};
+
+
+/* ==========================================================================
+   SEARCH ENGINES (SEO)
+   Used in the tags each post page carries for Google and for link previews.
+
+     author       your name, shown to search engines as the writer of each post
+     description  what the blog is about, in one sentence (the home page's own
+                  description is written in index.html)
+
+   Posts get the new tags when you publish them, or when you press "Rebuild all pages".
+   ========================================================================== */
+
+const seo = {
+  author: "Juman",
+  description: "Juman's personal blog about code, small desktop apps, photography, art and music."
 };

@@ -393,6 +393,76 @@ function indent(text, spaces) {
     .join("\n");
 }
 
+// The "seo" block in content.js (optional): who wrote the blog, and what it is about.
+function seoSettings() {
+  const given = typeof seo !== "undefined" && seo ? seo : {};
+
+  return { author: String(given.author || "").trim(), description: String(given.description || "").trim() };
+}
+
+// Tags that help search engines and link previews (WhatsApp, Discord, X) understand a post.
+function seoTags(post, title, description) {
+  const base = feedUrl();
+  const settings = seoSettings();
+  const address = base && post.slug ? base + "/posts/" + encodeURIComponent(post.slug) + ".html" : "";
+  const image = post.cover ? (/^https?:\/\//i.test(post.cover) ? post.cover : base ? base + "/" + post.cover.replace(/^\/+/, "") : "") : "";
+  const tags = tagList(post);
+
+  const lines = [
+    '  <meta property="og:type" content="article">',
+    '  <meta property="og:site_name" content="' + escapeHtml(siteName) + '">',
+    '  <meta name="twitter:card" content="' + (image ? "summary_large_image" : "summary") + '">',
+    '  <meta name="twitter:title" content="' + escapeHtml(title) + '">',
+    '  <meta name="twitter:description" content="' + escapeHtml(description) + '">'
+  ];
+
+  if (address) {
+    lines.push('  <link rel="canonical" href="' + escapeHtml(address) + '">');
+    lines.push('  <meta property="og:url" content="' + escapeHtml(address) + '">');
+  }
+
+  if (image) {
+    lines.push('  <meta property="og:image" content="' + escapeHtml(image) + '">');
+    lines.push('  <meta name="twitter:image" content="' + escapeHtml(image) + '">');
+  }
+
+  if (post.date) {
+    lines.push('  <meta property="article:published_time" content="' + escapeHtml(post.date) + '">');
+  }
+
+  tags.forEach(function (tag) {
+    lines.push('  <meta property="article:tag" content="' + escapeHtml(tag) + '">');
+  });
+
+  // Structured data: tells Google "this is a blog post, by this person, on this date".
+  const data = { "@context": "https://schema.org", "@type": "BlogPosting", headline: title, description: description };
+
+  if (post.date) {
+    data.datePublished = post.date;
+    data.dateModified = post.date;
+  }
+
+  if (image) {
+    data.image = [image];
+  }
+
+  if (address) {
+    data.mainEntityOfPage = { "@type": "WebPage", "@id": address };
+  }
+
+  if (settings.author) {
+    data.author = { "@type": "Person", name: settings.author };
+  }
+
+  if (tags.length > 0) {
+    data.keywords = tags.join(", ");
+  }
+
+  lines.push('  <script type="application/ld+json">' + JSON.stringify(data).replace(/</g, "\\u003c") + "</script>");
+
+  return lines;
+}
+
 // The complete HTML file for one post.
 function buildPostPage(post) {
   const title = post.title || "Untitled";
@@ -407,9 +477,7 @@ function buildPostPage(post) {
     '  <meta property="og:description" content="' + escapeHtml(description) + '">'
   ];
 
-  if (post.cover) {
-    head.push('  <meta property="og:image" content="' + escapeHtml(post.cover) + '">');
-  }
+  seoTags(post, title, description).forEach(function (line) { head.push(line); });
 
   return [
     "<!DOCTYPE html>",
@@ -1093,7 +1161,9 @@ function addPageBanner() {
 }
 
 function setTitle(part) {
-  document.title = part ? part + " | " + siteName : siteName;
+  const author = seoSettings().author;
+
+  document.title = part ? part + " | " + siteName : author ? siteName + " | " + author + "'s personal blog" : siteName;
 }
 
 // The picture, GIF or video at the top of the home page.
@@ -2330,7 +2400,10 @@ function renderEditor() {
         if (target === "cover") {
           cover.value = result.url;
         } else {
-          insertText(body, "\n\n![](" + result.url + ")\n\n");
+          // The caption is also the picture's description for screen readers and Google Images.
+          const caption = (prompt("Caption for " + (wanted[i].name || "this picture") + " (also its description for screen readers and Google. Optional):") || "").replace(/[\[\]]/g, "").trim();
+
+          insertText(body, "\n\n![" + caption + "](" + result.url + ")\n\n");
         }
 
         sent += 1;
