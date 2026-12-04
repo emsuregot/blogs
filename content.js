@@ -1107,4 +1107,5 @@ const buttons = {
     { name: "Button World", url: "https://88x31.datakra.sh/", image: "buttons/buttonworld.png" },
     { name : "Button maker", url: "https://dearstar.neocities.org/buttonmaker", image: "buttons/button-button.gif"}
   ]
+  
 };
