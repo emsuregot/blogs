@@ -559,7 +559,7 @@ const navGroups = [
   { label: "Gallery", routes: ["art", "photos"] },
   { label: "Library", routes: ["media", "music", "bookmarks"] },
   { label: "Stuff", routes: ["wishlist", "gears"] },
-  { label: "Me", routes: ["now", "changelog", "about", "friends", "guestbook", "contact", "newsletter"] }
+  { label: "Me", routes: ["now", "changelog", "about", "friends", "buttons", "guestbook", "contact", "newsletter"] }
 ];
 
 
@@ -885,6 +885,7 @@ const banners = {
   bookmarks: "https://i.ibb.co/gcshb34/bookmarks-banner.png",
   gears: "https://i.ibb.co/b58fGQww/gears-banner.png",
   now: "https://i.ibb.co/xtgYfws9/now-banner.png",
+  buttons: "https://ik.imagekit.io/rhs5tvh3k/artphotosmediabookmarks.png",
 
   writing: "https://i.ibb.co/yFZK8qNz/Untitled-Artwork-4-1.png"
 
@@ -1062,4 +1063,48 @@ const analytics = {
 const seo = {
   author: "Juman",
   description: "Juman's personal blog about code, small desktop apps, photography, art and music."
+};
+
+/* ==========================================================================
+   BUTTONS
+   A page with a wall of tiny 88x31 web buttons, like the ones on old websites.
+
+     mine   your own buttons. Each gets a "Link to me" box with code to copy.
+            image is the file in your repository (put the file next to index.html).
+     items  the wall. Each one has:
+              name   required if there is no image (it is printed on a plain button)
+              url    required, where the button goes
+              image  optional, the button picture (88x31, a link or a file in the repository)
+
+   Add a button by copying one line. Delete this block to remove the page.
+   ========================================================================== */
+
+const buttons = {
+  page: "buttons",
+  title: "Buttons",
+  intro: "Tiny 88x31 buttons, the way the old web did it. Here is mine, and the ones i like.",
+  mine: [
+    { image: "jeffnet-button.gif" },
+    { image: "jeffnet-button-light.gif" }
+  ],
+  items: [
+    { name: "GitHub", url: "https://github.com/emsuregot/", image: "buttons/github.png" },
+    { name: "Instagram", url: "https://www.instagram.com/emsuregot/", image: "buttons/instagram.png" },
+    { name: "LinkedIn", url: "https://www.linkedin.com/in/jumandeep", image: "buttons/linkedin.png" },
+    { name: "RSS feed", url: "https://jeffnet.blog/feed.xml", image: "buttons/rss.png" },
+    { name: "Light, my mp3 player", url: "https://github.com/emsuregot/light", image: "buttons/light.png" },
+    { name: "ListenBrainz", url: "https://listenbrainz.org/user/emsuregot/", image: "buttons/listenbrainz.png" },
+    { name: "AniList", url: "https://anilist.co/user/z4dsu", image: "buttons/anilist.png" },
+    { name: "Arch Linux", url: "https://archlinux.org/", image: "buttons/arch.png" },
+    { name: "Plain HTML", url: "https://developer.mozilla.org/", image: "buttons/plainhtml.png" },
+    { name: "No ads", url: "https://jeffnet.blog/", image: "buttons/noads.png" },
+    { name: "Guestbook", url: "https://jeffnet.blog/index.html#/guestbook", image: "buttons/guestbook.png" },
+    { name: "Film lives", url: "https://35mmc.com", image: "buttons/film.png" },
+    { name: "My blogs", url: "#/writing", image: "buttons/blogs-button.png" },
+    // Add a button you like without a picture: it is drawn as a plain text button.
+    { name: "Neocities", url: "https://neocities.org/", image: "buttons/neocites.png" },
+    { name: "Wiby", url: "https://wiby.me/", image: "buttons/wiby.png" },
+    { name: "Button World", url: "https://88x31.datakra.sh/", image: "buttons/buttonworld.png" },
+    { name : "Button maker", url: "https://dearstar.neocities.org/buttonmaker", image: "buttons/button-button.gif"}
+  ]
 };

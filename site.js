@@ -3,6 +3,11 @@
    ========================================================================== */
 
 function imageHtml(alt, url) {
+  // ![button: name](address) is a tiny 88x31 web button, shown at its real size with sharp pixels.
+  if (/^button:/i.test(alt)) {
+    return '<img class="web-button" src="' + escapeHtml(safeUrl(url)) + '" alt="' + escapeHtml(alt.replace(/^button:\s*/i, "")) + '" width="88" height="31" loading="lazy">';
+  }
+
   return '<img src="' + escapeHtml(safeUrl(url)) + '" alt="' + escapeHtml(alt) + '" loading="lazy">';
 }
 
@@ -25,6 +30,16 @@ function renderInline(text) {
 
   // [text](link)
   result = result.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (match, label, url) {
+    // A picture inside a link, like [![button: x](pic)](site).
+    const picture = label.match(/^\u0000(\d+)\u0000$/);
+
+    if (picture) {
+      const href = safeUrl(url);
+      const attributes = /^https?:\/\//i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : "";
+
+      return keep('<a href="' + escapeHtml(href) + '"' + attributes + ">" + saved[Number(picture[1])] + "</a>");
+    }
+
     return keep(linkHtml(label, url));
   });
 
@@ -2794,6 +2809,58 @@ function customPage(slug) {
   });
 }
 
+/* The Buttons page: a wall of 88x31 web buttons, and your own button with code to copy. */
+
+function buttonWallItemHtml(item) {
+  const name = escapeHtml(item.name || item.alt || "");
+  const href = escapeHtml(safeUrl(item.url || "#"));
+  const inner = item.image
+    ? '<img class="web-button" src="' + escapeHtml(safeUrl(item.image)) + '" alt="' + name + '" width="88" height="31" loading="lazy">'
+    : '<span class="web-button is-text">' + name + "</span>";
+
+  return '<li><a href="' + href + '" target="_blank" rel="noopener noreferrer" title="' + name + '">' + inner + "</a></li>";
+}
+
+function buttonSnippet(settings, mine) {
+  const base = feedUrl() + "/";
+
+  return '<a href="' + base + '"><img src="' + base + mine.image + '" alt="' + escapeHtml(siteName) + '" width="88" height="31" style="image-rendering: pixelated;"></a>';
+}
+
+function renderButtons() {
+  const settings = buttonsSettings();
+
+  if (!settings) {
+    renderNotFound();
+    return;
+  }
+
+  const mine = settings.mine.map(function (item) {
+    return '<li><a href="' + escapeHtml(feedUrl() + "/") + '">' +
+      '<img class="web-button" src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(siteName) + '" width="88" height="31"></a></li>';
+  }).join("");
+
+  const snippet = settings.mine.length > 0 && feedUrl()
+    ? '<h2 class="media-heading">Link to me</h2>' +
+      "<p>Want to put jeffnet on your own site? Copy the code under the button you like.</p>" +
+      settings.mine.map(function (item) {
+        return '<ul class="button-wall">' + '<li><img class="web-button" src="' + escapeHtml(item.image) + '" alt="' + escapeHtml(siteName) + '" width="88" height="31"></li></ul>' +
+          codeBlockHtml("html", buttonSnippet(settings, item));
+      }).join("")
+    : "";
+
+  const wall = settings.items.length > 0
+    ? '<h2 class="media-heading">The wall <span class="count">' + settings.items.length + "</span></h2>" +
+      '<ul class="button-wall">' + settings.items.map(buttonWallItemHtml).join("") + "</ul>"
+    : "";
+
+  const intro = settings.intro ? '<div class="list-intro"><p>' + renderInline(settings.intro) + "</p></div>" : "";
+
+  show('<h1 class="view-title">' + escapeHtml(settings.title) + "</h1>" + intro + wall + snippet, "wide");
+  setTitle(settings.title);
+}
+
+
 function handleRoute() {
   const hash = window.location.hash || "#/";
   const parts = hash.replace("#/", "").split("/");
@@ -2900,6 +2967,9 @@ function handleRoute() {
     }
   } else if (friendsSettings() && page === friendsSettings().page) {
     renderFriends();
+    setActiveLink(page);
+  } else if (buttonsSettings() && page === buttonsSettings().page) {
+    renderButtons();
     setActiveLink(page);
   } else if (guestbookSettings() && page === guestbookSettings().page) {
     renderGuestbook();

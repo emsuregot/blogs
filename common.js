@@ -418,6 +418,28 @@ function friendsSettings() {
   };
 }
 
+// The Buttons page (see the "buttons" block in content.js).
+function buttonsSettings() {
+  if (typeof buttons === "undefined" || !buttons) {
+    return null;
+  }
+
+  const items = Array.isArray(buttons.items) ? buttons.items.filter(function (item) { return item && item.url && (item.image || item.name); }) : [];
+  const mine = Array.isArray(buttons.mine) ? buttons.mine.filter(function (item) { return item && item.image; }) : [];
+
+  if (items.length === 0 && mine.length === 0) {
+    return null;
+  }
+
+  return {
+    page: buttons.page || "buttons",
+    title: buttons.title || "Buttons",
+    intro: buttons.intro || "",
+    mine: mine,
+    items: items
+  };
+}
+
 // The table of contents at the top of long posts (see "tableOfContents" in content.js).
 function tocSettings() {
   if (typeof tableOfContents !== "undefined" && tableOfContents === false) {
@@ -741,7 +763,7 @@ function siteNav() {
     items.push({ label: "Music", route: listening.page });
   }
 
-  [artSettings(), newsletterSettings(), contactSettings(), bookmarkSettings(), changelogSettings(), nowSettings(), friendsSettings(), guestbookSettings()].forEach(function (settings) {
+  [artSettings(), newsletterSettings(), contactSettings(), bookmarkSettings(), changelogSettings(), nowSettings(), friendsSettings(), buttonsSettings(), guestbookSettings()].forEach(function (settings) {
     if (settings && !pages.some(function (page) { return page.slug === settings.page; })) {
       items.push({ label: settings.title, route: settings.page });
     }

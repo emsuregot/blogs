@@ -811,3 +811,72 @@
   border-color: var(--text);
   border-style: dashed;
 }
+/* ==========================================================================
+   Buttons: tiny 88x31 web buttons, and the wall of them.
+   ========================================================================== */
+
+img.web-button,
+.web-button.is-text {
+  display: inline-block;
+  width: 88px;
+  height: 31px;
+  margin: 2px 6px 2px 0;
+  vertical-align: middle;
+  image-rendering: pixelated;
+  border-radius: 0;
+}
+
+.web-button.is-text {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 4px;
+  overflow: hidden;
+  border: 1px solid var(--text);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 29px;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.button-wall {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.button-wall li {
+  margin: 0;
+}
+
+.button-wall a {
+  display: block;
+  line-height: 0;
+  text-decoration: none;
+}
+
+.button-wall img.web-button,
+.button-wall .web-button {
+  margin: 0;
+}
+
+.button-wall a:hover .web-button,
+.button-wall a:focus-visible .web-button {
+  transform: translateY(-2px);
+}
+
+.button-wall .web-button {
+  transition: transform 0.12s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button-wall .web-button {
+    transition: none;
+  }
+}
