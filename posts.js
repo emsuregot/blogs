@@ -22,19 +22,6 @@
 
 const posts = [
   {
-    slug: "scheduling-post",
-    title: "Scheduling post.",
-    date: "2026-12-04",
-    category: "personal",
-    time: "21:20",
-    cover: "https://jeffnet.blog/images/2026-12/wallhaven-eo1gvl.jpg",
-    tags: ["test","programming"],
-    body: `
-Hello chat!
-    `
-  },
-
-  {
     slug: "how-i-built-my-own-blog",
     title: "How I built my own blog.",
     date: "2026-12-03",
