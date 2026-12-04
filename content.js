@@ -258,7 +258,7 @@ const lists = [
         category: "Laptop",
         specs: ["Arch Linux", "Windows"],
         since: "2023",
-        note: "Old office laptop. Arch Linux is currently broken.",
+        note: "Old office laptop. Arch and windows.",
         image: "https://rukmini1.flixcart.com/image/1500/1500/xif0q/computer/6/k/x/-original-imahg4utufuguhnn.jpeg?q=70"
       },
       {
@@ -502,6 +502,7 @@ const media = {
 { type: "movie", title: "The perfect score", year:2004, status: "On hold"},
 { type: "movie", title: "Road Trip", year: 2000, status: "Watched", rating: 9},
 { type: "movie", title: "EuroTrip", year: 2004, status: "Watched", rating: 9},
+{ type: "movie", title: "The Girl Next Door", year: 2004, status: "Watched", rating: 9},
     // With a TMDB key above, no image is needed: { type: "movie", title: "Spider-Man 2", year: 2004, status: "Watched", rating: 9 },
 { type: "book", title: "Three Days of Happiness", author: "Sugaru Miaki", status: "Reading", progress: 0, isbn: "", image:"https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx97553-vqJj5DFS8v2p.jpg" },
     // { type: "book", title: "A book I finished", author: "Someone", status: "Read", rating: 8 }
