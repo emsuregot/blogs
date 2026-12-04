@@ -589,6 +589,17 @@ const changelog = {
   entries: [
     {
       date: "2026-12-04",
+      time: "20:59",
+      tag: "New",
+      id: "new-buttonpage",
+      title: "A new Buttons page",
+      body: `
+- A new [buttons](#/buttons) page, with a few links to my other sites and social accounts.
+- The buttons are also in the sidebar, under Me.
+`
+    },
+    {
+      date: "2026-12-04",
       time: "09:00",
       tag: "New",
       id: "share-schedule-uploads",
@@ -1107,5 +1118,4 @@ const buttons = {
     { name: "Button World", url: "https://88x31.datakra.sh/", image: "buttons/buttonworld.png" },
     { name : "Button maker", url: "https://dearstar.neocities.org/buttonmaker", image: "buttons/button-button.gif"}
   ]
-  
 };
