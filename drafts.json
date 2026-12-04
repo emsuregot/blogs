@@ -1,3 +1,19 @@
 {
-  "posts": []
+  "posts": [
+    {
+      "uid": "d-mx92zww87d81g",
+      "edited": "2026-12-04T14:31:22.590Z",
+      "slug": "",
+      "title": "Scheduling post.",
+      "date": "2026-12-04",
+      "time": "21:00",
+      "cover": "",
+      "excerpt": "",
+      "tags": "test, programming",
+      "category": "personal",
+      "draft": false,
+      "body": "",
+      "dirty": true
+    }
+  ]
 }
