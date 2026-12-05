@@ -22,6 +22,17 @@
 
 const posts = [
   {
+    slug: "hello-discord",
+    title: "Hello discord!",
+    date: "2026-12-06",
+    time: "00:45",
+    cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQHPT5EpLWbzB-RQpvup9b1SUbasb-JXVfB_EDmbEIOeQ&s=10",
+    body: `
+Hello discord wsp , this is a test for the server.
+    `
+  },
+
+  {
     slug: "yasb-config-old",
     title: "Yasb Config (old)",
     date: "2026-10-11",
