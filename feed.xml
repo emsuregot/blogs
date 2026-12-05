@@ -5,6 +5,13 @@
     <link>https://jeffnet.blog/</link>
     <description>Latest posts from jeffnet</description>
     <item>
+      <title>test</title>
+      <link>https://jeffnet.blog/posts/test.html</link>
+      <guid isPermaLink="true">https://jeffnet.blog/posts/test.html</guid>
+      <pubDate>Sat, 05 Dec 2026 18:50:00 GMT</pubDate>
+      <description></description>
+    </item>
+    <item>
       <title>Radiohead and cigarettes</title>
       <link>https://jeffnet.blog/posts/radiohead-and-cigarettes.html</link>
       <guid isPermaLink="true">https://jeffnet.blog/posts/radiohead-and-cigarettes.html</guid>
