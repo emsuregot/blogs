@@ -2,17 +2,17 @@
   "posts": [
     {
       "uid": "d-mxasl23zp0p37",
-      "edited": "2026-12-05T19:15:04.868Z",
-      "slug": "",
+      "edited": "2026-12-05T19:15:37.213Z",
+      "slug": "hello-discord",
       "title": "Hello discord!",
       "date": "2026-12-06",
       "time": "00:45",
-      "cover": "",
+      "cover": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQHPT5EpLWbzB-RQpvup9b1SUbasb-JXVfB_EDmbEIOeQ&s=10",
       "excerpt": "",
       "tags": "",
       "category": "",
       "draft": false,
-      "body": "",
+      "body": "Hello discord wsp , this is a test for the server.",
       "dirty": true
     }
   ]
