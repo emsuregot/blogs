@@ -1,3 +1,19 @@
 {
-  "posts": []
+  "posts": [
+    {
+      "uid": "d-mx9zn45ia2qtj",
+      "edited": "2026-12-05T05:44:53.073Z",
+      "slug": "",
+      "title": "Radiohead and cig",
+      "date": "2026-12-05",
+      "time": "11:14",
+      "cover": "",
+      "excerpt": "",
+      "tags": "",
+      "category": "",
+      "draft": false,
+      "body": "",
+      "dirty": true
+    }
+  ]
 }
