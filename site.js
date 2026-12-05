@@ -1253,16 +1253,20 @@ function postItemHtml(post) {
   const address = "posts/" + encodeURIComponent(post.slug) + ".html";
   const excerpt = post.excerpt || makeExcerpt(post.body || "");
 
-  const cover = post.cover
-    ? '<a class="post-cover" href="' + address + '">' + imageHtml(post.title, post.cover) + "</a>"
-    : "";
+  // One card: the thumbnail fills it, a black fade rises from the bottom,
+  // and the title and details sit on the fade.
+  const picture = post.cover ? imageHtml(post.title, post.cover) : "";
 
   return `
     <li class="post-item">
-      ${cover}
-      ${metaHtml(post.date, [readingTime(post.body), tagList(post).join(", ")], post.time)}
-      <h2><a href="${address}">${escapeHtml(post.title)}</a></h2>
-      ${excerpt ? "<p>" + renderInline(excerpt) + "</p>" : ""}
+      <a class="post-card${post.cover ? "" : " no-cover"}" href="${address}">
+        ${picture}
+        <span class="post-card-text">
+          <span class="post-card-title">${escapeHtml(post.title)}</span>
+          ${excerpt ? '<span class="post-card-excerpt">' + renderInline(excerpt).replace(/<\/?a\b[^>]*>/g, "") + "</span>" : ""}
+          ${metaHtml(post.date, [readingTime(post.body), tagList(post).join(", ")], post.time)}
+        </span>
+      </a>
     </li>
   `;
 }

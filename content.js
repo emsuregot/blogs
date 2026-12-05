@@ -186,6 +186,13 @@ const lists = [
       intro: "one day soon.",
       items: [
       {
+        title: "Samsung SMX C10",
+        note: "The Samsung SMX-C10 is a compact, standard-defination flash-memory camrecorder released in 2009.",
+        tag: "Camera",
+        image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSQdWNEUcj3W5HxnDDGCyr-9lg0Fkrp3aQKJirR7S0SIJcFekzPqMMdbsk&s=10",
+        url: "posts/samsung-smx-c10.html"
+      },
+      {
         title: "Yashica Electro 35 CC",
         note: "Vintage 35mm film rangefinder camera with a beautiful retro design.",
         tag: "Camera",

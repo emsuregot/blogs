@@ -960,7 +960,10 @@ function chromeHtml() {
 
     <div class="backdrop"></div>
 
+    <button id="side-open" class="side-handle" type="button" aria-label="Show the sidebar" title="Show the sidebar ( [ )">&#9776;</button>
+
     <aside class="sidebar" id="sidebar">
+      <button id="side-close" class="side-handle" type="button" aria-label="Hide the sidebar" title="Hide the sidebar ( [ )">&#8249;</button>
       <a class="site-name" href="${pageUrl("#/")}">${escapeHtml(siteName)}</a>
 
       <nav class="side-nav">
@@ -1000,6 +1003,47 @@ if (feedUrl()) {
 
 const menuToggle = document.getElementById("menu-toggle");
 const themeToggle = document.getElementById("theme-toggle");
+
+
+/* Hide or show the sidebar (wide screens). It remembers your choice in this browser. */
+
+function setSidebarHidden(hidden) {
+  document.body.classList.toggle("side-collapsed", hidden);
+
+  try {
+    localStorage.setItem("sidebar-hidden", hidden ? "1" : "0");
+  } catch (error) {}
+}
+
+try {
+  if (localStorage.getItem("sidebar-hidden") === "1") {
+    document.body.classList.add("side-collapsed");
+  }
+} catch (error) {}
+
+document.getElementById("side-close").addEventListener("click", function () {
+  setSidebarHidden(true);
+});
+
+document.getElementById("side-open").addEventListener("click", function () {
+  setSidebarHidden(false);
+});
+
+// Press [ to hide or show the sidebar (not while typing, and not on small screens).
+document.addEventListener("keydown", function (event) {
+  const target = event.target;
+  const typing = target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
+
+  if (event.key !== "[" || event.ctrlKey || event.metaKey || event.altKey || typing) {
+    return;
+  }
+
+  if (window.innerWidth <= 860 || document.body.classList.contains("is-home")) {
+    return;
+  }
+
+  setSidebarHidden(!document.body.classList.contains("side-collapsed"));
+});
 
 
 /* Sidebar menu (small screens) */

@@ -2140,3 +2140,182 @@ body.lightbox-open {
     font-size: 1.5rem;
   }
 }
+
+
+/* ==========================================================================
+   Writing list: each post is one card. The thumbnail fills it, a black fade
+   rises from the bottom, and the title and details sit on the fade.
+   ========================================================================== */
+
+.post-item,
+.post-item:last-child {
+  padding: 0;
+  border: 0;
+  margin-bottom: 20px;
+}
+
+.post-card {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  background: #262625;
+  color: #fff;
+  text-decoration: none;
+}
+
+.post-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.post-card:hover img {
+  transform: scale(1.03);
+}
+
+.post-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.7) 35%, rgba(0, 0, 0, 0) 70%);
+  pointer-events: none;
+}
+
+.post-card-text {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: block;
+  padding: 20px 22px;
+}
+
+.post-card-title {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.post-card-excerpt {
+  display: -webkit-box;
+  margin-top: 4px;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.post-card .meta {
+  margin-top: 8px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.8125rem;
+}
+
+.post-card:hover .post-card-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 720px) {
+  .post-card {
+    aspect-ratio: 4 / 3;
+  }
+
+  .post-card-excerpt {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .post-card img {
+    transition: none;
+  }
+}
+
+
+/* ==========================================================================
+   Hide the sidebar behind a small button (wide screens only)
+   ========================================================================== */
+
+.side-handle {
+  display: none;
+}
+
+@media (min-width: 861px) {
+  .side-handle {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--bg);
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .side-handle:hover {
+    border-color: var(--text);
+    color: var(--text);
+  }
+
+  #side-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+  }
+
+  #side-open {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 9;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .sidebar,
+  main {
+    transition: transform 0.25s ease, margin-left 0.25s ease, visibility 0s;
+  }
+
+  body.side-collapsed .sidebar {
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease, visibility 0s linear 0.25s;
+  }
+
+  body.side-collapsed main {
+    margin-left: 0;
+  }
+
+  body.side-collapsed #side-open {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  body.is-home #side-open {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  main,
+  #side-open {
+    transition: none !important;
+  }
+}
