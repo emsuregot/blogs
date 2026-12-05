@@ -86,13 +86,11 @@ function photoList() {
 let autoPhotoItems = [];
 
 function autoPhotoSettings() {
-  if (typeof autoPhotos === "undefined" || !autoPhotos || !/^[\w.-]+\/[\w.-]+$/.test(autoPhotos.repo || "")) {
+  if (typeof autoPhotos === "undefined" || !autoPhotos) {
     return null;
   }
 
   return {
-    repo: autoPhotos.repo,
-    branch: autoPhotos.branch || "main",
     folder: String(autoPhotos.folder || "images").replace(/^\/+|\/+$/g, ""),
     subfolders: autoPhotos.subfolders !== false
   };
@@ -165,31 +163,19 @@ function useAutoPhotoCache() {
   return Boolean(cached);
 }
 
-// Asks GitHub for the folder (at most once every 10 minutes per browser). Resolves to true if the list changed.
-async function loadAutoPhotos(force) {
+// Reads photos-auto.json, the list of pictures that a small GitHub job keeps up to date
+// (see .github/workflows/site-data.yml). Resolves to true if the list changed.
+async function loadAutoPhotos() {
   const settings = autoPhotoSettings();
 
   if (!settings) {
     return false;
   }
 
-  const cached = readAutoPhotoCache();
-
-  if (cached && !force && Date.now() - cached.time < 600000) {
-    return false;
-  }
-
   try {
-    const url = "https://api.github.com/repos/" + settings.repo + "/git/trees/" + encodeURIComponent(settings.branch) + "?recursive=1";
-    const response = await fetch(url, { headers: { "Accept": "application/vnd.github+json" } });
-
-    if (!response.ok) {
-      throw new Error("GitHub answered " + response.status);
-    }
-
-    const files = (await response.json()).tree;
-
-    const items = autoPhotoFromFiles(Array.isArray(files) ? files : [], settings);
+    const response = await fetch(siteRoot + "photos-auto.json?v=" + Math.floor(Date.now() / 60000), { cache: "no-cache" });
+    const files = response.ok ? await response.json() : [];
+    const items = autoPhotoFromFiles(Array.isArray(files) ? files.map(function (path) { return { path: String(path), type: "blob" }; }) : [], settings);
     const changed = JSON.stringify(items) !== JSON.stringify(autoPhotoItems);
 
     autoPhotoItems = items;
@@ -200,13 +186,6 @@ async function loadAutoPhotos(force) {
 
     return changed;
   } catch (error) {
-    // Rate limit or offline: keep whatever was saved, and try again later.
-    if (cached) {
-      try {
-        localStorage.setItem("autoPhotosCache", JSON.stringify({ time: Date.now() - 480000, items: cached.items }));
-      } catch (storageError) {}
-    }
-
     return false;
   }
 }
@@ -314,16 +293,14 @@ let autoChangelogItems = [];
 function autoChangelogSettings() {
   const auto = typeof changelog !== "undefined" && changelog ? changelog.auto : null;
 
-  if (!auto || !/^[\w.-]+\/[\w.-]+$/.test(auto.repo || "")) {
+  if (!auto) {
     return null;
   }
 
-  const hidden = [/^merge\b/i, /^(publish|update (posts list|feed|sitemap|robots)|save drafts|add picture|initial commit)/i];
+  const hidden = [/^merge\b/i, /^(publish|update (posts list|feed|sitemap|robots)|save drafts|add picture|initial commit|update site data)/i];
   const extra = Array.isArray(auto.ignore) ? auto.ignore : [];
 
   return {
-    repo: auto.repo,
-    branch: auto.branch || "main",
     tag: auto.tag === undefined ? "Commits" : auto.tag,
     title: auto.title || "Updates",
     skipWrittenDays: auto.skipWrittenDays !== false,
@@ -400,7 +377,8 @@ function useAutoChangelogCache() {
   return Boolean(cached);
 }
 
-// Resolves to true if the entries changed.
+// Reads changelog-auto.json, the list of commits that a small GitHub job keeps up to date
+// (see .github/workflows/site-data.yml). Resolves to true if the entries changed.
 async function loadAutoChangelog() {
   const settings = autoChangelogSettings();
 
@@ -408,21 +386,13 @@ async function loadAutoChangelog() {
     return false;
   }
 
-  const cached = readAutoChangelogCache();
-
-  if (cached && Date.now() - cached.time < 600000) {
-    return false;
-  }
-
   try {
-    const url = "https://api.github.com/repos/" + settings.repo + "/commits?per_page=100&sha=" + encodeURIComponent(settings.branch);
-    const response = await fetch(url, { headers: { "Accept": "application/vnd.github+json" } });
-
-    if (!response.ok) {
-      throw new Error("GitHub answered " + response.status);
-    }
-
-    const items = autoChangelogFromCommits(await response.json(), settings);
+    const response = await fetch(siteRoot + "changelog-auto.json?v=" + Math.floor(Date.now() / 60000), { cache: "no-cache" });
+    const commits = response.ok ? await response.json() : [];
+    const wrapped = (Array.isArray(commits) ? commits : []).map(function (item) {
+      return { commit: { message: item.message, committer: { date: item.date } } };
+    });
+    const items = autoChangelogFromCommits(wrapped, settings);
     const changed = JSON.stringify(items) !== JSON.stringify(autoChangelogItems);
 
     autoChangelogItems = items;
@@ -433,13 +403,6 @@ async function loadAutoChangelog() {
 
     return changed;
   } catch (error) {
-    // Rate limit or offline: keep what was saved and try again in a few minutes.
-    if (cached) {
-      try {
-        localStorage.setItem("autoChangelogCache", JSON.stringify({ time: Date.now() - 480000, items: cached.items }));
-      } catch (storageError) {}
-    }
-
     return false;
   }
 }

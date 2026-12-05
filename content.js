@@ -157,16 +157,16 @@ const showEditorLink = false;
 // itself, before the pictures listed below. That includes the folders the editor makes
 // (images/2026-12/...), so pictures you upload for a post show up here too.
 //
-//   repo        your repository, as owner/name
-//   folder      the folder to watch (jpg, png, gif, webp and avif are picked up)
+// A small job on GitHub (.github/workflows/site-data.yml) keeps the list in photos-auto.json
+// after every push. It reads the folder named in .github/scripts/site-data.js (also "images").
+//
+//   folder      the folder to show (jpg, png, gif, webp and avif are picked up)
 //   subfolders  false = only pictures directly in the folder, not the ones inside its folders
 //
 // Name a file like  2026-12-05-sunset-over-the-river.jpg  to give it a date and the caption
 // "sunset over the river". Camera names (IMG_2041) and random upload names get no caption.
-// Delete this block to turn it off. The list is refreshed every 10 minutes per visitor.
+// Delete this block to turn it off.
 const autoPhotos = {
-  repo: "emsuregot/blogs",
-  branch: "main",
   folder: "images",
   subfolders: true
 };
@@ -617,17 +617,17 @@ const changelog = {
   // changes to GitHub, the commit messages of that day become one entry (tagged "Commits").
   // So write clear commit messages, like "Added the Articles category".
   //
-  //   repo             your repository, as owner/name
+  // A small job on GitHub (.github/workflows/site-data.yml) saves the commit list in
+  // changelog-auto.json after every push, and this page reads that file.
+  //
   //   ignore           optional words to hide, for example ["typo", "wip"] (any part of a message)
   //   skipWrittenDays  true = a day you wrote an entry for below doesn't also get an automatic one
   //   tag, title       the small label and the heading of those entries ("" tag = no label)
   //
   // Merges, and the editor's own saves ("Publish: ...", "Update feed", "Save drafts"),
-  // are always hidden. The newest 100 commits are read, and the list refreshes every 10 minutes.
-  // The sidebar dot only follows entries you write yourself. Delete the "auto" block to turn this off.
+  // are always hidden. The sidebar dot only follows entries you write yourself.
+  // Delete the "auto" block to turn this off.
   auto: {
-    repo: "emsuregot/blogs",
-    branch: "main",
     ignore: [],
     skipWrittenDays: true,
     tag: "Commits",
