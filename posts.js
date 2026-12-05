@@ -22,6 +22,43 @@
 
 const posts = [
   {
+    slug: "radiohead-and-cigarettes",
+    title: "Radiohead and cigarettes",
+    date: "2026-12-05",
+    category: "articles",
+    time: "11:43",
+    cover: "https://jeffnet.blog/images/2026-12/image-mx9zo5jj.png",
+    excerpt: "It turned out a bit long...",
+    body: `
+# radiohead and cigarettes
+
+There is a specific *internet cliché* about Radiohead: that they are exclusively the soundtrack for standing out on a balcony at 2:00 AM, burning through a pack of cigarettes and romanticizing your own misery. People treat *The Bends*, and especially "Fake Plastic Trees"—like the ultimate self-pity anthem, a song designed to make you feel small, hollow, and entirely consumed by whatever is aching inside you.
+
+For me, pairing "Fake Plastic Trees" with the quiet ritual of a cigarette does the exact opposite. It is the one moment where I don't feel like a victim of exhaustion or sadness.
+
+Most melancholic songs try to trap you inside the feeling. They lean into the smoke and the self-destruction, validating the idea that everything is fake, nothing matters, and you are powerless to change it. 
+
+> You sit inside the grief, and the grief sits on top of you.
+
+"Fake Plastic Trees" doesn't ask you to drown in the artificiality of the world. It gives you the clarity to step outside of it.
+
+When that stripped-back acoustic guitar starts strumming, steady and unhurried like a slow inhale, the heaviness in my chest stops being something happening *to* me. It becomes something I can hold at arm’s length, examine in the dark, and exhale away. There is a strange kind of grounding in that. Sadness and burnout usually feel suffocating, chaotic, and inescapable, like being stuck in a room with no windows. Thom Yorke takes that exact sense of modern numbness—the plastic watering cans, the polystyrene worlds, the exhaustion of trying to feel real, and turns it into something completely lucid. 
+
+![album cover: The Bends - Wikipedia](https://upload.wikimedia.org/wikipedia/en/5/55/Radioheadthebends.png)
+
+Watch how the song builds. It starts in a whisper, almost fragile, mirroring that quiet stillness of watching smoke curl into the night air. You aren't running away from the ache; you're just sitting across from it, letting it burn down slowly. Then the organ swells, the electric guitars tear through the quiet, and Yorke’s voice breaks open on the final verses. It doesn't sound like surrender. It sounds like release. It’s the exact moment the tension snaps and you finally breathe out.
+
+It’s the exact same clarity you find decades later on *A Moon Shaped Pool*. On paper, it’s their heaviest record an album steeped in real, unvarnished loss and quiet devastation. A track like "*Daydreaming*" or "*True Love Waits*" carries enough grief to sink a ship. Yet, listening to it in the dark never feels like collapsing. Instead, the orchestral strings swell and spiral like weather systems you’re watching from an observatory. Even at their most heartbroken, they aren't begging for pity, they are staring straight into the wreckage with absolute lucidity.
+
+![album cover: A Moon Shaped Pool - Wikipedia](https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTKjCTtzFBmBL519xel_GHBatLHn05RxTMrSv-gMOLJUA&s=10)
+
+Grief and exhaustion make you feel passive - like life is just *wearing you down and you have to take it*. Listening to Radiohead in the quiet turns that numbness into an active, observant state. Suddenly, the feeling of being worn out by a synthetic world isn't a flaw or a trap; it's just proof that you're still awake, still noticing the difference between what's real and what's plastic.
+
+That’s why I never finish the song or the cigarette feeling defeated. I walk back inside feeling strangely steady. Radiohead doesn't pretend the world isn't overwhelming, and they don't offer a cheap fix. They just give you five minutes of absolute honesty in the dark, and remind you that you're still the one standing there watching the smoke clear.
+    `
+  },
+
+  {
     slug: "samsung-smx-c10",
     title: "Samsung smx c10",
     date: "2026-12-05",
