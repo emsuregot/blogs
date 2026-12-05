@@ -22,6 +22,17 @@
 
 const posts = [
   {
+    slug: "test",
+    title: "test",
+    date: "2026-12-06",
+    category: "blogs",
+    time: "00:20",
+    body: `
+
+    `
+  },
+
+  {
     slug: "yasb-config-old",
     title: "Yasb Config (old)",
     date: "2026-10-11",
