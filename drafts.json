@@ -1,3 +1,19 @@
 {
-  "posts": []
+  "posts": [
+    {
+      "uid": "d-mxasl23zp0p37",
+      "edited": "2026-12-05T19:15:04.868Z",
+      "slug": "",
+      "title": "Hello discord!",
+      "date": "2026-12-06",
+      "time": "00:45",
+      "cover": "",
+      "excerpt": "",
+      "tags": "",
+      "category": "",
+      "draft": false,
+      "body": "",
+      "dirty": true
+    }
+  ]
 }
