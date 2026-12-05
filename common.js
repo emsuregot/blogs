@@ -74,7 +74,141 @@ function todayLocal() {
 
 // Optional settings from content.js. The site still works if they are missing.
 function photoList() {
-  return typeof photos === "undefined" ? [] : photos;
+  const own = typeof photos === "undefined" ? [] : photos;
+
+  // Pictures found in the photos folder of the repository come first (see "autoPhotos" in content.js).
+  return autoPhotoItems.concat(own);
+}
+
+/* Photos that add themselves: any picture you put in the repository's photos folder
+   shows up on the Photos page. The list is read from GitHub and kept for 10 minutes. */
+
+let autoPhotoItems = [];
+
+function autoPhotoSettings() {
+  if (typeof autoPhotos === "undefined" || !autoPhotos || !/^[\w.-]+\/[\w.-]+$/.test(autoPhotos.repo || "")) {
+    return null;
+  }
+
+  return {
+    repo: autoPhotos.repo,
+    branch: autoPhotos.branch || "main",
+    folder: String(autoPhotos.folder || "images").replace(/^\/+|\/+$/g, ""),
+    subfolders: autoPhotos.subfolders !== false
+  };
+}
+
+function autoPhotoCaption(file) {
+  const name = file.replace(/\.[^.]+$/, "").replace(/^\d{4}-\d{2}-\d{2}[-_ ]*/, "").replace(/[-_]+/g, " ").trim();
+
+  // Camera names (IMG_2041), screenshots and random upload names (image-mx9zo5jj) say nothing, so they get no caption.
+  const plain = /^(img|dsc|dscn|pxl|mvimg|image|photo|wa)?\s*[\d\s]+$/i.test(name) || /^(screenshot|image|photo)\b/i.test(name) && /[\d]/.test(name);
+
+  return plain ? "" : name;
+}
+
+// "files" are the entries of the repository tree: { path: "images/2026-12/test.jpg", type: "blob" }.
+function autoPhotoFromFiles(files, settings) {
+  const prefix = settings.folder + "/";
+
+  return files
+    .filter(function (file) {
+      if (!file || file.type !== "blob" || file.path.indexOf(prefix) !== 0 || !/\.(jpe?g|png|gif|webp|avif)$/i.test(file.path)) {
+        return false;
+      }
+
+      return settings.subfolders || file.path.slice(prefix.length).indexOf("/") === -1;
+    })
+    .map(function (file) {
+      return { path: file.path, name: file.path.split("/").pop() };
+    })
+    .sort(function (a, b) {
+      // Files that start with a date come first, newest day first. The rest follow, newest folder first.
+      const x = /^\d{4}-\d{2}-\d{2}/.test(a.name) ? "1" + a.name : "0" + a.path.toLowerCase();
+      const y = /^\d{4}-\d{2}-\d{2}/.test(b.name) ? "1" + b.name : "0" + b.path.toLowerCase();
+
+      return x < y ? 1 : -1;
+    })
+    .map(function (file) {
+      const day = file.name.match(/^(\d{4}-\d{2}-\d{2})/);
+      const photo = {
+        url: siteRoot + file.path.split("/").map(encodeURIComponent).join("/"),
+        caption: autoPhotoCaption(file.name)
+      };
+
+      if (day) {
+        photo.date = day[1];
+      }
+
+      return photo;
+    });
+}
+
+function readAutoPhotoCache() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("autoPhotosCache") || "null");
+
+    return saved && Array.isArray(saved.items) ? saved : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+// Fills the list from the saved copy straight away (no waiting). Returns true if there was one.
+function useAutoPhotoCache() {
+  const cached = autoPhotoSettings() && readAutoPhotoCache();
+
+  if (cached) {
+    autoPhotoItems = cached.items;
+  }
+
+  return Boolean(cached);
+}
+
+// Asks GitHub for the folder (at most once every 10 minutes per browser). Resolves to true if the list changed.
+async function loadAutoPhotos(force) {
+  const settings = autoPhotoSettings();
+
+  if (!settings) {
+    return false;
+  }
+
+  const cached = readAutoPhotoCache();
+
+  if (cached && !force && Date.now() - cached.time < 600000) {
+    return false;
+  }
+
+  try {
+    const url = "https://api.github.com/repos/" + settings.repo + "/git/trees/" + encodeURIComponent(settings.branch) + "?recursive=1";
+    const response = await fetch(url, { headers: { "Accept": "application/vnd.github+json" } });
+
+    if (!response.ok) {
+      throw new Error("GitHub answered " + response.status);
+    }
+
+    const files = (await response.json()).tree;
+
+    const items = autoPhotoFromFiles(Array.isArray(files) ? files : [], settings);
+    const changed = JSON.stringify(items) !== JSON.stringify(autoPhotoItems);
+
+    autoPhotoItems = items;
+
+    try {
+      localStorage.setItem("autoPhotosCache", JSON.stringify({ time: Date.now(), items: items }));
+    } catch (error) {}
+
+    return changed;
+  } catch (error) {
+    // Rate limit or offline: keep whatever was saved, and try again later.
+    if (cached) {
+      try {
+        localStorage.setItem("autoPhotosCache", JSON.stringify({ time: Date.now() - 480000, items: cached.items }));
+      } catch (storageError) {}
+    }
+
+    return false;
+  }
 }
 
 function listPages() {
@@ -143,9 +277,23 @@ function changelogSettings() {
     return null;
   }
 
-  const entries = Array.isArray(changelog.entries) ? changelog.entries : [];
+  const own = Array.isArray(changelog.entries) ? changelog.entries : [];
 
-  if (entries.length === 0) {
+  // Days you wrote an entry for yourself don't also get an automatic one.
+  const written = {};
+
+  own.forEach(function (entry) {
+    if (entry && entry.date) {
+      written[entry.date] = true;
+    }
+  });
+
+  const settings = autoChangelogSettings();
+  const automatic = settings
+    ? autoChangelogItems.filter(function (entry) { return !(settings.skipWrittenDays && written[entry.date]); })
+    : [];
+
+  if (own.length === 0 && automatic.length === 0) {
     return null;
   }
 
@@ -153,8 +301,147 @@ function changelogSettings() {
     page: changelog.page || "changelog",
     title: changelog.title || "Changelog",
     intro: changelog.intro || "",
-    entries: newestFirst(entries)
+    entries: newestFirst(own.concat(automatic))
   };
+}
+
+/* Changelog that writes itself: each day's commit messages in the repository become one entry.
+   Switched on by "auto" inside the changelog block in content.js. The list is read from GitHub
+   and kept for 10 minutes. */
+
+let autoChangelogItems = [];
+
+function autoChangelogSettings() {
+  const auto = typeof changelog !== "undefined" && changelog ? changelog.auto : null;
+
+  if (!auto || !/^[\w.-]+\/[\w.-]+$/.test(auto.repo || "")) {
+    return null;
+  }
+
+  const hidden = [/^merge\b/i, /^(publish|update (posts list|feed|sitemap|robots)|save drafts|add picture|initial commit)/i];
+  const extra = Array.isArray(auto.ignore) ? auto.ignore : [];
+
+  return {
+    repo: auto.repo,
+    branch: auto.branch || "main",
+    tag: auto.tag === undefined ? "Commits" : auto.tag,
+    title: auto.title || "Updates",
+    skipWrittenDays: auto.skipWrittenDays !== false,
+    ignore: hidden.concat(extra.map(function (text) {
+      try { return new RegExp(text, "i"); } catch (error) { return null; }
+    }).filter(Boolean))
+  };
+}
+
+function autoChangelogFromCommits(commits, settings) {
+  const days = {};
+
+  commits.forEach(function (item) {
+    const stamp = item && item.commit && item.commit.committer ? new Date(item.commit.committer.date) : null;
+    const message = item && item.commit ? String(item.commit.message || "").split("\n")[0].trim() : "";
+
+    if (!stamp || isNaN(stamp.getTime()) || !message || settings.ignore.some(function (pattern) { return pattern.test(message); })) {
+      return;
+    }
+
+    const month = String(stamp.getMonth() + 1).padStart(2, "0");
+    const dayNumber = String(stamp.getDate()).padStart(2, "0");
+    const day = stamp.getFullYear() + "-" + month + "-" + dayNumber;
+    const time = String(stamp.getHours()).padStart(2, "0") + ":" + String(stamp.getMinutes()).padStart(2, "0");
+    const line = message.charAt(0).toUpperCase() + message.slice(1);
+
+    days[day] = days[day] || { time: time, lines: [] };
+
+    if (time > days[day].time) {
+      days[day].time = time;
+    }
+
+    if (days[day].lines.indexOf(line) === -1) {
+      days[day].lines.push(line);
+    }
+  });
+
+  return Object.keys(days).map(function (day) {
+    // GitHub lists the newest commit first, so the oldest change of the day goes first.
+    const entry = {
+      date: day,
+      time: days[day].time,
+      id: "commits-" + day,
+      title: settings.title,
+      body: days[day].lines.slice().reverse().map(function (line) { return "- " + line; }).join("\n"),
+      auto: true
+    };
+
+    if (settings.tag) {
+      entry.tag = settings.tag;
+    }
+
+    return entry;
+  });
+}
+
+function readAutoChangelogCache() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("autoChangelogCache") || "null");
+
+    return saved && Array.isArray(saved.items) ? saved : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function useAutoChangelogCache() {
+  const cached = autoChangelogSettings() && readAutoChangelogCache();
+
+  if (cached) {
+    autoChangelogItems = cached.items;
+  }
+
+  return Boolean(cached);
+}
+
+// Resolves to true if the entries changed.
+async function loadAutoChangelog() {
+  const settings = autoChangelogSettings();
+
+  if (!settings) {
+    return false;
+  }
+
+  const cached = readAutoChangelogCache();
+
+  if (cached && Date.now() - cached.time < 600000) {
+    return false;
+  }
+
+  try {
+    const url = "https://api.github.com/repos/" + settings.repo + "/commits?per_page=100&sha=" + encodeURIComponent(settings.branch);
+    const response = await fetch(url, { headers: { "Accept": "application/vnd.github+json" } });
+
+    if (!response.ok) {
+      throw new Error("GitHub answered " + response.status);
+    }
+
+    const items = autoChangelogFromCommits(await response.json(), settings);
+    const changed = JSON.stringify(items) !== JSON.stringify(autoChangelogItems);
+
+    autoChangelogItems = items;
+
+    try {
+      localStorage.setItem("autoChangelogCache", JSON.stringify({ time: Date.now(), items: items }));
+    } catch (error) {}
+
+    return changed;
+  } catch (error) {
+    // Rate limit or offline: keep what was saved and try again in a few minutes.
+    if (cached) {
+      try {
+        localStorage.setItem("autoChangelogCache", JSON.stringify({ time: Date.now() - 480000, items: cached.items }));
+      } catch (storageError) {}
+    }
+
+    return false;
+  }
 }
 
 // The Now page, with its history of snapshots (see the "nowFeed" block in content.js).
@@ -233,8 +520,11 @@ function updateStamps() {
   const log = changelogSettings();
   const now = nowSettings();
 
-  if (log) {
-    found[log.page] = entryStamp(log.entries[0]);
+  // The dot only follows entries you wrote yourself, not the automatic commit ones.
+  const written = log ? log.entries.filter(function (entry) { return !entry.auto; }) : [];
+
+  if (written.length > 0) {
+    found[log.page] = entryStamp(written[0]);
   }
 
   if (now) {
@@ -743,7 +1033,7 @@ function siteNav() {
     items.push({ label: "Projects", route: "projects" });
   }
 
-  if (photoList().length > 0) {
+  if (photoList().length > 0 || autoPhotoSettings()) {
     items.push({ label: "Photos", route: "photos" });
   }
 
@@ -983,6 +1273,8 @@ function chromeHtml() {
     </aside>
   `;
 }
+
+useAutoChangelogCache();
 
 document.body.insertAdjacentHTML("afterbegin", chromeHtml());
 

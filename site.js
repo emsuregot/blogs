@@ -2909,7 +2909,7 @@ function handleRoute() {
   } else if (page === "projects" && projects.length > 0) {
     renderProjects();
     setActiveLink("projects");
-  } else if (page === "photos" && photoList().length > 0) {
+  } else if (page === "photos" && (photoList().length > 0 || autoPhotoSettings())) {
     // Going between a photo and the grid leaves the grid where it is.
     const gridShown = Boolean(document.getElementById("photo-grid"));
 
@@ -2998,4 +2998,43 @@ function handleRoute() {
 
 window.addEventListener("hashchange", handleRoute);
 
-handleRoute();
+// Photos from the repository's photos folder. A saved copy is used at once, then the list is
+// refreshed in the background and the Photos page redraws if something new turned up.
+const hadPhotoCache = useAutoPhotoCache();
+
+function refreshAutoPhotos() {
+  loadAutoPhotos().then(function (changed) {
+    if (!changed || window.location.hash.indexOf("#/photos") !== 0) {
+      return;
+    }
+
+    const grid = document.getElementById("photo-grid");
+
+    if (grid) {
+      grid.removeAttribute("id");
+    }
+
+    handleRoute();
+  });
+}
+
+// The changelog's automatic entries (commit messages): saved copy now, fresh copy in the background.
+function refreshAutoChangelog() {
+  loadAutoChangelog().then(function (changed) {
+    const log = changelogSettings();
+
+    if (changed && log && window.location.hash === "#/" + log.page) {
+      handleRoute();
+    }
+  });
+}
+
+// A link straight to one photo needs the list first, if this browser has never seen it.
+if (autoPhotoSettings() && !hadPhotoCache && window.location.hash.indexOf("#/photos/") === 0) {
+  loadAutoPhotos().then(handleRoute);
+} else {
+  handleRoute();
+  refreshAutoPhotos();
+}
+
+refreshAutoChangelog();

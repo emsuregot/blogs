@@ -152,6 +152,25 @@ const projects = [
 
 const showEditorLink = false;
 
+// PHOTOS THAT ADD THEMSELVES
+// Every picture inside the "images" folder of your repository appears on the Photos page by
+// itself, before the pictures listed below. That includes the folders the editor makes
+// (images/2026-12/...), so pictures you upload for a post show up here too.
+//
+//   repo        your repository, as owner/name
+//   folder      the folder to watch (jpg, png, gif, webp and avif are picked up)
+//   subfolders  false = only pictures directly in the folder, not the ones inside its folders
+//
+// Name a file like  2026-12-05-sunset-over-the-river.jpg  to give it a date and the caption
+// "sunset over the river". Camera names (IMG_2041) and random upload names get no caption.
+// Delete this block to turn it off. The list is refreshed every 10 minutes per visitor.
+const autoPhotos = {
+  repo: "emsuregot/blogs",
+  branch: "main",
+  folder: "images",
+  subfolders: true
+};
+
 const photos = [
   { url: "https://w.wallhaven.cc/full/q2/wallhaven-q2r82d.png", caption: "My current wallpaper", date: "2026-11-29" },
   { url: "https://i.pinimg.com/736x/27/23/ce/2723cec406448d942291e1f17863f011.jpg", caption: "pinterest image", date: "2026-11-27" },
@@ -593,6 +612,28 @@ const changelog = {
   page: "changelog",
   title: "Changelog",
   intro: "Everything I change on this site, newest first.",
+
+  // AUTOMATIC ENTRIES: no need to write the changelog by hand any more. Every day you push
+  // changes to GitHub, the commit messages of that day become one entry (tagged "Commits").
+  // So write clear commit messages, like "Added the Articles category".
+  //
+  //   repo             your repository, as owner/name
+  //   ignore           optional words to hide, for example ["typo", "wip"] (any part of a message)
+  //   skipWrittenDays  true = a day you wrote an entry for below doesn't also get an automatic one
+  //   tag, title       the small label and the heading of those entries ("" tag = no label)
+  //
+  // Merges, and the editor's own saves ("Publish: ...", "Update feed", "Save drafts"),
+  // are always hidden. The newest 100 commits are read, and the list refreshes every 10 minutes.
+  // The sidebar dot only follows entries you write yourself. Delete the "auto" block to turn this off.
+  auto: {
+    repo: "emsuregot/blogs",
+    branch: "main",
+    ignore: [],
+    skipWrittenDays: true,
+    tag: "Commits",
+    title: "Updates"
+  },
+
   entries: [
     {
       date: "2026-12-04",
