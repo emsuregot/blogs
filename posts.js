@@ -22,6 +22,48 @@
 
 const posts = [
   {
+    slug: "yasb-config-old",
+    title: "Yasb Config (old)",
+    date: "2026-10-11",
+    category: "blogs",
+    time: "17:55",
+    cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToDhoD7CMPMjX2eg4aLWiy4rF08ipg_fNEXbtmnUy_UA&s=10",
+    tags: ["programming","tech"],
+    body: `
+![This is the bar](https://ik.imagekit.io/rhs5tvh3k/image_qvtb30Wiz.png)
+you can zoom it!.
+Yes, I am on windows not arch or fedora.
+
+# This is called YASB. 
+This led to customize your windows pretty well.
+
+## I will let my steps.
+\`step1\`: Install the YASB app from the github repo.
+[github repo](https://github.com/amnweb/yasb)
+\`step2\`: Click on the releases *(Its v2.0.7 at the time of writing)*
+\`step3\`: and you just havee to click next and next and just finish it.
+Initially you wont see anything after installation, search for YASB and open the app and then again click next and next. 
+Later you will see a bar in the top.
+\`step4\`: in the taskbar on ongoing tasks look for **YASB** and right click it to install themes.
+select any theme and install it.
+
+**NOTE**: You can tweak the customization by visiting the number of things you can add in the bar.
+[Here is the list](https://github.com/amnweb/yasb#%EF%B8%8F-list-of-currently-available-widgets-in-yasb)
+You just have to click and copy the example code.
+
+\`step5\`: To add your own widget from the list, again go to taskbar and from the activities select the YASB and right click it to open the dropdown. then click config file and you will directed to the directory. Find \`config.yaml\` file and open with the code editor.
+\`step6\`: Copy the example code from the github repo of any selected widget from here 
+
+[Here is the list](https://github.com/amnweb/yasb#%EF%B8%8F-list-of-currently-available-widgets-in-yasb).
+and then paste it to the last of the file. 
+**SELECT THE NEWLY ADDED CODE AND TAB IT SO THAT IT MATCHES THE FORMAT.**
+
+Woahhh You Did it!
+If you want to tweak more than you are good to go now! >_<
+    `
+  },
+
+  {
     slug: "radiohead-and-cigarettes",
     title: "Radiohead and cigarettes",
     date: "2026-12-05",
