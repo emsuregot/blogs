@@ -22,13 +22,16 @@
 
 const posts = [
   {
-    slug: "join-my-discord-server",
-    title: "Join my Discord server.",
+    slug: "i-have-a-discord-server",
+    title: "I have a discord server!",
     date: "2026-12-06",
-    time: "01:11",
-    cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQHPT5EpLWbzB-RQpvup9b1SUbasb-JXVfB_EDmbEIOeQ&s=10",
+    time: "01:42",
+    cover: "https://eloutput.com/wp-content/uploads/2022/09/todo-sobre-discord.jpg",
     body: `
-I am back on discord.
+I created a new discord server !
+![](https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQHPT5EpLWbzB-RQpvup9b1SUbasb-JXVfB_EDmbEIOeQ&s=10)
+
+## yes
     `
   },
 
