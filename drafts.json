@@ -1,3 +1,19 @@
 {
-  "posts": []
+  "posts": [
+    {
+      "uid": "d-mx9w4c0q40ulq",
+      "edited": "2026-12-05T04:06:31.785Z",
+      "slug": "",
+      "title": "Samsung",
+      "date": "2026-12-05",
+      "time": "09:36",
+      "cover": "",
+      "excerpt": "",
+      "tags": "",
+      "category": "",
+      "draft": false,
+      "body": "",
+      "dirty": true
+    }
+  ]
 }
