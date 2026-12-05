@@ -22,13 +22,13 @@
 
 const posts = [
   {
-    slug: "hello-discord",
-    title: "Hello discord!",
+    slug: "join-my-discord-server",
+    title: "Join my Discord server.",
     date: "2026-12-06",
-    time: "00:45",
+    time: "01:11",
     cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQHPT5EpLWbzB-RQpvup9b1SUbasb-JXVfB_EDmbEIOeQ&s=10",
     body: `
-Hello discord wsp , this is a test for the server.
+I am back on discord.
     `
   },
 
