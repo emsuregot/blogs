@@ -1029,8 +1029,7 @@ const friends = {
    ========================================================================== */
 
 const writingCategories = [
-  { slug: "personal", title: "Personal", intro: "Life, thoughts and things I collect." },
-  { slug: "tech", title: "Tech", intro: "Code, apps and how things are made." },
+  { slug: "blogs", title: "Blogs", intro: "Life, thoughts, codes, happening" },
   { slug: "review", title: "Review", intro: "Products and services I've tried." },
   { slug: "articles", title: "Articles", intro: "Shorter pieces and quick notes." },
 ];
