@@ -22,17 +22,6 @@
 
 const posts = [
   {
-    slug: "test",
-    title: "test",
-    date: "2026-12-05",
-    time: "12:50",
-    cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR6w1nKc-c8W2mrVeG85Y9-Ekj9MXaSz9RtS6uWqWMe2ogVjuBfnvSuN5M&s=10",
-    body: `
-
-    `
-  },
-
-  {
     slug: "radiohead-and-cigarettes",
     title: "Radiohead and cigarettes",
     date: "2026-12-05",
