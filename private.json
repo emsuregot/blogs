@@ -1,0 +1,8 @@
+{
+ "v": 1,
+ "kdf": "PBKDF2-SHA256",
+ "iter": 600000,
+ "salt": "N/O8LZuiO0qBcqIZeW/upg==",
+ "iv": "iX9s18+TRtcJugj/",
+ "data": "GBL+WY5BxaGJ1U7EOjQD/fo0BPj0ztRVGY8ETpvcisNSq3yyBbzWe+p6kIPinq1sCvrrzhhxFF5XVls0v2BUPDbyzfC3LlEca3aygoqwRpBm1TtxyF7msJHTIAjflPhEN7e0Hffh4NQzOmXQagUlhEXERhyD1OtGqrs5k/6KcxVp+eEw+uozIsGwc1Qhfhc+Men4NBM9CoAzmOj5WULF2mE2TZQLo7pmK/ZCH9rS38BHrrhKFLYpdu0s/nhg+eLc41pLk0qGLxU0+Svvsr7YBfEzvpSW6REAYGyJPoMXrjsaK35ZsBB7IaMj2GnWd9sOyUq2GbCD7j4gsY9pwZYumgWnSGRfNO26DQ4ADf7EtrxUjP3eAdHe+slOr4Abf8uSLBJpZ2PHwvDUFUHNQgy3VDVqjtQBd8nAMDoiYjNrwne+tADT7g=="
+}
