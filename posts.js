@@ -29,6 +29,7 @@ const posts = [
     time: "11:43",
     cover: "https://jeffnet.blog/images/2026-12/image-mx9zo5jj.png",
     excerpt: "It turned out a bit long...",
+    tags: ["personal"],
     body: `
 # radiohead and cigarettes
 
@@ -66,7 +67,7 @@ That’s why I never finish the song or the cigarette feeling defeated. I walk b
     time: "09:36",
     cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSQdWNEUcj3W5HxnDDGCyr-9lg0Fkrp3aQKJirR7S0SIJcFekzPqMMdbsk&s=10",
     excerpt: "The Samsung SMX-C10 is a compact, standard-defination flash-memory camrecorder released in 2009.",
-    tags: ["camera"],
+    tags: ["camera","tech"],
     body: `
 ## Early days.
 Before smartphones became our everyday video cameras, compact pocket camrecorders ruled family vacations, school plays, and early Youtube vlogs.
@@ -119,7 +120,7 @@ https://youtu.be/XOVRO0t7CjI?si=y-rska_3o4P-h_qW
     slug: "how-i-built-my-own-blog",
     title: "How I built my own blog.",
     date: "2026-12-03",
-    category: "tech",
+    category: "blogs",
     time: "09:45",
     cover: "https://ik.imagekit.io/rhs5tvh3k/thumbnail%20how%20imade%20my%20web(1).png",
     excerpt: "Plain HTML, CSS and JavaScript. No framework, no database. Here is how jeffnet came together, and what broke on the way.",
@@ -228,10 +229,10 @@ https://youtu.be/NlSHtWlultI
     slug: "i-made-my-own-mp3-player",
     title: "I made my own Mp3 player",
     date: "2026-11-20",
-    category: "tech",
+    category: "blogs",
     time: "21:56",
     cover: "https://i.ibb.co/Q7dCNKGb/image.png",
-    tags: ["programming","project","mp3"],
+    tags: ["programming","project"],
     body: `
 ## Prelude
 How does it feel to pay some corporation to hear the music that doesn't belong to you, or it's something that you rent but don't own?
@@ -328,9 +329,10 @@ You can view the repo (It's fully open-source)
     slug: "demoooooo",
     title: "DEMOOOOOO",
     date: "2026-12-01",
+    category: "blogs",
     time: "12:34",
     cover: "https://ik.imagekit.io/rhs5tvh3k/bikim.png?updatedAt=1796104248477",
-    tags: ["test","demo","fun"],
+    tags: ["test"],
     body: `
 https://youtu.be/enlu4af_zEA
 
@@ -345,7 +347,7 @@ nothing else. watch the video
     category: "review",
     cover: "https://cdn.shopify.com/s/files/1/0633/0793/9943/files/f410860098b241a8a29f7d350f9bec87.jpg?v=1795700124&width=1200&height=1037&crop=center",
     excerpt: "wishlist 1",
-    tags: ["camera"],
+    tags: ["camera","tech"],
     body: `
 ## The hunger of vintage cameras will eat me someday.
 There's a dude on Discord who is like older than me and is like a crazy person collecting all the retro cameras with all the film rolls and stuff. He is one of my friends from Germany and is helping me out to choose the cameras for my collection. He is into SLR cameras. By stalking, I found that he had a club or a studio in Germany. He is such a cool dude with all the knowledge and suggestions about the cameras. 
@@ -368,7 +370,9 @@ i will continue.
     slug: "hello-world",
     title: "Hello, world",
     date: "2026-11-26",
+    category: "blogs",
     excerpt: "bot post",
+    tags: ["test"],
     body: `
 This is my first post. I wanted a quiet place of my own, with no feeds and no noise.
 
