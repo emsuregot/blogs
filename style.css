@@ -2123,47 +2123,20 @@ body.lightbox-open {
 
 
 /* ==========================================================================
-   Heading font: Dela Gothic One for headings only. It has a single weight,
-   so the bold is switched off to stop the browser faking it.
+   Dela Gothic One: only the title at the top of a blog post or article.
+   It has one weight, so bold is switched off to stop the browser faking it.
    ========================================================================== */
 
-:root {
-  --font-heading: "Dela Gothic One", "Source Serif 4", Georgia, serif;
-}
-
-.view-title,
-.article h1,
-.article h2,
-.article h3,
-.page h1,
-.page h2,
-.page h3,
-.editor h1,
-.post-item h2,
-.list-body h2,
-.pv-title,
-.pv-lock h1,
-.pv-item h2 {
-  font-family: var(--font-heading);
+.article h1 {
+  font-family: "Dela Gothic One", "Source Serif 4", Georgia, serif;
   font-weight: 400;
+  font-size: 1.875rem;
+  line-height: 1.25;
   letter-spacing: 0;
 }
 
-.article h1,
-.page h1,
-.editor h1,
-.view-title,
-.pv-title {
-  font-size: 1.875rem;
-  line-height: 1.25;
-}
-
 @media (max-width: 720px) {
-  .view-title,
-  .article h1,
-  .page h1,
-  .editor h1,
-  .pv-title {
+  .article h1 {
     font-size: 1.5rem;
   }
 }
