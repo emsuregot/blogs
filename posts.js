@@ -22,6 +22,63 @@
 
 const posts = [
   {
+    slug: "samsung-smx-c10",
+    title: "Samsung smx c10",
+    date: "2026-12-05",
+    category: "review",
+    time: "09:36",
+    cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSQdWNEUcj3W5HxnDDGCyr-9lg0Fkrp3aQKJirR7S0SIJcFekzPqMMdbsk&s=10",
+    excerpt: "The Samsung SMX-C10 is a compact, standard-defination flash-memory camrecorder released in 2009.",
+    tags: ["camera"],
+    body: `
+## Early days.
+Before smartphones became our everyday video cameras, compact pocket camrecorders ruled family vacations, school plays, and early Youtube vlogs.
+Released in *mid-2009*, the Samsung SMX-C10 stood out in a crowded market by pairing an eye-catching design with an angled lens built for comfort.
+
+## Design.
+![](https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS5lwXPwId4-lN-i5qVg7AZQJm70xDdGkn_pjughCEhlXYFDhAF0g0gfLE9&s=10)
+Most camrecorders of the late 2000s forced you to bend your wrist awkwardly to keep the lens level. Samsung solved this with a **25-degree Active Angle Lens**, letting your hand rest naturally while you film.
+
+- **Compact build** - weighing just 0.34lbs and measuring 1.52" x 2.22" x 4.5", it slips easily into a coat pocket or small bag.
+- **Touch of Color finish** - Borrowing from Samsung's HDTV lineup, the glossy shell blends deep black with subtle red accents for a sleek look.
+- **Swiveling 2.7-inch LCD** - The rotating screen makes low-angle and high-angle shots easy, even though it relies on physical buttons rather than touch controls.
+
+It was built for YouTube, and it has a direct button to upload.
+I bought it, and the expected delivery is Dec 8.
+
+## Strengths
+Reviewers and owners praised how light, simple, and travel-friendly the camcorder felt in everyday daylight. Its **160-minute battery life** and time-lapse, tho its not in use now who uses it, lol.
+
+- 720 x 480 video
+- H.264 compression
+- SD or SDHC memory card
+- Flexible charging
+
+## limitations
+
+- No hd videos 
+- Weak low-light performances
+- No external mic jack
+
+A few videos I watch - 
+
+## Demo.
+
+https://youtu.be/4X7OcitmNDc?si=fdsXwmiwHOWBGNf6
+
+https://youtu.be/mpR3_IMRfrA?si=hhV6XA2HGOLUpPQd
+
+https://youtu.be/OtnJSSI5Mtg?si=pGUdN5s38dtE5BkP
+
+## Footages.
+
+https://youtu.be/hpultTPJRZo?si=jbS1fusHx2Cvwr7N
+https://youtu.be/ImMobQ8tLrM?si=Ojw1tXEasbax4G_9
+https://youtu.be/XOVRO0t7CjI?si=y-rska_3o4P-h_qW
+    `
+  },
+
+  {
     slug: "how-i-built-my-own-blog",
     title: "How I built my own blog.",
     date: "2026-12-03",
