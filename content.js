@@ -589,17 +589,6 @@ const changelog = {
   entries: [
     {
       date: "2026-12-04",
-      time: "20:59",
-      tag: "New",
-      id: "new-buttonpage",
-      title: "A new Buttons page",
-      body: `
-- A new [buttons](#/buttons) page, with a few links to my other sites and social accounts.
-- The buttons are also in the sidebar, under Me.
-`
-    },
-    {
-      date: "2026-12-04",
       time: "09:00",
       tag: "New",
       id: "share-schedule-uploads",
@@ -896,7 +885,6 @@ const banners = {
   bookmarks: "https://i.ibb.co/gcshb34/bookmarks-banner.png",
   gears: "https://i.ibb.co/b58fGQww/gears-banner.png",
   now: "https://i.ibb.co/xtgYfws9/now-banner.png",
-  buttons: "https://ik.imagekit.io/rhs5tvh3k/artphotosmediabookmarks.png",
 
   writing: "https://i.ibb.co/yFZK8qNz/Untitled-Artwork-4-1.png"
 
@@ -1037,6 +1025,7 @@ const writingCategories = [
   { slug: "personal", title: "Personal", intro: "Life, thoughts and things I collect." },
   { slug: "tech", title: "Tech", intro: "Code, apps and how things are made." },
   { slug: "review", title: "Review", intro: "Products and services I've tried." },
+  { slug: "articles", title: "Articles", intro: "Shorter pieces and quick notes." },
 ];
 
 
@@ -1111,11 +1100,8 @@ const buttons = {
     { name: "No ads", url: "https://jeffnet.blog/", image: "buttons/noads.png" },
     { name: "Guestbook", url: "https://jeffnet.blog/index.html#/guestbook", image: "buttons/guestbook.png" },
     { name: "Film lives", url: "https://35mmc.com", image: "buttons/film.png" },
-    { name: "My blogs", url: "#/writing", image: "buttons/blogs-button.png" },
     // Add a button you like without a picture: it is drawn as a plain text button.
-    { name: "Neocities", url: "https://neocities.org/", image: "buttons/neocites.png" },
-    { name: "Wiby", url: "https://wiby.me/", image: "buttons/wiby.png" },
-    { name: "Button World", url: "https://88x31.datakra.sh/", image: "buttons/buttonworld.png" },
-    { name : "Button maker", url: "https://dearstar.neocities.org/buttonmaker", image: "buttons/button-button.gif"}
+    { name: "Neocities", url: "https://neocities.org/" },
+    { name: "Wiby", url: "https://wiby.me/" }
   ]
 };

@@ -1,0 +1,277 @@
+/* The private blog: a quiet single column, no sidebar. */
+
+.pv-shell {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 56px 24px 96px;
+}
+
+.pv-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 40px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.pv-head .site-name {
+  font-size: 1.125rem;
+}
+
+.pv-tag {
+  margin-left: 8px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.pv-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.pv-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.pv-lock h1,
+.pv-title {
+  margin: 0 0 8px;
+  font-size: 2.125rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.pv-lock p {
+  color: var(--muted);
+}
+
+.pv-form {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.pv-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.pv-form input:focus {
+  border-color: var(--text);
+  outline: 0;
+}
+
+.pv-form button,
+.pv-btn {
+  padding: 8px 18px;
+  border: 1px solid var(--text);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.pv-form button:hover,
+.pv-btn:hover {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.pv-form button:disabled,
+.pv-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pv-msg {
+  min-height: 1.5em;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.pv-msg.is-error {
+  color: #e6333f;
+}
+
+.pv-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pv-item {
+  padding: 24px 0;
+  border-top: 1px solid var(--border);
+}
+
+.pv-item:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+.pv-item h2 {
+  margin: 0 0 4px;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.pv-item a {
+  text-decoration: none;
+}
+
+.pv-item a:hover {
+  text-decoration: underline;
+}
+
+.pv-article img {
+  display: block;
+  max-width: 100%;
+  margin: 0 0 1.4em;
+  border-radius: 4px;
+}
+
+.pv-article blockquote {
+  margin: 1.6em 0;
+  padding-left: 20px;
+  border-left: 2px solid var(--border);
+  color: var(--muted);
+  font-style: italic;
+}
+
+.pv-article blockquote p {
+  margin: 0;
+}
+
+/* Editor */
+
+.pv-editor {
+  max-width: 1080px;
+}
+
+.pv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.pv-bar .pv-msg {
+  flex: 1;
+  margin: 0;
+  min-width: 200px;
+}
+
+.pv-grid {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 32px;
+}
+
+.pv-posts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pv-posts button {
+  padding: 6px 8px;
+  border: 0;
+  border-left: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pv-posts button.is-active {
+  border-left-color: var(--text);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.pv-field {
+  display: block;
+  margin-bottom: 16px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.pv-field input,
+.pv-field textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.pv-field textarea {
+  min-height: 320px;
+  resize: vertical;
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+}
+
+.pv-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.pv-preview {
+  margin-top: 24px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.pv-details {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.pv-details summary {
+  cursor: pointer;
+}
+
+@media (max-width: 800px) {
+  .pv-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pv-shell {
+    padding: 32px 20px 72px;
+  }
+}   
