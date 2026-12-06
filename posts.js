@@ -28,6 +28,7 @@ const posts = [
     category: "articles",
     time: "10:20",
     cover: "https://sm.ign.com/ign_in/guide/w/what-is-di/what-is-discord-what-is-stream-attenuation_g3a7.jpg",
+    tags: ["tech"],
     body: `
 ## What jeffnet is?
 
