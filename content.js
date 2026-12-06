@@ -76,6 +76,7 @@ const socialLinks = [
   { label: "GitHub", url: "https://github.com/emsuregot/" },
   { label: "LinkedIn", url: "https://www.linkedin.com/in/jumandeep" },
   { label: "Instagram", url: "https://www.instagram.com/emsuregot/" },
+  { label: "Discord Server", url: "https://discord.gg/5DxXADgf2N"},
 ];
 
 // Extra pages. Each one gets its own address, a link in the sidebar and a link
