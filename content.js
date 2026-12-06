@@ -43,6 +43,7 @@ There is nothing fancy here. I keep it simple and straight forward, cause i resp
 - **Into:** coding, photography, editing, cinematography and music
 - **Setup:** on Linux since I was 12, with a pile of [gears](#/gears) I use daily
 - **Find me:** [GitHub](https://github.com/emsuregot/), [Instagram](https://www.instagram.com/emsuregot/) and [LinkedIn](https://www.linkedin.com/in/jumandeep)
+- **Join our community on discord:** [discord.gg/5DxXADgf2N](https://discord.gg/5DxXADgf2N)
 
 ## What I make
 I build small desktop apps for myself, mostly black and terminal-style: a task manager with a water tracker, a music player, a YouTube player, and an ASCII art generator. They are all on the [projects](#/projects) page.
