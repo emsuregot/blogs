@@ -1,3 +1,19 @@
 {
-  "posts": []
+  "posts": [
+    {
+      "uid": "d-mxd8iyzlekhmh",
+      "edited": "2026-12-07T12:17:15.225Z",
+      "slug": "",
+      "title": "New year, New bullshit.",
+      "date": "2026-12-07",
+      "time": "17:46",
+      "cover": "",
+      "excerpt": "",
+      "tags": "",
+      "category": "articles",
+      "draft": false,
+      "body": "",
+      "dirty": true
+    }
+  ]
 }
