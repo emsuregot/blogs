@@ -524,7 +524,7 @@ const media = {
   //   isbn      optional, for books. The cover is found for you if you give no image.
   //   tmdb      optional, for movies. The number in the movie's themoviedb.org address.
   items: [
-{ type: "movie", title: "Sex Drive", status: "Watching", year: 2008, rating: 9},
+{ type: "movie", title: "Sex Drive", status: "Watched", year: 2008, rating: 9},
 { type: "movie", title: "Accepted", status: "Watched", year: 2006, rating: 9},
 { type: "movie", title: "The girl next door", status: "Watched", year: 2004, rating: 9},
 { type: "movie", title: "Orange County", status: "Watched", year: 2002, rating: 9},
