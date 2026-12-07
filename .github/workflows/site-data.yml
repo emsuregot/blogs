@@ -1,15 +1,14 @@
-name: Update site data
+name: Site data
 
-# After every push, save the commit list and the picture list as small files the site reads.
 on:
   push:
     branches: [main]
     paths-ignore:
       - changelog-auto.json
       - photos-auto.json
+      - media-auto.json
   workflow_dispatch:
 
-# The editor makes several commits in a row when you publish. Only the newest run matters.
 concurrency:
   group: site-data
   cancel-in-progress: true
@@ -19,7 +18,7 @@ permissions:
   pages: write
 
 jobs:
-  update:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,21 +29,27 @@ jobs:
       - name: Build the lists
         run: node .github/scripts/site-data.js
 
-      - name: Save them, and publish the site
+      - name: Find movie posters
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+        run: node .github/scripts/media-posters.js
+
+      - name: Save
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add changelog-auto.json photos-auto.json
+          git add changelog-auto.json photos-auto.json media-auto.json
           if git diff --cached --quiet; then
             echo "Nothing changed."
             exit 0
           fi
           git commit -m "Update site data"
-          for attempt in 1 2 3; do
+          for i in 1 2 3 4; do
             git pull --rebase origin main && git push origin HEAD:main && break
-            echo "Push failed (try $attempt), trying again..."
             sleep 3
           done
-          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || true
+
+      - name: Rebuild the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST repos/${GITHUB_REPOSITORY}/pages/builds || true

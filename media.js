@@ -350,6 +350,19 @@ function mediaMerge(own, fromAnilist) {
    for you. A poster you add yourself always wins. The key goes in content.js.
    ========================================================================== */
 
+// Posters found ahead of time by a GitHub job (.github/scripts/media-posters.js) and saved in
+// media-auto.json. They load from your own site, so nothing has to reach TMDB in the browser.
+async function mediaStaticLoad() {
+  try {
+    const response = await fetch(siteRoot + "media-auto.json?v=" + Math.floor(Date.now() / 60000), { cache: "no-cache" });
+    const data = response.ok ? await response.json() : {};
+
+    return data && typeof data === "object" ? data : {};
+  } catch (error) {
+    return {};
+  }
+}
+
 const MEDIA_TMDB_STORE = "tmdbPosters";
 const MEDIA_TMDB_DAY = 24 * 60 * 60 * 1000;
 
@@ -556,13 +569,8 @@ async function renderMedia(startTab) {
   let items = settings.items.map(mediaNormalize);
   let active = startTab || "all";
 
-  // Movies with no picture of their own get a poster from TMDB. Ones looked up before show at once.
-  const wantPoster = settings.tmdb ? items.filter(mediaWantsPoster) : [];
-  const toLookUp = mediaTmdbFromCache(wantPoster);
-
-  if (wantPoster.length > 0) {
-    credit.textContent = "Movie posters from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.";
-  }
+  // Movies with no picture of their own get a poster: first from media-auto.json, then (if a key is set) from TMDB.
+  const staticPosters = mediaStaticLoad();
 
   function draw() {
     // A tab with nothing in it falls back to All.
@@ -601,20 +609,50 @@ async function renderMedia(startTab) {
 
   draw();
 
-  if (toLookUp.length > 0) {
+  staticPosters.then(function (found) {
+    const wanting = items.filter(mediaWantsPoster);
+    let used = false;
+
+    wanting.forEach(function (item) {
+      const entry = found[mediaTmdbKey(item)];
+
+      if (entry && entry.image) {
+        mediaTmdbApply(item, entry);
+        used = true;
+      }
+    });
+
+    if (body !== document.getElementById("media-body")) {
+      return;
+    }
+
+    if (used) {
+      draw();
+    }
+
+    // Anything still without a poster is looked up live, if a TMDB key is set.
+    const wantPoster = settings.tmdb ? items.filter(mediaWantsPoster) : [];
+    const toLookUp = mediaTmdbFromCache(wantPoster);
+
+    if (used || wantPoster.length > 0) {
+      credit.textContent = "Movie posters from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.";
+    }
+
+    if (toLookUp.length === 0) {
+      return;
+    }
+
     mediaTmdbFill(settings.tmdb, toLookUp, function () {
-      // Someone may have gone to another page while it was loading.
       if (body === document.getElementById("media-body")) {
         draw();
       }
     }).catch(function (error) {
-      if (credit === document.getElementById("media-credit")) {
-        credit.textContent = error.message === "key"
-          ? "Couldn't load posters from TMDB. Check the key in content.js."
-          : "Couldn't load some posters from TMDB right now.";
+      // Posters from media-auto.json are already showing, so a failed live lookup stays quiet.
+      if (credit === document.getElementById("media-credit") && error.message === "key") {
+        credit.textContent = "Couldn't load posters from TMDB. Check the key.";
       }
     });
-  }
+  });
 
   if (!settings.anilist) {
     return;
