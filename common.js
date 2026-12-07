@@ -409,19 +409,19 @@ async function loadAutoChangelog() {
 
 // The Now page, with its history of snapshots (see the "nowFeed" block in content.js).
 function nowSettings() {
-  if (typeof nowFeed === "undefined" || !nowFeed) {
-    return null;
-  }
+  const url = typeof nowSite === "string" ? nowSite.trim() : "";
+  const feed = typeof nowFeed === "undefined" || !nowFeed ? {} : nowFeed;
+  const entries = Array.isArray(feed.entries) ? feed.entries : [];
 
-  const entries = Array.isArray(nowFeed.entries) ? nowFeed.entries : [];
-
-  if (entries.length === 0) {
+  // Now lives on its own site (nowSite in content.js). Without one, the old built-in page is used.
+  if (!url && entries.length === 0) {
     return null;
   }
 
   return {
-    page: nowFeed.page || "now",
-    title: nowFeed.title || "Now",
+    page: feed.page || "now",
+    title: feed.title || "Now",
+    url: url,
     entries: newestFirst(entries)
   };
 }
@@ -490,7 +490,7 @@ function updateStamps() {
     found[log.page] = entryStamp(written[0]);
   }
 
-  if (now) {
+  if (now && now.entries.length > 0) {
     found[now.page] = entryStamp(now.entries[0]);
   }
 
@@ -1018,7 +1018,7 @@ function siteNav() {
 
   [artSettings(), newsletterSettings(), contactSettings(), bookmarkSettings(), changelogSettings(), nowSettings(), friendsSettings(), buttonsSettings(), guestbookSettings()].forEach(function (settings) {
     if (settings && !pages.some(function (page) { return page.slug === settings.page; })) {
-      items.push({ label: settings.title, route: settings.page });
+      items.push({ label: settings.title, route: settings.page, url: settings.url || "" });
     }
   });
 
@@ -1094,6 +1094,11 @@ function navTree() {
 }
 
 function navLinkHtml(item) {
+  // A page that lives on its own site (like Now) links straight there.
+  if (item.url) {
+    return '<a href="' + escapeHtml(item.url) + '" data-route="' + escapeHtml(item.route) + '">' + escapeHtml(item.label) + "</a>";
+  }
+
   return '<a href="' + pageUrl("#/" + item.route) + '" data-route="' + escapeHtml(item.route) + '">' + escapeHtml(item.label) + "</a>";
 }
 

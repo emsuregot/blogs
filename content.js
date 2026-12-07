@@ -802,6 +802,9 @@ const changelog = {
    Delete this whole block to use a plain "Now" page in "pages" instead.
    ========================================================================== */
 
+// Now lives on its own site. Edit the entries in the "now" repo (now.js), not here.
+const nowSite = "https://now.jeffnet.blog/";
+
 const nowFeed = {
   page: "now",
   title: "Now",

@@ -1215,7 +1215,7 @@ function renderHome() {
 
   // Every page of the site, followed by your own links.
   const pageLinks = siteNav().map(function (item) {
-    return { label: item.label, url: "#/" + item.route };
+    return { label: item.label, url: item.url || "#/" + item.route };
   });
 
   const links = pageLinks.concat(socialLinks, feedLinks()).map(function (item) {
@@ -2957,6 +2957,10 @@ function handleRoute() {
     if (focusThreadEntry(parts[1]) && shown) {
       return;
     }
+  } else if (nowSettings() && nowSettings().url && page === nowSettings().page) {
+    // Now has its own site. Old links like #/now/exam-season go to the same entry there.
+    location.replace(nowSettings().url + (parts[1] ? "#" + parts[1] : ""));
+    return;
   } else if (nowSettings() && page === nowSettings().page) {
     const shown = Boolean(document.getElementById("thread-now"));
 
