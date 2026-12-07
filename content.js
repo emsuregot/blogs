@@ -524,9 +524,10 @@ const media = {
   //   isbn      optional, for books. The cover is found for you if you give no image.
   //   tmdb      optional, for movies. The number in the movie's themoviedb.org address.
   items: [
-    // { type: "anime", title: "An anime I'm watching", status: "Watching", progress: 8, total: 12, year: 2026, rating: 9, image: "https://picsum.photos/id/1011/400/600" },
-    // { type: "anime", title: "An anime I finished", status: "Completed", year: 2024, rating: 8, image: "https://picsum.photos/id/1015/400/600" },
+{ type: "movie", title: "Sex Drive", status: "Watching", year: 2008, rating: 9},
 { type: "movie", title: "Accepted", status: "Watched", year: 2006, rating: 9},
+{ type: "movie", title: "The girl next door", status: "Watched", year: 2004, rating: 9},
+{ type: "movie", title: "Orange County", status: "Watched", year: 2002, rating: 9},
 { type: "movie", title: "The perfect score", year:2004, status: "On hold"},
 { type: "movie", title: "Road Trip", year: 2000, status: "Watched", rating: 9},
 { type: "movie", title: "EuroTrip", year: 2004, status: "Watched", rating: 9},
@@ -563,6 +564,7 @@ const bookmarks = {
   title: "Bookmarks",
   intro: "Sites and tools I keep coming back to.",
   items: [
+    { title: "Film cam India", url: "https://www.filmcam.in/", category: "Photography", note: "Film cameras, film and accessories in India." },
     { title: "MDN Web Docs", url: "https://developer.mozilla.org", category: "Code", note: "Where I look things up when I forget how the web works." },
     { title: "Can I use", url: "https://caniuse.com", category: "Code", note: "Checks whether a browser feature is safe to use." },
     { title: "Coolors", url: "https://coolors.co", category: "Design", note: "Colour palettes in a few seconds." },
