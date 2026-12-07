@@ -1,5 +1,17 @@
 [
  {
+  "date": "2026-12-07T19:23:26+05:30",
+  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
+ },
+ {
+  "date": "2026-12-07T18:36:44+05:30",
+  "message": "fixed the poster logic"
+ },
+ {
+  "date": "2026-12-07T12:39:26Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-07T18:09:11+05:30",
   "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
  },
@@ -1186,17 +1198,5 @@
  {
   "date": "2026-11-28T21:15:58+05:30",
   "message": "project links updated on the js file"
- },
- {
-  "date": "2026-11-28T20:49:38+05:30",
-  "message": "Delete post: test"
- },
- {
-  "date": "2026-11-28T20:49:35+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-11-28T20:49:34+05:30",
-  "message": "Publish: Yashica Electro 35 CC"
  }
 ]
