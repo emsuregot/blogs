@@ -1,5 +1,17 @@
 [
  {
+  "date": "2026-12-08T08:47:29+05:30",
+  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
+ },
+ {
+  "date": "2026-12-08T08:26:31+05:30",
+  "message": "added superbad to the movie list"
+ },
+ {
+  "date": "2026-12-07T17:13:30Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-07T22:43:06+05:30",
   "message": "sex drive movie completely watched"
  },
@@ -1186,17 +1198,5 @@
  {
   "date": "2026-11-28T22:18:31+05:30",
   "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-11-28T22:14:43+05:30",
-  "message": "Delete post: a-walk-by-the-river"
- },
- {
-  "date": "2026-11-28T22:14:40+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-11-28T22:14:39+05:30",
-  "message": "Publish: Hello, world"
  }
 ]

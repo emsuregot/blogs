@@ -33,5 +33,10 @@
     "image": "https://image.tmdb.org/t/p/w342/iLdO4PwbZCCQSa9rchZMwuJm9xe.jpg",
     "year": "2004",
     "url": "https://www.themoviedb.org/movie/9352"
+  },
+  "superbad|2007": {
+    "image": "https://image.tmdb.org/t/p/w342/ek8e8txUyUwd2BNqj6lFEerJfbq.jpg",
+    "year": "2007",
+    "url": "https://www.themoviedb.org/movie/8363"
   }
 }
