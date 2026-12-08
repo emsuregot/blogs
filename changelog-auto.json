@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-08T11:43:17+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-08T06:12:23Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-08T11:42:14+05:30",
   "message": "Save drafts"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-11-29T12:51:32+05:30",
   "message": "updated few links, added illustrations"
- },
- {
-  "date": "2026-11-29T10:56:45+05:30",
-  "message": "updated image in about page"
- },
- {
-  "date": "2026-11-29T10:04:44+05:30",
-  "message": "changed the updated date"
  }
 ]
