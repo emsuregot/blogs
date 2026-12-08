@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-08T11:42:14+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-08T06:07:19Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-08T11:37:12+05:30",
   "message": "Save drafts"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-11-29T10:04:44+05:30",
   "message": "changed the updated date"
- },
- {
-  "date": "2026-11-29T09:55:12+05:30",
-  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-11-29T09:55:06+05:30",
-  "message": "updated music page and written few texts on the now page"
  }
 ]
