@@ -22,13 +22,145 @@
 
 const posts = [
   {
+    slug: "losing-the-art-of-reading",
+    title: "Losing the Art of Reading",
+    date: "2026-12-07",
+    category: "blogs",
+    time: "12:30",
+    cover: "https://i.pinimg.com/736x/4b/2c/f7/4b2cf785a109ad5833384bcad6e5b426.jpg",
+    body: `
+I think I’m slowly losing my ability to read. Not in the literal sense. I can still see the words, understand the sentences, and get through an article if I really need to. But something has changed. Reading used to feel natural to me. I could pick up something long and just disappear into it. A paragraph would lead to another, and before I knew it, an hour had passed. I didn't have to force myself to concentrate. I didn't have to constantly fight the urge to check my phone. I was simply there, reading. Now, even a few paragraphs can feel like work.
+
+I'll open an article because I genuinely want to read it, get through the first few lines, and then suddenly my brain starts looking for an escape. Maybe I'll check my phone, open another tab, scroll through something, or tell myself I'll come back to it later. Sometimes I don't even realize I've stopped reading. My eyes have gone through the words, but my mind has already wandered somewhere else. The worst part is reaching the end of a paragraph and realizing I have no idea what I just read. So I go back and read it again, slightly irritated at myself.
+
+The strange thing is that I don't think I've stopped loving information. If anything, I consume more of it than ever. I'm constantly surrounded by articles, videos, posts, comments, news, conversations, and opinions. But almost all of it comes to me already compressed. A thirty-second video explains something that could have taken ten minutes to understand. A post summarizes an entire argument. A headline gives me the conclusion before I've even had the chance to become curious about the subject. Everything is fast, immediate, and designed to keep moving. Somewhere along the way, I think I became too comfortable with that.
+
+Reading asks something different from me. It asks me to stay with an idea. It asks me to follow a thought even when it isn't immediately exciting. It asks me to remember what came before and understand why the next sentence exists. It requires patience, and I don't think I've been very patient lately. I want the point immediately. I want the interesting part. I want the conclusion. I want everything neatly packaged and handed to me. I don't want to walk through the entire forest anymore. I want someone to drop me directly at the viewpoint.
+
+And I have to admit that I've contributed to this myself. It would be easy to blame social media, short-form content, algorithms, and smartphones for destroying my attention span, but I made the choices too. Every time I abandoned something slightly boring for something immediately stimulating, I was teaching myself that boredom wasn't worth tolerating. Every time I checked my phone while reading, I was telling my brain that whatever was happening on the screen was more important than the words in front of me. Every time I chose an easy piece of content instead of something that required effort, I made the easier choice feel more natural the next time.
+
+AI has made this even more complicated for me. I have started generating things instead of writing them myself. Sometimes it's because it's faster. Sometimes I don't know how to begin. Sometimes I have an idea in my head but don't know how to turn it into words, so asking AI to do it feels easier. And there is something uncomfortable about realizing that I can generate polished paragraphs in seconds while my own ability to sit down and struggle through a paragraph is getting weaker. I am surrounded by words and producing more words than ever, yet sometimes I feel like I'm losing my relationship with my own words.
+
+I don't want that. I want to write badly before I write well. I want to struggle with a sentence and then rewrite it. I want to have an idea that sounds stupid at first and slowly figure out what I actually mean. I want to find my own way of saying things. I don't want every thought I have to pass through a machine before it becomes something I can express. AI is incredibly useful, and I don't think using it is inherently wrong, but I don't want to use it as a replacement for the part of my brain that is supposed to learn how to think and write.
+
+I also find myself strangely jealous of people in Europe and the reading habits I see around them. Maybe I romanticize it. I'm sure plenty of people there spend their entire commute staring at their phones too. I know that. But whenever I see people reading on trains, sitting in cafés with books, reading in parks or carrying a book around as casually as they would carry a pair of headphones, I feel a little jealous. What I envy isn't necessarily the number of books they read. It's how ordinary reading seems in those images. It looks like something that simply belongs in everyday life. Nobody needs to announce that they're reading. Nobody needs a challenge or a productivity system to make it happen. They just sit down and read.
+
+Maybe I'm jealous because I wish reading felt that normal to me. I wish I could sit somewhere for an hour with a book without feeling like I'm missing something happening online. I wish I could travel somewhere and naturally reach for a book instead of my phone. I wish I could be bored and not immediately try to kill the boredom. I know the reality is obviously more complicated than the picture I have in my head, but that picture still represents something I want. I want reading to become an ordinary part of my life again rather than something I constantly tell myself I should be doing.
+
+Because reading isn't just another hobby for me. It feels connected to the kind of person I want to become. I want to be someone who can concentrate for a long time, someone who can follow an idea without needing constant stimulation, someone who can finish something difficult, someone who can think through a complicated subject and actually form an opinion about it. And I want to be able to write my own thoughts. Not perfectly, not elegantly every time, but genuinely. I want my words to sound like they came from me because they did.
+
+I don't think I've permanently lost the ability to read. At least I hope I haven't. Maybe I've simply neglected it for long enough that it feels unfamiliar. Maybe attention is something that can be rebuilt. Maybe writing is something that can be relearned. I don't need to suddenly become the person who reads fifty books a year or spends every evening with a novel. I just need to start giving my brain the opportunity to stay with something again.
+
+But I don't want to start right now just because I've written all of this. I have exams to deal with first. I know myself well enough to know that if I turn this into another giant self-improvement project, I'll probably make a huge plan, follow it for a few days, fail once, and then abandon the whole thing. So after my exams, I want to start slowly. Day by day. A few pages. A little writing. One article that I actually finish. One paragraph that I write entirely myself. No dramatic transformation, no impossible targets. Just practice.
+
+I will probably get distracted. I'll probably read the same paragraph twice. I'll probably reach for my phone. I'll probably write things that sound terrible. But I want to let myself do all of that. The point isn't to become perfect at reading or writing. The point is to start using those parts of myself again.
+
+Maybe one day I'll stop being jealous when I see someone reading on a train or sitting alone with a book in a café. Maybe I'll still envy it a little, but instead of thinking that I wish I had that life, I'll realize that I have built my own version of it. Maybe I'll be the person sitting there with a book. Maybe I'll have my phone beside me and choose not to pick it up. Maybe I'll write something in my own words afterward, even if those words aren't particularly impressive.
+
+I think that's what I want more than anything. I don't want to outsource my attention, my thoughts, and my words forever. I want them back. And after my exams, I'm going to start taking them back slowly, day by day, page by page, sentence by sentence. I don't know how long it will take, but I will do it.
+    `
+  },
+
+  {
+    slug: "discord-jeffnet",
+    title: "Discord - Jeffnet",
+    date: "2026-12-06",
+    category: "articles",
+    time: "10:20",
+    cover: "https://sm.ign.com/ign_in/guide/w/what-is-di/what-is-discord-what-is-stream-attenuation_g3a7.jpg",
+    body: `
+## What jeffnet is?
+
+jeffnet is the official Discord bot for the jeffnet community and for my blog at [jeffnet.blog](https://jeffnet.blog). It posts new blog posts and site updates, gives out ping roles, helps the staff moderate, and hands out cookies when people say thanks.
+
+It is a small hobby project that I run on free hosting. It is not a company service, so this post keeps the rules simple and says plainly what the bot does with your data.
+
+Its avatar is a doodle of my face, the same one I use as the favicon of this site and the icon of the [Discord server](https://discord.gg/5DxXADgf2N).
+
+## What it can do
+
+Most commands work as slash commands. Many also work as text with the \`j!\` prefix, and \`/help\` lists everything.
+
+| Area | What you get |
+| --- | --- |
+| Website | New posts from the blog feed, changes from the site changelog, \`/latest\` and \`/changelog\` |
+| Announcements and roles | \`/announce\`, \`/message\`, ping roles you can join with \`/subscribe\`, and role buttons |
+| Community | Cookies (\`/thank\`, \`/cookies\`, \`/leaderboard\`), polls, suggestions, welcome messages, AFK status |
+| Moderation | Warnings, timeouts, kicks, bans, purge, slowmode, channel lock, and a mod log |
+| Everyday | \`/ping\`, \`/whoami\`, \`/userinfo\`, \`/serverinfo\`, reminders, coin flip, dice, 8ball |
+
+Staff-only commands check Discord permissions. Moderation commands also refuse to act on people whose role is equal to or above the staff member's, and on the server owner.
+
+## Privacy policy
+
+jeffnet stores only what its features need, keeps it in one small file, and does not sell it or share it with anyone for advertising. It has no analytics and no tracking.
+
+**What it stores**
+
+| Data | Why | How long |
+| --- | --- | --- |
+| Server, channel and role IDs that staff set up (mod log, welcome, suggestions, ping roles, feed channels) | So settings survive a restart | Until staff change or remove them |
+| RSS feed links and the IDs of posts already announced | To avoid posting the same item twice | Until the feed is removed |
+| Warnings: your Discord user ID, the reason, and the moderator's ID | Moderation history | Until staff clear them |
+| Cookie counts, linked to your Discord user ID | Cookies and the leaderboard | Until you ask me to delete them |
+| AFK status: your user ID, your note and the start time | To tell people you are away | Until your next message in that server |
+| Original channel permissions, for locked channels | To restore a channel on unlock | Until the channel is unlocked |
+| The bot's own status messages | The text under its name | Until the owner changes them |
+
+Reminders you set with \`/remind\` are held in memory only and are forgotten when the bot restarts.
+
+**What it reads**
+
+The bot can read the text of messages in servers where it is added, but it only acts on three things: commands that start with the prefix, a message that starts with the word "afk", and a "thanks" that mentions or replies to someone. It does not save your messages. What it keeps is limited to what the table above lists, plus text you give a command on purpose, such as a warning reason or an AFK note.
+
+It does not store direct messages sent to it.
+
+**Where your data shows up**
+
+- The mod log. If staff choose a log channel, the bot posts moderation actions there with the member, the moderator and the reason. Text sent with \`/message\` is posted there too.
+- Direct messages. A warning is sent to the warned member. \`/message\` can also DM a member, and these are labelled as coming from the server's staff.
+- The leaderboard. \`/leaderboard\` shows cookie counts by member.
+
+**Where it lives**
+
+The data file is stored with a free third-party bot host, so that host's systems hold it and its staff could technically access it. Discord itself handles everything you do on Discord, under [Discord's own privacy policy](https://discord.com/privacy).
+
+The bot also downloads public files from jeffnet.blog, and the feed links that staff add, so those sites can see the host's connection.
+
+**Your choices**
+
+Ask me to delete your data, such as your cookie count, and I will. Staff can clear warnings with \`/clearwarnings\`. Removing jeffnet from a server stops it collecting new data there, but it does not erase what it already saved, so ask me if a server wants that data deleted.
+
+Discord requires users to be at least 13, or older where local law says so. jeffnet is not meant for anyone below that age.
+
+## Terms and conditions
+
+By using jeffnet, or by being in a server where it runs, you agree to these terms. If you do not agree, stop using the bot and ask the server staff to remove it.
+
+- Follow Discord's rules. You must follow [Discord's Terms of Service](https://discord.com/terms) and [Community Guidelines](https://discord.com/guidelines) whenever you use the bot.
+- Use it fairly. Do not spam its commands, try to break it, get around its permission checks, or use it to harass or harm others.
+- Staff are responsible for their actions. People with Administrator, Manage Server, Manage Roles or moderation permissions decide how to use warnings, bans, announcements and messages. The bot only carries out what they ask. Moderation decisions are the server staff's, not mine.
+- Cookies are for fun. They have no value, cannot be exchanged for anything and can be reset or removed at any time.
+- No guarantee that it stays online. The bot runs on free hosting that can restart, pause or disappear. I may change, add or remove features at any time, and data may be lost.
+- Provided as is. I make no promise that the bot is error-free. To the extent the law allows, I am not responsible for losses that come from using it or from it being unavailable.
+- I can refuse service. I may block a user or a server that abuses the bot.
+- Changes. I may update these terms and the privacy policy. The date below shows the latest version, and continued use after a change means you accept it.
+
+## Contact and changes
+
+For data deletion requests, questions or bug reports, use the [contact page](https://jeffnet.blog/index.html#/contact) on this site or message me in the [Discord server](https://discord.gg/5DxXADgf2N).
+
+This policy was last updated on 6 December 2026. If it changes in a way that matters, I will say so in the server and in the [changelog](https://jeffnet.blog/index.html#/changelog).
+    `
+  },
+
+  {
     slug: "jeffnet-discord-info",
     title: "Jeffnet - Discord [info]",
     date: "2026-12-06",
     category: "articles",
     time: "10:20",
     cover: "https://sm.ign.com/ign_in/guide/w/what-is-di/what-is-discord-what-is-stream-attenuation_g3a7.jpg",
-    tags: ["tech"],
     body: `
 ## What jeffnet is?
 
