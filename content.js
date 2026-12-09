@@ -1155,7 +1155,7 @@ const buttons = {
     { name: "Guestbook", url: "https://jeffnet.blog/index.html#/guestbook", image: "buttons/guestbook.png" },
     { name: "Film lives", url: "https://35mmc.com", image: "buttons/film.png" },
     // Add a button you like without a picture: it is drawn as a plain text button.
-    { name: "Neocities", url: "https://neocities.org/" },
-    { name: "Wiby", url: "https://wiby.me/" }
+    { name: "Neocities", url: "https://neocities.org/", image: "buttons/neocites.png" },
+    { name: "Wiby", url: "https://wiby.me/", image: "buttons/wiby.png" }
   ]
 };
