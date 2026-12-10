@@ -40,7 +40,7 @@ function renderInline(text) {
       return keep('<a href="' + escapeHtml(href) + '"' + attributes + ">" + saved[Number(picture[1])] + "</a>");
     }
 
-    return keep(linkHtml(label, url));
+    return keep(linkHtml(label, url, true));
   });
 
   // `code`
@@ -50,7 +50,7 @@ function renderInline(text) {
 
   // https://bare-links.com
   result = result.replace(/https?:\/\/[^\s<]*[^\s<.,;:!?)]/g, function (url) {
-    return keep(linkHtml(url, url));
+    return keep(linkHtml(url, url, true));
   });
 
   result = escapeHtml(result);
@@ -2141,7 +2141,8 @@ function renderEditor() {
           <label>Title <input id="e-title" type="text"></label>
           <p class="slug-hint" id="e-slug"></p>
           <label>Category <select id="e-category"></select></label>
-          <label>Tags (separated by commas) <input id="e-tags" type="text"></label>
+          <label>Tags (separated by commas) <input id="e-tags" type="text" autocomplete="off"></label>
+          <div class="tag-picker" id="e-tag-picker" aria-label="Your tags. Click one to add or remove it."></div>
           <div class="field-row">
             <label>Date <input id="e-date" type="date"></label>
             <label>Time (optional) <input id="e-time" type="time"></label>
@@ -2214,6 +2215,7 @@ function renderEditor() {
   const cover = document.getElementById("e-cover");
   const excerpt = document.getElementById("e-excerpt");
   const tags = document.getElementById("e-tags");
+  const tagPicker = document.getElementById("e-tag-picker");
   const categorySelect = document.getElementById("e-category");
 
   categorySelect.innerHTML = '<option value="">None</option>' + categoryList().map(function (item) {
@@ -2443,6 +2445,50 @@ function renderEditor() {
     slugHint.textContent = "Page address: posts/" + slug + ".html";
   }
 
+  // Every tag already used in a post (published or in the editor), so you can click one
+  // instead of typing it. Type a new name in the box to add a new tag.
+  function knownTags() {
+    const found = {};
+    const all = (typeof posts === "undefined" ? [] : posts).concat(state.posts || []);
+
+    all.forEach(function (item) {
+      tagList(item).forEach(function (name) { found[name] = true; });
+    });
+
+    return Object.keys(found).sort();
+  }
+
+  function drawTagPicker() {
+    const chosen = tagList({ tags: tags.value });
+
+    tagPicker.innerHTML = knownTags().map(function (name) {
+      const on = chosen.indexOf(name) !== -1;
+
+      return '<button type="button" class="tag-chip' + (on ? " is-on" : "") + '" data-tag="' + escapeHtml(name) + '" aria-pressed="' + on + '">' + escapeHtml(name) + "</button>";
+    }).join("");
+  }
+
+  tagPicker.addEventListener("click", function (event) {
+    const chip = event.target.closest(".tag-chip");
+
+    if (!chip) {
+      return;
+    }
+
+    const name = chip.dataset.tag;
+    const chosen = tagList({ tags: tags.value });
+    const at = chosen.indexOf(name);
+
+    if (at === -1) {
+      chosen.push(name);
+    } else {
+      chosen.splice(at, 1);
+    }
+
+    tags.value = chosen.join(", ");
+    readFields();
+  });
+
   // Puts the chosen post into the form.
   function loadFields() {
     const post = state.posts[current];
@@ -2453,6 +2499,7 @@ function renderEditor() {
     cover.value = post.cover;
     excerpt.value = post.excerpt;
     tags.value = post.tags || "";
+    drawTagPicker();
     categorySelect.value = post.category || "";
     draftBox.checked = Boolean(post.draft);
     body.value = post.body;
@@ -2471,6 +2518,7 @@ function renderEditor() {
     post.cover = cover.value.trim();
     post.excerpt = excerpt.value.trim();
     post.tags = tags.value.trim();
+    drawTagPicker();
     post.category = categorySelect.value;
     post.draft = draftBox.checked;
     post.body = body.value;

@@ -154,6 +154,9 @@ const projects = [
 
 const showEditorLink = false;
 
+// The editor's short address. write.jeffnet.blog opens the editor on this site.
+const writeSite = "https://write.jeffnet.blog/";
+
 // PHOTOS THAT ADD THEMSELVES
 // Every picture inside the "images" folder of your repository appears on the Photos page by
 // itself, before the pictures listed below. That includes the folders the editor makes

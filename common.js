@@ -1155,12 +1155,14 @@ function nowTime() {
   return String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
 }
 
-function linkHtml(label, url) {
+// With "arrow" set, the link gets a small arrow after it (link-out for other sites, link-in for this one).
+function linkHtml(label, url, arrow) {
   const href = safeUrl(url);
   const isExternal = /^https?:\/\//i.test(href);
   const attributes = isExternal ? ' target="_blank" rel="noopener noreferrer"' : "";
+  const mark = arrow && href !== "#" ? ' class="' + (isExternal ? "link-out" : "link-in") + '"' : "";
 
-  return '<a href="' + escapeHtml(href) + '"' + attributes + ">" + escapeHtml(label) + "</a>";
+  return '<a href="' + escapeHtml(href) + '"' + mark + attributes + ">" + escapeHtml(label) + "</a>";
 }
 
 
@@ -1206,8 +1208,10 @@ function chromeHtml() {
     `
     : "";
 
+  // The editor can have its own address (writeSite in content.js), like write.jeffnet.blog.
+  const editorAddress = typeof writeSite === "string" && writeSite.trim() ? writeSite.trim() : pageUrl("#/write");
   const editorLink = showEditorLink
-    ? '<a href="' + pageUrl("#/write") + '" data-route="write">Editor</a>'
+    ? '<a href="' + escapeHtml(editorAddress) + '" data-route="write">Editor</a>'
     : "";
 
   return `

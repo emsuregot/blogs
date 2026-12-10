@@ -2319,3 +2319,67 @@ body.lightbox-open {
     transition: none !important;
   }
 }
+
+/* Tags you already use, in the editor. Click one to add or remove it. */
+.tag-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 14px;
+}
+
+.tag-chip {
+  padding: 3px 10px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.tag-chip:hover {
+  border-color: currentColor;
+}
+
+.tag-chip.is-on {
+  background: var(--text, #222);
+  border-color: var(--text, #222);
+  color: var(--bg, #fff);
+}
+
+/* A small arrow after links in text: ↗ opens another site, → stays on this one. */
+a.link-out::after,
+a.link-in::after,
+.article a[target="_blank"]:not(.link-out):not(:has(img))::after {
+  display: inline-block;
+  margin-left: 0.2em;
+  font-size: 0.8em;
+  text-decoration: none;
+  opacity: 0.6;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+a.link-out::after,
+.article a[target="_blank"]:not(.link-out):not(:has(img))::after {
+  content: "\2197";
+}
+
+a.link-in::after {
+  content: "\2192";
+}
+
+a.link-out:hover::after,
+a.link-in:hover::after,
+.article a[target="_blank"]:hover::after {
+  opacity: 1;
+}
+
+a.link-out:hover::after {
+  transform: translate(1px, -1px);
+}
+
+a.link-in:hover::after {
+  transform: translateX(2px);
+}
