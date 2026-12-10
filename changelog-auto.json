@@ -1,5 +1,25 @@
 [
  {
+  "date": "2026-12-10T17:39:14+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-10T17:39:09+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-10T17:39:06+05:30",
+  "message": "Update posts list"
+ },
+ {
+  "date": "2026-12-10T17:39:04+05:30",
+  "message": "Publish: Yasb config [new]"
+ },
+ {
+  "date": "2026-12-10T12:05:15Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-10T12:05:06Z",
   "message": "Update site data"
  },
@@ -1178,25 +1198,5 @@
  {
   "date": "2026-11-30T23:33:37+05:30",
   "message": "updated the now page"
- },
- {
-  "date": "2026-11-30T21:10:36+05:30",
-  "message": "added a new book in the collection"
- },
- {
-  "date": "2026-11-30T20:22:03+05:30",
-  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-11-30T20:21:59+05:30",
-  "message": "added my wallpaper in the photos"
- },
- {
-  "date": "2026-11-30T19:34:31+05:30",
-  "message": "Publish: Hello, world"
- },
- {
-  "date": "2026-11-30T19:34:28+05:30",
-  "message": "Publish: Yashica Electro 35 CC"
  }
 ]
