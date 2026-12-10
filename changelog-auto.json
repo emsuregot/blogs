@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-10T18:31:44+05:30",
+  "message": "added the arrows right after the links"
+ },
+ {
+  "date": "2026-12-10T12:09:34Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-10T12:09:18Z",
   "message": "Update site data"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-01T09:12:09+05:30",
   "message": "changed the now page"
- },
- {
-  "date": "2026-12-01T09:06:14+05:30",
-  "message": "wekit line css causing error - solved"
- },
- {
-  "date": "2026-12-01T09:03:44+05:30",
-  "message": "added automatic poster images, comments on blog posts, added mp4 to homepage"
  }
 ]
