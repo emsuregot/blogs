@@ -1,3 +1,19 @@
 {
-  "posts": []
+  "posts": [
+    {
+      "uid": "d-mxhhk85n70ugj",
+      "edited": "2026-12-10T12:03:36.213Z",
+      "slug": "yasb-config-new",
+      "title": "Yasb config [new]",
+      "date": "2026-12-10",
+      "time": "17:10",
+      "cover": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToDhoD7CMPMjX2eg4aLWiy4rF08ipg_fNEXbtmnUy_UA&s=10",
+      "excerpt": "",
+      "tags": "programming, tech",
+      "category": "articles",
+      "draft": false,
+      "body": "## Old yasb\nHere is my [old yasb config blog](\"https://jeffnet.blog/posts/yasb-config-old.html\"). \n\nThe new thing added is - \n\n- There is now *Google search* in quick search; my key is `Alt+Space`, and you can change it to DuckDuckGo too.\n\nView the project on [**Github**](\"\")",
+      "dirty": true
+    }
+  ]
 }
