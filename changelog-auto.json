@@ -1,5 +1,21 @@
 [
  {
+  "date": "2026-12-10T17:35:04+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-10T17:34:58+05:30",
+  "message": "Update posts list"
+ },
+ {
+  "date": "2026-12-10T17:34:56+05:30",
+  "message": "Publish: Yasb config [new]"
+ },
+ {
+  "date": "2026-12-10T12:04:28Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-10T17:34:13+05:30",
   "message": "Save drafts"
  },
@@ -1182,21 +1198,5 @@
  {
   "date": "2026-11-30T19:17:47+05:30",
   "message": "added media, connected anilist"
- },
- {
-  "date": "2026-11-29T22:55:20+05:30",
-  "message": "added social links"
- },
- {
-  "date": "2026-11-29T22:45:07+05:30",
-  "message": "added link to yashica wishlist"
- },
- {
-  "date": "2026-11-29T22:41:33+05:30",
-  "message": "changed few illustations and added the wishlist and books"
- },
- {
-  "date": "2026-11-29T21:01:40+05:30",
-  "message": "fixed the pictures layout, then completed building the gears and books pages."
  }
 ]
