@@ -1251,7 +1251,6 @@ function renderHome() {
 
 function postItemHtml(post) {
   const address = "posts/" + encodeURIComponent(post.slug) + ".html";
-  const excerpt = post.excerpt || makeExcerpt(post.body || "");
 
   // One card: the thumbnail fills it, a black fade rises from the bottom,
   // and the title and details sit on the fade.
@@ -1263,8 +1262,7 @@ function postItemHtml(post) {
         ${picture}
         <span class="post-card-text">
           <span class="post-card-title">${escapeHtml(post.title)}</span>
-          ${excerpt ? '<span class="post-card-excerpt">' + renderInline(excerpt).replace(/<\/?a\b[^>]*>/g, "") + "</span>" : ""}
-          ${metaHtml(post.date, [readingTime(post.body), tagList(post).join(", ")], post.time)}
+          ${metaHtml(post.date, [readingTime(post.body)], post.time)}
         </span>
       </a>
     </li>
