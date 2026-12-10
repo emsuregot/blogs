@@ -1,5 +1,9 @@
 [
  {
+  "date": "2026-12-10T13:17:12Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-10T18:47:09+05:30",
   "message": "Publish: How I built my own blog."
  },
@@ -1194,9 +1198,5 @@
  {
   "date": "2026-12-01T14:14:54+05:30",
   "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-12-01T14:13:43+05:30",
-  "message": "added banners"
  }
 ]
