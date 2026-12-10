@@ -1,5 +1,9 @@
 [
  {
+  "date": "2026-12-10T12:05:06Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-10T17:35:04+05:30",
   "message": "Save drafts"
  },
@@ -1194,9 +1198,5 @@
  {
   "date": "2026-11-30T19:34:28+05:30",
   "message": "Publish: Yashica Electro 35 CC"
- },
- {
-  "date": "2026-11-30T19:17:47+05:30",
-  "message": "added media, connected anilist"
  }
 ]
