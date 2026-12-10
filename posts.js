@@ -22,6 +22,24 @@
 
 const posts = [
   {
+    slug: "yasb-config-new",
+    title: "Yasb config [new]",
+    date: "2026-12-10",
+    category: "articles",
+    time: "17:10",
+    cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToDhoD7CMPMjX2eg4aLWiy4rF08ipg_fNEXbtmnUy_UA&s=10",
+    tags: ["programming","tech"],
+    body: `
+## Old yasb
+Here is my [old yasb config blog]("https://jeffnet.blog/posts/yasb-config-old.html"). 
+
+The new thing added is - 
+
+- There is now *Google search* in quick search; my key is \`Alt+Space\`, and you can change it to DuckDuckGo too.
+    `
+  },
+
+  {
     slug: "losing-the-art-of-reading",
     title: "Losing the Art of Reading",
     date: "2026-12-07",
@@ -200,7 +218,7 @@ If you want to tweak more than you are good to go now! >_<
     slug: "radiohead-and-cigarettes",
     title: "Radiohead and cigarettes",
     date: "2026-12-05",
-    category: "articles",
+    category: "blogs",
     time: "11:43",
     cover: "https://jeffnet.blog/images/2026-12/image-mx9zo5jj.png",
     excerpt: "It turned out a bit long...",
