@@ -37,7 +37,7 @@ The new thing added is -
 
 - There is now *Google search* in quick search; my key is \`Alt+Space\`, and you can change it to DuckDuckGo too.
 
-View the project on **[Github]("https://github.com/emsuregot/yasbconfig")**.
+View the project on **[GitHub](https://github.com/emsuregot/yasbconfig)**.
     `
   },
 
