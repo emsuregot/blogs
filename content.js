@@ -655,6 +655,19 @@ const changelog = {
 
   entries: [
     {
+      date: "2026-12-11",
+      time: "23:59",
+      tag: "commits",
+      id: "favicons",
+      title: "Favicons, a new logo and a few fixes",
+      body: `
+
+- Added favicons for the site.
+- you can read more about it [here]("https://notes.jeffnet.blog/biu443yh")
+
+`
+    },
+    {
       date: "2026-12-04",
       time: "09:00",
       tag: "New",
