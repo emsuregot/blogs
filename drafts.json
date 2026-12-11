@@ -1,18 +1,18 @@
 {
   "posts": [
     {
-      "uid": "yasb-config-new",
-      "edited": "2026-12-11T14:06:16.699Z",
-      "slug": "yasb-config-new",
-      "title": "Yasb config [new]",
-      "date": "2026-12-10",
-      "time": "17:10",
-      "cover": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToDhoD7CMPMjX2eg4aLWiy4rF08ipg_fNEXbtmnUy_UA&s=10",
+      "uid": "d-mxj2x9qbfex9y",
+      "edited": "2026-12-11T14:28:01.095Z",
+      "slug": "",
+      "title": "yasb config - updated",
+      "date": "2026-12-11",
+      "time": "19:56",
+      "cover": "",
       "excerpt": "",
-      "tags": "programming, tech",
-      "category": "articles",
+      "tags": "",
+      "category": "",
       "draft": false,
-      "body": "## Old yasb\nHere is my [old yasb config blog](\"https://jeffnet.blog/posts/yasb-config-old.html\"). \n\nThe new thing added is - \n\n- There is now *Google search* in quick search; my key is `Alt+Space`, and you can change it to DuckDuckGo too.\n\nView the project on **[GitHub](https://github.com/emsuregot/yasbconfig)**.\n\n",
+      "body": "## Old yasb\nHere is my [old yasb config blog](\"https://jeffnet.blog/posts/yasb-config-old.html\"). \n\nThe new thing added is - \n\n- There is now *Google search* in quick search; my key is `Alt+Space`, and you can change it to DuckDuckGo too.\n\nView the project on **[GitHub](https://github.com/emsuregot/yasbconfig)**.\n\n\n\n![old](https://jeffnet.blog/images/2026-12/screenshot-2026-12-11-194957.png)\n\n\n## New yasb \n\nwhat changed? written on - \n\n\n",
       "dirty": true
     },
     {
