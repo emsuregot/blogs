@@ -34,6 +34,8 @@ const posts = [
 
 I spent some time redesigning my YASB setup, taking inspiration from the macOS menu bar. The idea was to make it more minimal, consistent and functional without sacrificing the features from my previous configuration.
 
+find the latest update here: [[a6uxqcjh|latest]]
+
 
 
 ![old one](https://raw.githubusercontent.com/emsuregot/blogs/refs/heads/main/images/2026-12/screenshot-2026-12-11-194957.png)
