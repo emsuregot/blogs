@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-11T13:39:28+05:30",
+  "message": "integrated notes to the writings"
+ },
+ {
+  "date": "2026-12-11T03:16:30Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-11T08:46:22+05:30",
   "message": "Delete post: demoooooo"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-01T22:07:53+05:30",
   "message": "added categories"
- },
- {
-  "date": "2026-12-01T22:07:08+05:30",
-  "message": "Update feed"
- },
- {
-  "date": "2026-12-01T22:07:05+05:30",
-  "message": "Update posts list"
  }
 ]
