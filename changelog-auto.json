@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-11T08:07:26+05:30",
+  "message": "added notes, fixed the blog lists and made the workflow easier."
+ },
+ {
+  "date": "2026-12-10T13:17:22Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-10T13:17:12Z",
   "message": "Update site data"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-01T19:46:01+05:30",
   "message": "added a friend"
- },
- {
-  "date": "2026-12-01T18:15:05+05:30",
-  "message": "music page is temporarily removed due to lastfm betrayal"
- },
- {
-  "date": "2026-12-01T14:14:54+05:30",
-  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
  }
 ]
