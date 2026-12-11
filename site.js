@@ -11,14 +11,28 @@ function imageHtml(alt, url) {
   return '<img src="' + escapeHtml(safeUrl(url)) + '" alt="' + escapeHtml(alt) + '" loading="lazy">';
 }
 
+/* Links to notes. [[abc123|words]] links to notes.jeffnet.blog/abc123. In the editor, [[A title]] works too:
+   window.noteResolver looks a note up by its link name or title (it is set while the editor has the notes). */
+function notesAddress() {
+  return typeof notesSite === "string" && notesSite.trim() ? notesSite.trim().replace(/\/*$/, "/") : "https://notes.jeffnet.blog/";
+}
+
+function noteLinkHtml(target, label) {
+  const name = target.replace(/^note:/, "");
+  const found = typeof window.noteResolver === "function" ? window.noteResolver(name) : undefined;
+
+  if (found === null) {
+    return '<span class="wiki-missing" title="No note with this name">' + escapeHtml(label || name) + "</span>";
+  }
+
+  const id = found ? found.id : name.replace(/[^a-zA-Z0-9_-]/g, "");
+
+  return linkHtml(label || (found ? found.title : "") || "note", notesAddress() + id, true);
+}
+
 // Handles links, images, bold, italic, code and bare web addresses inside a line.
 function renderInline(text) {
   const saved = [];
-
-  // [[note:abc123|word]] turns the word into a link to that note on notes.jeffnet.blog.
-  result = result.replace(/\[\[note:([A-Za-z0-9_-]+)(?:\|([^\]\n]*))?\]\]/g, function (match, id, label) {
-    return keep(linkHtml((label || "").trim() || "note", "https://notes.jeffnet.blog/" + id, true));
-  });
 
   // Finished pieces of HTML are set aside, so later steps can't mangle them.
   function keep(html) {
@@ -31,6 +45,11 @@ function renderInline(text) {
   // ![caption](link)
   result = result.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (match, alt, url) {
     return keep(imageHtml(alt, url));
+  });
+
+  // [[note]] or [[note|words]]: a link to one of your notes (see notes.jeffnet.blog).
+  result = result.replace(/\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/g, function (match, target, label) {
+    return keep(noteLinkHtml(target.trim(), (label || "").trim()));
   });
 
   // [text](link)
@@ -54,13 +73,15 @@ function renderInline(text) {
   });
 
   // https://bare-links.com
-  result = result.replace(/https?:\/\/[^\s<]*[^\s<.,;:!?)]/g, function (url) {
+  result = result.replace(/https?:\/\/[^\s<\u0000]*[^\s<.,;:!?)\u0000]/g, function (url) {
     return keep(linkHtml(url, url, true));
   });
 
   result = escapeHtml(result);
   result = result.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
   result = result.replace(/\*(.+?)\*/g, "<em>$1</em>");
+  result = result.replace(/~~(.+?)~~/g, "<del>$1</del>");
+  result = result.replace(/==(.+?)==/g, "<mark>$1</mark>");
 
   return result.replace(/\u0000(\d+)\u0000/g, function (match, index) {
     return saved[Number(index)];
@@ -165,82 +186,51 @@ function renderImages(lines) {
   return '<div class="images ' + layout + '">' + figures.join("") + "</div>";
 }
 
-function renderBlock(block) {
-  const lines = block
-    .split("\n")
-    .map(function (line) { return line.trim(); })
-    .filter(Boolean);
+/* Lists, quotes and the rest, read line by line. Lists can sit inside lists (indent two spaces),
+   and "- [ ] item" is a task. */
+const LIST_ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
 
-  if (lines.length === 0) {
-    return "";
+function listHtml(lines, start, end) {
+  const first = lines[start].match(LIST_ITEM);
+  const indent = first[1].length;
+  const ordered = /\d/.test(first[2]);
+  let out = ordered ? "<ol>" : "<ul>";
+  let i = start;
+
+  while (i < end) {
+    const item = lines[i].match(LIST_ITEM);
+
+    if (!item || item[1].length !== indent) {
+      break;
+    }
+
+    let j = i + 1;
+
+    while (j < end) {
+      const deeper = lines[j].match(LIST_ITEM);
+
+      if (deeper && deeper[1].length > indent) {
+        j += 1;
+      } else {
+        break;
+      }
+    }
+
+    const inner = j > i + 1 ? listHtml(lines, i + 1, j) : "";
+    const task = item[3].match(/^\[( |x|X)\]\s+(.*)$/);
+
+    if (task) {
+      const done = task[1] !== " ";
+
+      out += '<li class="task' + (done ? " done" : "") + '"><input type="checkbox" disabled' + (done ? " checked" : "") + "> " + renderInline(task[2]) + inner + "</li>";
+    } else {
+      out += "<li>" + renderInline(item[3]) + inner + "</li>";
+    }
+
+    i = j;
   }
 
-  const first = lines[0];
-
-  // Divider
-  if (/^(-{3,}|\*{3,})$/.test(first)) {
-    return "<hr>";
-  }
-
-  // Headings. Any lines underneath are treated as their own block.
-  const heading = first.match(/^(#{1,3})\s+(.+)$/);
-
-  if (heading) {
-    const level = Math.max(2, heading[1].length);
-    const rest = lines.slice(1).join("\n");
-    const title = "<h" + level + ">" + renderInline(heading[2]) + "</h" + level + ">";
-
-    return rest ? title + "\n" + renderBlock(rest) : title;
-  }
-
-  // Quote
-  if (lines.every(function (line) { return line.startsWith(">"); })) {
-    const quote = lines.map(function (line) {
-      return renderInline(line.replace(/^>\s?/, ""));
-    });
-
-    return "<blockquote><p>" + quote.join("<br>") + "</p></blockquote>";
-  }
-
-  // Bullet list
-  if (lines.every(function (line) { return /^[-*]\s+/.test(line); })) {
-    const items = lines.map(function (line) {
-      return "<li>" + renderInline(line.replace(/^[-*]\s+/, "")) + "</li>";
-    });
-
-    return "<ul>" + items.join("") + "</ul>";
-  }
-
-  // Numbered list
-  if (lines.every(function (line) { return /^\d+\.\s+/.test(line); })) {
-    const items = lines.map(function (line) {
-      return "<li>" + renderInline(line.replace(/^\d+\.\s+/, "")) + "</li>";
-    });
-
-    return "<ol>" + items.join("") + "</ol>";
-  }
-
-  // YouTube videos
-  if (lines.every(parseVideoLine)) {
-    return lines.map(function (line) {
-      const video = parseVideoLine(line);
-
-      return youtubeHtml(video.url, video.caption);
-    }).join("\n");
-  }
-
-  // Images
-  if (lines.every(isImageLine)) {
-    return renderImages(lines);
-  }
-
-  // Table
-  if (lines.length >= 2 && lines[0].indexOf("|") !== -1 && isTableDivider(lines[1])) {
-    return renderTable(lines);
-  }
-
-  // Normal paragraph
-  return "<p>" + lines.map(renderInline).join("<br>") + "</p>";
+  return out + (ordered ? "</ol>" : "</ul>");
 }
 
 // A fenced code block: three backticks, the code, three backticks. Blank lines inside stay inside.
@@ -293,28 +283,132 @@ function renderTable(lines) {
 }
 
 function renderMarkdown(source) {
-  const codes = [];
+  const lines = String(source).replace(/\r\n?/g, "\n").trim().split("\n");
+  const out = [];
+  let i = 0;
 
-  // Code blocks are lifted out first, so their blank lines and symbols aren't read as writing.
-  const text = String(source).trim().replace(/^([ \t]*)```[ \t]*([\w+#.-]*)[ \t]*\n([\s\S]*?)\n[ \t]*```[ \t]*$/gm, function (match, indent, language, code) {
-    const lines = code.split("\n").map(function (line) {
-      return indent && line.indexOf(indent) === 0 ? line.slice(indent.length) : line;
-    });
+  function isBlank(line) { return !line.trim(); }
 
-    codes.push({ language: language, code: lines.join("\n") });
+  function startsBlock(line) {
+    const t = line.trim();
 
-    return "\n\n\u0001" + (codes.length - 1) + "\u0001\n\n";
-  });
+    return /^\s*```/.test(line) || /^#{1,4}\s/.test(t) || /^\s*>/.test(line) || /^(-{3,}|\*{3,})$/.test(t) ||
+      LIST_ITEM.test(line) || isImageLine(t) || Boolean(parseVideoLine(t));
+  }
 
-  return text
-    .split(/\n\s*\n/)
-    .map(function (block) {
-      const found = block.trim().match(/^\u0001(\d+)\u0001$/);
+  while (i < lines.length) {
+    const line = lines[i];
+    const t = line.trim();
 
-      return found ? codeBlockHtml(codes[Number(found[1])].language, codes[Number(found[1])].code) : renderBlock(block);
-    })
-    .filter(Boolean)
-    .join("\n");
+    if (isBlank(line)) {
+      i += 1;
+      continue;
+    }
+
+    const fence = line.match(/^(\s*)```\s*([\w+#.-]*)\s*$/);
+
+    if (fence) {
+      const code = [];
+
+      i += 1;
+
+      while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) {
+        code.push(fence[1] && lines[i].indexOf(fence[1]) === 0 ? lines[i].slice(fence[1].length) : lines[i]);
+        i += 1;
+      }
+
+      i += 1;
+      out.push(codeBlockHtml(fence[2], code.join("\n")));
+      continue;
+    }
+
+    const heading = t.match(/^(#{1,4})\s+(.+)$/);
+
+    if (heading) {
+      const level = Math.max(2, heading[1].length);
+
+      out.push("<h" + level + ">" + renderInline(heading[2]) + "</h" + level + ">");
+      i += 1;
+      continue;
+    }
+
+    if (/^(-{3,}|\*{3,})$/.test(t)) {
+      out.push("<hr>");
+      i += 1;
+      continue;
+    }
+
+    if (/^\s*>/.test(line)) {
+      const quote = [];
+
+      while (i < lines.length && /^\s*>/.test(lines[i])) {
+        quote.push(lines[i].replace(/^\s*>\s?/, ""));
+        i += 1;
+      }
+
+      out.push("<blockquote>" + renderMarkdown(quote.join("\n")) + "</blockquote>");
+      continue;
+    }
+
+    if (LIST_ITEM.test(line)) {
+      const from = i;
+
+      while (i < lines.length && LIST_ITEM.test(lines[i])) {
+        i += 1;
+      }
+
+      out.push(listHtml(lines, from, i));
+      continue;
+    }
+
+    if (parseVideoLine(t)) {
+      while (i < lines.length && parseVideoLine(lines[i].trim())) {
+        const video = parseVideoLine(lines[i].trim());
+
+        out.push(youtubeHtml(video.url, video.caption));
+        i += 1;
+      }
+
+      continue;
+    }
+
+    if (isImageLine(t)) {
+      const pictures = [];
+
+      while (i < lines.length && isImageLine(lines[i].trim()) && !parseVideoLine(lines[i].trim())) {
+        pictures.push(lines[i].trim());
+        i += 1;
+      }
+
+      out.push(renderImages(pictures));
+      continue;
+    }
+
+    if (t.indexOf("|") !== -1 && i + 1 < lines.length && isTableDivider(lines[i + 1].trim())) {
+      const rows = [t, lines[i + 1].trim()];
+
+      i += 2;
+
+      while (i < lines.length && lines[i].trim() && lines[i].indexOf("|") !== -1) {
+        rows.push(lines[i].trim());
+        i += 1;
+      }
+
+      out.push(renderTable(rows));
+      continue;
+    }
+
+    const paragraph = [];
+
+    while (i < lines.length && !isBlank(lines[i]) && (paragraph.length === 0 || !startsBlock(lines[i]))) {
+      paragraph.push(lines[i].trim());
+      i += 1;
+    }
+
+    out.push("<p>" + paragraph.map(renderInline).join("<br>") + "</p>");
+  }
+
+  return out.join("\n");
 }
 
 // A short plain-text summary, used when a post has no excerpt of its own.
@@ -323,6 +417,7 @@ function makeExcerpt(body) {
     .replace(/```[\s\S]*?```/g, "")
     .replace(/^\|.*\|\s*$/gm, "")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/https?:\/\/\S+/g, "")
     .replace(/^[#>*\-\s]+/gm, "")
@@ -2321,6 +2416,954 @@ async function loadEditorStats(box, editorPosts) {
   }
 }
 
+/* ==========================================================================
+   Notes (notes.jeffnet.blog) inside the editor. Same token as the blog, another repository.
+   Each note is one file, n/<link name>.md, in the notes repository.
+   ========================================================================== */
+
+let editorNotes = [];
+let editorNotesLoaded = false;
+
+// The notes repository (the "notesRepo" line in content.js), with the same token as the blog.
+function notesSettings() {
+  const base = loadGithub();
+  const wanted = typeof notesRepo === "string" && notesRepo.trim() ? notesRepo.trim() : (base.owner ? base.owner + "/notes" : "");
+  const parts = wanted.split("/");
+
+  return Object.assign({}, base, { owner: parts[0] || "", repo: parts[1] || "", branch: "main", folder: "" });
+}
+
+function notesReady() {
+  return githubReady(notesSettings());
+}
+
+function noteParse(text) {
+  const meta = {};
+  let body = String(text).replace(/\r\n?/g, "\n");
+  const head = body.match(/^---\n([\s\S]*?)\n---\n?/);
+
+  if (head) {
+    head[1].split("\n").forEach(function (line) {
+      const pair = line.match(/^(\w+):\s*(.*)$/);
+
+      if (pair) {
+        meta[pair[1]] = pair[2].replace(/^"(.*)"$/, "$1");
+      }
+    });
+
+    body = body.slice(head[0].length);
+  }
+
+  return { meta: meta, body: body.replace(/^\n/, "") };
+}
+
+function noteSerialize(note) {
+  const head = ["title: " + JSON.stringify(note.title || "Untitled"), "date: " + note.date];
+
+  if (note.time) {
+    head.push('time: "' + note.time + '"');
+  }
+
+  return "---\n" + head.join("\n") + "\n---\n" + String(note.body).replace(/\s+$/, "") + "\n";
+}
+
+function noteRandomId() {
+  const letters = "abcdefghijkmnpqrstuvwxyz23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+
+  return Array.prototype.map.call(bytes, function (byte) { return letters[byte % letters.length]; }).join("");
+}
+
+// A note by its link name or its title (capitals don't matter).
+function noteResolve(target) {
+  const wanted = String(target).trim();
+  const lower = wanted.toLowerCase();
+
+  return editorNotes.filter(function (note) { return note.id === wanted; })[0] ||
+    editorNotes.filter(function (note) { return note.title.trim().toLowerCase() === lower; })[0] || null;
+}
+
+// Used by the writing format: null means "there is no such note", undefined means "can't tell".
+window.noteResolver = function (target) {
+  const found = noteResolve(target);
+
+  if (found) {
+    return found;
+  }
+
+  return editorNotesLoaded || !/^[a-z0-9_-]{4,}$/i.test(String(target).trim()) ? null : undefined;
+};
+
+const NOTE_LINK = /\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/g;
+
+// [[Some title]] becomes [[linkname|Some title]], so the public page doesn't need a list of notes.
+function normalizeNoteLinks(text) {
+  return String(text).replace(NOTE_LINK, function (match, target, label) {
+    const note = noteResolve(target);
+
+    if (!note) {
+      return match;
+    }
+
+    return "[[" + note.id + "|" + ((label || "").trim() || (target.trim() === note.id ? note.title : target.trim())) + "]]";
+  });
+}
+
+function noteTargets(text) {
+  const found = [];
+  const pattern = new RegExp(NOTE_LINK.source, "g");
+  let match;
+
+  while ((match = pattern.exec(text))) {
+    found.push(match[1].trim());
+  }
+
+  return found;
+}
+
+async function fetchNotes() {
+  const settings = notesSettings();
+
+  if (!githubReady(settings)) {
+    throw new Error("Fill in the publishing settings first.");
+  }
+
+  const files = await githubRequest(settings, "GET", "n");
+  const names = Array.isArray(files) ? files.filter(function (file) { return /\.md$/.test(file.name); }) : [];
+
+  const list = await Promise.all(names.map(async function (file) {
+    const full = await githubRequest(settings, "GET", file.path);
+    const note = noteParse(fromBase64(full.content));
+
+    return { id: file.name.replace(/\.md$/, ""), sha: full.sha, title: note.meta.title || "Untitled", date: note.meta.date || "", time: note.meta.time || "", body: note.body };
+  }));
+
+  list.sort(function (a, b) { return entryStamp(b) < entryStamp(a) ? -1 : entryStamp(b) > entryStamp(a) ? 1 : 0; });
+  editorNotes = list;
+  editorNotesLoaded = true;
+
+  return list;
+}
+
+// Replaces text inside a box the way typing would, so Undo (Ctrl+Z) keeps working.
+function boxReplace(box, start, end, text) {
+  box.focus();
+  box.setSelectionRange(start, end);
+
+  if (!document.execCommand || !document.execCommand("insertText", false, text)) {
+    box.setRangeText(text, start, end, "end");
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+}
+
+/* Suggestions while typing [[ in a writing box: pick a note and it becomes [[linkname|Title]]. */
+
+let notePopup = null;
+
+function attachNoteSuggest(box, options) {
+  options = options || {};
+
+  if (!notePopup) {
+    notePopup = document.createElement("div");
+    notePopup.className = "pop";
+    notePopup.hidden = true;
+    document.body.appendChild(notePopup);
+  }
+
+  let items = [];
+  let index = 0;
+
+  function context() {
+    const at = box.selectionStart;
+
+    if (at !== box.selectionEnd) {
+      return null;
+    }
+
+    const before = box.value.slice(0, at);
+    const open = before.lastIndexOf("[[");
+
+    if (open < 0) {
+      return null;
+    }
+
+    const typed = before.slice(open + 2);
+
+    return /[\]\n|]/.test(typed) ? null : { start: open, query: typed, at: at };
+  }
+
+  function caretPoint(position) {
+    const mirror = document.createElement("div");
+    const style = getComputedStyle(box);
+
+    ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "boxSizing", "tabSize"].forEach(function (name) {
+      mirror.style[name] = style[name];
+    });
+
+    mirror.style.cssText += ";position:absolute;visibility:hidden;top:0;left:0;white-space:pre-wrap;overflow-wrap:break-word;width:" + box.offsetWidth + "px";
+    mirror.textContent = box.value.slice(0, position);
+
+    const marker = document.createElement("span");
+
+    marker.textContent = "​";
+    mirror.appendChild(marker);
+    document.body.appendChild(mirror);
+
+    const rect = box.getBoundingClientRect();
+    const line = parseFloat(style.lineHeight) || 22;
+    const point = { x: rect.left + marker.offsetLeft - box.scrollLeft, y: rect.top + marker.offsetTop - box.scrollTop + line };
+
+    mirror.remove();
+
+    return point;
+  }
+
+  function hide() {
+    notePopup.hidden = true;
+    items = [];
+  }
+
+  function show() {
+    const place = context();
+
+    if (!place) {
+      hide();
+      return;
+    }
+
+    const query = place.query.trim().toLowerCase();
+    const skip = options.exclude ? options.exclude() : "";
+
+    items = editorNotes
+      .filter(function (note) { return note.id !== skip && (!query || note.title.toLowerCase().indexOf(query) !== -1); })
+      .slice(0, 6)
+      .map(function (note) { return { id: note.id, title: note.title, date: note.date }; });
+
+    if (options.create && query && !noteResolve(place.query)) {
+      items.push({ create: true, title: place.query.trim() });
+    }
+
+    if (!items.length) {
+      hide();
+      return;
+    }
+
+    index = Math.min(index, items.length - 1);
+    notePopup.innerHTML = "";
+
+    items.forEach(function (item, position) {
+      const button = document.createElement("button");
+
+      button.type = "button";
+      button.className = position === index ? "on" : "";
+
+      if (item.create) {
+        button.appendChild(document.createTextNode("Link to a new note: "));
+        const strong = document.createElement("b");
+
+        strong.textContent = item.title;
+        button.appendChild(strong);
+      } else {
+        button.appendChild(document.createTextNode(item.title + " "));
+        const small = document.createElement("small");
+
+        small.textContent = item.date;
+        button.appendChild(small);
+      }
+
+      button.addEventListener("mousedown", function (event) {
+        event.preventDefault();
+        accept(position);
+      });
+
+      notePopup.appendChild(button);
+    });
+
+    const point = caretPoint(place.at);
+
+    notePopup.style.left = Math.max(8, Math.min(point.x, window.innerWidth - 380)) + "px";
+    notePopup.style.top = point.y + 4 + "px";
+    notePopup.hidden = false;
+  }
+
+  function accept(position) {
+    const place = context();
+    const item = items[position];
+
+    if (!place || !item) {
+      return;
+    }
+
+    let end = place.at;
+
+    if (box.value.slice(end, end + 2) === "]]") {
+      end += 2;
+    }
+
+    const text = item.create ? "[[" + item.title + "]]" : "[[" + item.id + "|" + item.title + "]]";
+
+    boxReplace(box, place.start, end, text);
+    box.setSelectionRange(place.start + text.length, place.start + text.length);
+    hide();
+  }
+
+  box.addEventListener("input", function () { index = 0; show(); });
+  box.addEventListener("click", show);
+  box.addEventListener("blur", function () { setTimeout(hide, 120); });
+
+  box.addEventListener("keydown", function (event) {
+    if (notePopup.hidden || !items.length) {
+      return;
+    }
+
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      index = (index + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length;
+      show();
+    } else if (event.key === "Enter" || event.key === "Tab") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      accept(index);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      hide();
+    }
+  }, true);
+
+  return { show: show, hide: hide };
+}
+
+// Enter keeps a list, a task list or a quote going. Enter on an empty item ends it.
+function continueListOnEnter(box) {
+  box.addEventListener("keydown", function (event) {
+    if (event.key !== "Enter" || event.shiftKey || event.ctrlKey || event.metaKey || event.isComposing || box.selectionStart !== box.selectionEnd) {
+      return;
+    }
+
+    const at = box.selectionStart;
+    const start = box.value.lastIndexOf("\n", at - 1) + 1;
+    const line = box.value.slice(start, at);
+    const found = line.match(/^(\s*)(?:([-*+])\s+(\[[ xX]\]\s+)?|(\d+)[.)]\s+|(>)\s?)(.*)$/);
+
+    if (!found) {
+      return;
+    }
+
+    event.preventDefault();
+
+    if (!found[6].trim()) {
+      boxReplace(box, start, at, "");
+      box.setSelectionRange(start, start);
+      return;
+    }
+
+    const next = found[1] + (found[2] ? found[2] + " " + (found[3] ? "[ ] " : "") : found[4] ? (Number(found[4]) + 1) + ". " : "> ");
+
+    boxReplace(box, at, at, "\n" + next);
+  });
+}
+
+
+
+
+/* The notes writing pane: list of notes on the left (see renderEditor), writing and live preview here. */
+function setupNotesPane(env) {
+  const $ = function (id) { return document.getElementById(id); };
+  const title = $("n-title");
+  const date = $("n-date");
+  const time = $("n-time");
+  const slug = $("n-slug");
+  const body = $("n-body");
+  const preview = $("n-preview");
+  const split = $("n-split");
+  const status = $("n-status");
+  const count = $("n-count");
+  const saveButton = $("n-save");
+  let current = null;     // { id, sha } for a saved note, or null for a new one
+  let dirty = false;
+  let timer = null;
+  const uploaded = {};
+
+  function say(text, bad) {
+    status.textContent = text;
+    status.classList.toggle("is-error", Boolean(bad));
+  }
+
+  /* ---------- Live preview ---------- */
+
+  function renderPreview() {
+    updatePanels();
+
+    if (split.classList.contains("no-preview")) {
+      return;
+    }
+
+    const stamp = formatDate(date.value, time.value);
+    let html = '<article class="article"><h1>' + escapeHtml(title.value.trim() || "Untitled") + "</h1>" +
+      (stamp ? '<span class="meta">' + escapeHtml(stamp) + "</span>" : "") + renderMarkdown(body.value) + "</article>";
+
+    Object.keys(uploaded).forEach(function (address) {
+      html = html.split(escapeHtml(address)).join(uploaded[address]);
+    });
+
+    const top = preview.scrollTop;
+
+    preview.innerHTML = html;
+    preview.scrollTop = top;
+
+    const words = body.value.trim().split(/\s+/).filter(Boolean).length;
+
+    count.textContent = words + (words === 1 ? " word" : " words");
+  }
+
+  function changed() {
+    dirty = true;
+    clearTimeout(timer);
+    timer = setTimeout(renderPreview, 100);
+  }
+
+  /* ---------- The list on the left, and what links to this note ---------- */
+
+  function drawList() {
+    const box = $("n-list");
+    const query = $("n-filter").value.trim().toLowerCase();
+    const shown = editorNotes.filter(function (note) { return !query || (note.title + " " + note.body).toLowerCase().indexOf(query) !== -1; });
+
+    box.innerHTML = "";
+
+    shown.forEach(function (note) {
+      const button = document.createElement("button");
+      const name = document.createElement("span");
+      const meta = document.createElement("span");
+
+      button.type = "button";
+      button.className = "ed-post" + (current && current.id === note.id ? " is-current" : "");
+      name.className = "ed-post-title";
+      name.textContent = note.title;
+      meta.className = "ed-post-meta";
+      meta.textContent = note.date ? formatDate(note.date) : "";
+      button.appendChild(name);
+      button.appendChild(meta);
+      button.addEventListener("click", function () { openNote(note); });
+      box.appendChild(button);
+    });
+
+    if (!shown.length) {
+      box.innerHTML = '<p class="ed-empty">' + (editorNotes.length ? "No notes match." : "No notes yet.") + "</p>";
+    }
+  }
+
+  function updatePanels() {
+    const box = $("n-panels");
+    const mine = current ? editorNotes.filter(function (note) { return note.id === current.id; })[0] : null;
+
+    box.innerHTML = "";
+
+    if (mine) {
+      const back = editorNotes.filter(function (note) {
+        return note.id !== mine.id && noteTargets(note.body).some(function (target) {
+          const found = noteResolve(target);
+
+          return found && found.id === mine.id;
+        });
+      });
+
+      if (back.length) {
+        const panel = document.createElement("div");
+
+        panel.className = "ed-panel";
+        panel.innerHTML = "<h3>Linked from</h3>";
+
+        back.forEach(function (note) {
+          const button = document.createElement("button");
+
+          button.type = "button";
+          button.className = "ed-post";
+          button.textContent = note.title;
+          button.addEventListener("click", function () { openNote(note); });
+          panel.appendChild(button);
+        });
+
+        box.appendChild(panel);
+      }
+    }
+
+    const seen = {};
+    const missing = noteTargets(body.value).filter(function (target) {
+      const key = target.toLowerCase();
+
+      if (seen[key] || noteResolve(target)) {
+        return false;
+      }
+
+      seen[key] = true;
+      return true;
+    });
+
+    if (missing.length) {
+      const panel = document.createElement("div");
+
+      panel.className = "ed-panel";
+      panel.innerHTML = "<h3>Links to notes that do not exist</h3>";
+
+      missing.forEach(function (target) {
+        const row = document.createElement("div");
+        const name = document.createElement("span");
+        const make = document.createElement("button");
+
+        row.className = "ed-miss";
+        name.textContent = target;
+        make.type = "button";
+        make.textContent = "Create";
+        make.addEventListener("click", function () { createStub(target); });
+        row.appendChild(name);
+        row.appendChild(make);
+        panel.appendChild(row);
+      });
+
+      box.appendChild(panel);
+    }
+  }
+
+  function showLink() {
+    $("n-copy").hidden = !current;
+    $("n-delete").hidden = !current;
+    $("n-address").textContent = current ? "Link: " + notesAddress() + current.id : "";
+  }
+
+  /* ---------- Opening, saving, deleting ---------- */
+
+  function leaveOk() {
+    return !dirty || confirm("You have changes that are not saved. Leave them behind?");
+  }
+
+  function blank() {
+    if (!leaveOk()) {
+      return;
+    }
+
+    current = null;
+    title.value = "";
+    body.value = "";
+    slug.value = "";
+    slug.disabled = false;
+    date.value = todayLocal();
+    time.value = nowTime();
+    dirty = false;
+    say("");
+    showLink();
+    drawList();
+    renderPreview();
+    title.focus();
+  }
+
+  function openNote(note) {
+    if (current && current.id === note.id) {
+      return;
+    }
+
+    if (!leaveOk()) {
+      return;
+    }
+
+    current = { id: note.id, sha: note.sha };
+    title.value = note.title;
+    date.value = note.date;
+    time.value = note.time;
+    body.value = note.body;
+    slug.value = note.id;
+    slug.disabled = true;
+    dirty = false;
+    say("");
+    showLink();
+    drawList();
+    renderPreview();
+    env.showWrite();
+  }
+
+  async function save() {
+    const name = title.value.trim();
+
+    if (!name) {
+      say("Give it a title.", true);
+      return;
+    }
+
+    const fixed = normalizeNoteLinks(body.value);
+
+    if (fixed !== body.value) {
+      body.value = fixed;
+    }
+
+    if (!fixed.trim()) {
+      say("Write something first.", true);
+      return;
+    }
+
+    const settings = notesSettings();
+
+    if (!githubReady(settings)) {
+      say("Fill in the publishing settings (below the post editor) first.", true);
+      return;
+    }
+
+    const id = current ? current.id : (slugify(slug.value) || noteRandomId());
+
+    if (!current && editorNotes.some(function (note) { return note.id === id; })) {
+      say("That link name is already used.", true);
+      return;
+    }
+
+    saveButton.disabled = true;
+    say("Saving…");
+
+    try {
+      const result = await githubRequest(settings, "PUT", "n/" + id + ".md", {
+        message: (current ? "Note (edit): " : "Note: ") + name,
+        content: toBase64(noteSerialize({ title: name, date: date.value || todayLocal(), time: time.value, body: fixed })),
+        branch: settings.branch,
+        sha: current ? current.sha : undefined
+      });
+
+      const entry = { id: id, sha: result.content.sha, title: name, date: date.value || todayLocal(), time: time.value, body: fixed };
+      const at = editorNotes.findIndex(function (note) { return note.id === id; });
+
+      if (at === -1) {
+        editorNotes.unshift(entry);
+      } else {
+        editorNotes[at] = entry;
+      }
+
+      editorNotes.sort(function (a, b) { return entryStamp(b) < entryStamp(a) ? -1 : entryStamp(b) > entryStamp(a) ? 1 : 0; });
+      current = { id: id, sha: entry.sha };
+      slug.value = id;
+      slug.disabled = true;
+      dirty = false;
+      showLink();
+      drawList();
+      renderPreview();
+      env.notesChanged();
+      say("Saved. The link works in about a minute.");
+    } catch (error) {
+      say("Couldn't save: " + error.message, true);
+    } finally {
+      saveButton.disabled = false;
+    }
+  }
+
+  async function remove() {
+    if (!current || !confirm("Delete this note? Its link stops working.")) {
+      return;
+    }
+
+    const settings = notesSettings();
+
+    try {
+      await githubRequest(settings, "DELETE", "n/" + current.id + ".md", { message: "Note: delete " + current.id, sha: current.sha, branch: settings.branch });
+      editorNotes = editorNotes.filter(function (note) { return note.id !== current.id; });
+      dirty = false;
+      current = null;
+      env.notesChanged();
+      blank();
+      say("Deleted.");
+    } catch (error) {
+      say("Couldn't delete: " + error.message, true);
+    }
+  }
+
+  // A link to a note that doesn't exist yet: make an empty note with that title, and point the link at it.
+  async function createStub(name) {
+    const settings = notesSettings();
+    const id = noteRandomId();
+    const day = todayLocal();
+
+    say("Creating " + name + "…");
+
+    try {
+      const result = await githubRequest(settings, "PUT", "n/" + id + ".md", {
+        message: "Note: " + name,
+        content: toBase64(noteSerialize({ title: name, date: day, time: "", body: "" })),
+        branch: settings.branch
+      });
+
+      editorNotes.unshift({ id: id, sha: result.content.sha, title: name, date: day, time: "", body: "" });
+
+      const fixed = normalizeNoteLinks(body.value);
+
+      if (fixed !== body.value) {
+        body.value = fixed;
+        dirty = true;
+      }
+
+      drawList();
+      renderPreview();
+      env.notesChanged();
+      say("Created. Open it from the list to write in it.");
+    } catch (error) {
+      say("Couldn't create it: " + error.message, true);
+    }
+  }
+
+  /* ---------- Pictures ---------- */
+
+  async function uploadPictures(files) {
+    const pictures = Array.prototype.slice.call(files).filter(function (file) { return /^image\//.test(file.type); });
+    const settings = notesSettings();
+
+    if (!pictures.length) {
+      say("That isn't a picture.", true);
+      return;
+    }
+
+    if (!githubReady(settings)) {
+      say("Fill in the publishing settings first.", true);
+      return;
+    }
+
+    for (let i = 0; i < pictures.length; i++) {
+      say("Uploading " + (i + 1) + " of " + pictures.length + "…");
+
+      try {
+        const file = pictures[i];
+        const name = Date.now().toString(36) + "-" + file.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
+        const data = await new Promise(function (resolve, reject) {
+          const reader = new FileReader();
+
+          reader.onload = function () { resolve(String(reader.result).split(",")[1]); };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+
+        await githubRequest(settings, "PUT", "img/" + name, { message: "Note picture: " + name, content: data, branch: settings.branch });
+
+        const address = notesAddress() + "img/" + name;
+
+        uploaded[address] = URL.createObjectURL(file);
+        block(address);
+      } catch (error) {
+        say("Couldn't upload: " + error.message, true);
+        return;
+      }
+    }
+
+    say("Added. Save the note, and the pictures show a minute later.");
+  }
+
+  /* ---------- Formatting buttons ---------- */
+
+  function wrap(before, after, placeholder) {
+    const start = body.selectionStart;
+    const end = body.selectionEnd;
+    const chosen = body.value.slice(start, end) || placeholder;
+
+    boxReplace(body, start, end, before + chosen + after);
+    body.setSelectionRange(start + before.length, start + before.length + chosen.length);
+  }
+
+  // Adds or removes a mark at the front of each selected line.
+  function lines(toggle) {
+    const value = body.value;
+    const start = value.lastIndexOf("\n", body.selectionStart - 1) + 1;
+    let end = value.indexOf("\n", body.selectionEnd);
+
+    if (end === -1) {
+      end = value.length;
+    }
+
+    let number = 0;
+    const out = value.slice(start, end).split("\n").map(function (line) { number += 1; return toggle(line, number); }).join("\n");
+
+    boxReplace(body, start, end, out);
+    body.setSelectionRange(start, start + out.length);
+  }
+
+  function block(text) {
+    boxReplace(body, body.selectionStart, body.selectionEnd, "\n\n" + text + "\n\n");
+  }
+
+  const suggest = attachNoteSuggest(body, { create: true, exclude: function () { return current ? current.id : ""; } });
+  continueListOnEnter(body);
+
+  const actions = {
+    h: function () { lines(function (line) { return /^#{1,4}\s/.test(line) ? line.replace(/^#{1,4}\s/, "") : "## " + line; }); },
+    bold: function () { wrap("**", "**", "bold text"); },
+    italic: function () { wrap("*", "*", "italic text"); },
+    strike: function () { wrap("~~", "~~", "crossed out"); },
+    mark: function () { wrap("==", "==", "highlighted"); },
+    code: function () { wrap("`", "`", "code"); },
+    wiki: function () {
+      const start = body.selectionStart;
+      const end = body.selectionEnd;
+      const chosen = body.value.slice(start, end);
+
+      boxReplace(body, start, end, "[[" + chosen);
+      body.setSelectionRange(start + 2 + chosen.length, start + 2 + chosen.length);
+      suggest.show();
+    },
+    link: function () {
+      const url = prompt("Paste the link:");
+
+      if (url) {
+        wrap("[", "](" + url.trim() + ")", "link text");
+      }
+    },
+    quote: function () { lines(function (line) { return /^>\s?/.test(line) ? line.replace(/^>\s?/, "") : "> " + line; }); },
+    ul: function () { lines(function (line) { return /^[-*]\s/.test(line) ? line.replace(/^[-*]\s/, "") : "- " + line; }); },
+    ol: function () { lines(function (line, n) { return /^\d+\.\s/.test(line) ? line.replace(/^\d+\.\s/, "") : n + ". " + line; }); },
+    task: function () { lines(function (line) { return /^- \[[ xX]\]\s/.test(line) ? line.replace(/^- \[[ xX]\]\s/, "") : "- [ ] " + line; }); },
+    codeblock: function () {
+      const chosen = body.value.slice(body.selectionStart, body.selectionEnd);
+      const language = chosen ? "" : (prompt("Language (optional, like js, python or bash):") || "").replace(/[^\w+#.-]/g, "");
+
+      block("```" + language + "\n" + (chosen || "your code here") + "\n```");
+    },
+    table: function () { block("| Name | Detail |\n| --- | --- |\n| First | Something |\n| Second | Something else |"); },
+    hr: function () { block("---"); },
+    image: function () {
+      const url = prompt("Paste the image link:");
+
+      if (!url) {
+        return;
+      }
+
+      const caption = (prompt("Caption (optional):") || "").replace(/[\[\]]/g, "");
+
+      block(caption ? "![" + caption + "](" + url.trim() + ")" : url.trim());
+    },
+    video: function () {
+      const url = prompt("Paste the YouTube link:");
+
+      if (!url) {
+        return;
+      }
+
+      if (!youtubeId(url)) {
+        alert("That doesn't look like a YouTube link.");
+        return;
+      }
+
+      block(url.trim());
+    },
+    upload: function () { $("n-pick").click(); }
+  };
+
+  $("n-tools").addEventListener("click", function (event) {
+    const button = event.target.closest("[data-act]");
+
+    if (button && actions[button.dataset.act]) {
+      actions[button.dataset.act]();
+    }
+  });
+
+  $("n-pick").addEventListener("change", function () { uploadPictures(this.files); this.value = ""; });
+
+  body.addEventListener("paste", function (event) {
+    const files = event.clipboardData ? Array.prototype.slice.call(event.clipboardData.files).filter(function (file) { return /^image\//.test(file.type); }) : [];
+
+    if (files.length) {
+      event.preventDefault();
+      uploadPictures(files);
+    }
+  });
+
+  body.addEventListener("dragover", function (event) {
+    if (event.dataTransfer && Array.prototype.indexOf.call(event.dataTransfer.types, "Files") !== -1) {
+      event.preventDefault();
+    }
+  });
+
+  body.addEventListener("drop", function (event) {
+    if (event.dataTransfer && event.dataTransfer.files.length) {
+      event.preventDefault();
+      uploadPictures(event.dataTransfer.files);
+    }
+  });
+
+  body.addEventListener("keydown", function (event) {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey) {
+      const key = event.key.toLowerCase();
+      const map = { b: "bold", i: "italic", k: "link" };
+
+      if (map[key]) {
+        event.preventDefault();
+        actions[map[key]]();
+      }
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s" && !$("pane-notes").hidden) {
+      event.preventDefault();
+      save();
+    }
+  });
+
+  /* ---------- Wiring ---------- */
+
+  [title, date, time, body, slug].forEach(function (field) { field.addEventListener("input", changed); });
+  saveButton.addEventListener("click", save);
+  $("n-delete").addEventListener("click", remove);
+  $("n-new").addEventListener("click", blank);
+  $("n-filter").addEventListener("input", drawList);
+  $("n-copy").addEventListener("click", function () {
+    if (current) {
+      copyToClipboard(notesAddress() + current.id).then(function (ok) { say(ok ? "Link copied." : "Press Ctrl+C to copy: " + notesAddress() + current.id, !ok); });
+    }
+  });
+
+  $("n-preview-toggle").addEventListener("click", function () {
+    const off = split.classList.toggle("no-preview");
+
+    this.textContent = off ? "Show preview" : "Hide preview";
+
+    try { localStorage.setItem("notesPreviewOff", off ? "1" : ""); } catch (error) {}
+
+    renderPreview();
+  });
+
+  try {
+    if (localStorage.getItem("notesPreviewOff")) {
+      split.classList.add("no-preview");
+      $("n-preview-toggle").textContent = "Show preview";
+    }
+  } catch (error) {}
+
+  window.onbeforeunload = function (event) {
+    if (dirty) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+  };
+
+  return {
+    // Called when the Notes side is opened: loads the notes from GitHub.
+    open: async function () {
+      if (!editorNotesLoaded) {
+        say("Loading notes…");
+
+        try {
+          await fetchNotes();
+          env.notesChanged();
+          say("");
+        } catch (error) {
+          say("Couldn't load notes: " + error.message, true);
+        }
+      }
+
+      drawList();
+
+      if (!current && !title.value && !body.value) {
+        blank();
+      } else {
+        renderPreview();
+      }
+    },
+    refresh: function () { drawList(); renderPreview(); }
+  };
+}
+
+
+
 function renderEditor() {
   const github = loadGithub();
 
@@ -2338,9 +3381,21 @@ function renderEditor() {
       <div class="ed-layout">
         <aside class="ed-list">
           <a class="ed-back" href="${pageUrl("#/")}">&larr; Back to the site</a>
-          <button type="button" id="e-new" class="primary">+ New post</button>
-          <ul id="e-list" class="ed-posts"></ul>
-          <select id="e-select" hidden></select>
+          <div class="ed-mode" role="tablist">
+            <button type="button" class="is-on" data-mode="posts" role="tab">Posts</button>
+            <button type="button" data-mode="notes" role="tab">Notes</button>
+          </div>
+          <div id="side-posts">
+            <button type="button" id="e-new" class="primary">+ New post</button>
+            <ul id="e-list" class="ed-posts"></ul>
+            <select id="e-select" hidden></select>
+          </div>
+          <div id="side-notes" hidden>
+            <button type="button" id="n-new" class="primary">+ New note</button>
+            <input id="n-filter" class="ed-filter" type="search" placeholder="Search notes" autocomplete="off">
+            <div id="n-list" class="ed-notes"></div>
+            <div id="n-panels"></div>
+          </div>
         </aside>
 
         <div class="ed-main">
@@ -2378,6 +3433,9 @@ function renderEditor() {
             <button type="button" data-action="heading">Heading</button>
             <button type="button" data-action="quote">Quote</button>
             <button type="button" data-action="bold">Bold</button>
+            <button type="button" data-action="mark">Mark</button>
+            <button type="button" data-action="task">Tasks</button>
+            <button type="button" data-action="wiki">[[ ]]</button>
             <button type="button" data-action="code">Code</button>
             <button type="button" data-action="table">Table</button>
           </div>
@@ -2425,6 +3483,61 @@ function renderEditor() {
       </details>
       </div>
 
+      <div class="ed-pane" id="pane-notes" hidden>
+      <p class="hint">Notes are shared only by their link. Link notes together with <strong>[[</strong>, and link a word in a post to a note the same way. Saving a note puts it straight on GitHub.</p>
+      <div class="editor-form note-form">
+        <label class="ed-title">Title <input id="n-title" type="text"></label>
+        <details class="ed-details">
+          <summary>Note details: date, time, link name</summary>
+          <div class="ed-fields">
+            <label>Date <input id="n-date" type="date"></label>
+            <label>Time <input id="n-time" type="time"></label>
+            <label>Link name (optional, set once) <input id="n-slug" type="text" autocomplete="off" placeholder="random if empty"></label>
+          </div>
+        </details>
+        <p class="slug-hint" id="n-address"></p>
+        <div class="editor-grid" id="n-split">
+          <div class="ed-write">
+            <p class="field-label">Note</p>
+            <div class="toolbar" id="n-tools" role="toolbar" aria-label="Formatting">
+              <button type="button" data-act="bold">Bold</button>
+              <button type="button" data-act="italic">Italic</button>
+              <button type="button" data-act="strike">Strike</button>
+              <button type="button" data-act="mark">Mark</button>
+              <button type="button" data-act="code">Code</button>
+              <button type="button" data-act="codeblock">Code block</button>
+              <button type="button" data-act="link">Link</button>
+              <button type="button" data-act="wiki">[[ ]]</button>
+              <button type="button" data-act="h">Heading</button>
+              <button type="button" data-act="quote">Quote</button>
+              <button type="button" data-act="ul">List</button>
+              <button type="button" data-act="ol">1. List</button>
+              <button type="button" data-act="task">Tasks</button>
+              <button type="button" data-act="table">Table</button>
+              <button type="button" data-act="hr">Divider</button>
+              <button type="button" data-act="image">Image</button>
+              <button type="button" data-act="upload">Upload image</button>
+              <button type="button" data-act="video">Video</button>
+            </div>
+            <textarea id="n-body" rows="18" placeholder="Write here. Type [[ to link another note."></textarea>
+            <input id="n-pick" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml" multiple style="display:none">
+          </div>
+          <div class="editor-preview">
+            <p class="field-label">Preview</p>
+            <div id="n-preview" class="preview"></div>
+          </div>
+        </div>
+      </div>
+      <div class="editor-footer">
+        <button type="button" id="n-save" class="primary">Save note</button>
+        <button type="button" id="n-copy" hidden>Copy link</button>
+        <button type="button" id="n-preview-toggle">Hide preview</button>
+        <button type="button" id="n-delete" hidden>Delete note</button>
+        <span id="n-status" class="status" role="status"></span>
+        <span id="n-count" class="status"></span>
+      </div>
+      </div>
+
       <div class="ed-pane" id="pane-stats" hidden>
         <div id="e-stats"></div>
       </div>
@@ -2457,6 +3570,8 @@ function renderEditor() {
 
   let state = loadState();
   let current = 0;
+  let editorMode = "posts";
+  let notesPane = null;
 
   function saveState() {
     writeStorage(STATE_KEY, state);
@@ -2848,6 +3963,19 @@ function renderEditor() {
     if (action === "table") {
       insertText(body, "\n\n| Name | Detail |\n| --- | --- |\n| First | Something |\n| Second | Something else |\n\n");
     }
+
+    if (action === "mark") {
+      insertText(body, "==" + (selected || "highlighted") + "==");
+    }
+
+    if (action === "task") {
+      insertText(body, "\n\n- [ ] ");
+    }
+
+    if (action === "wiki") {
+      insertText(body, "[[" + selected);
+      postSuggest.show();
+    }
   }
 
   async function publish() {
@@ -2862,6 +3990,19 @@ function renderEditor() {
     publishButton.disabled = true;
 
     try {
+      if (editorNotesLoaded) {
+        state.posts.forEach(function (post) {
+          const fixed = normalizeNoteLinks(post.body || "");
+
+          if (fixed !== post.body) {
+            post.body = fixed;
+            post.dirty = true;
+          }
+        });
+
+        loadFields();
+      }
+
       assignSlugs(state.posts);
       saveState();
       showAddress();
@@ -3103,13 +4244,38 @@ function renderEditor() {
       button.classList.toggle("is-on", button.dataset.tab === name);
     });
 
-    document.getElementById("pane-write").hidden = name !== "write";
+    document.getElementById("pane-write").hidden = !(name === "write" && editorMode === "posts");
+    document.getElementById("pane-notes").hidden = !(name === "write" && editorMode === "notes");
     document.getElementById("pane-stats").hidden = name !== "stats";
 
     if (name === "stats") {
       loadEditorStats(document.getElementById("e-stats"), state.posts);
     }
   }
+
+  function setEditorMode(mode) {
+    editorMode = mode;
+
+    document.querySelectorAll(".ed-mode [data-mode]").forEach(function (button) {
+      button.classList.toggle("is-on", button.dataset.mode === mode);
+    });
+
+    document.getElementById("side-posts").hidden = mode !== "posts";
+    document.getElementById("side-notes").hidden = mode !== "notes";
+    showEditorTab("write");
+
+    if (mode === "notes") {
+      notesPane.open();
+    }
+  }
+
+  document.querySelector(".ed-mode").addEventListener("click", function (event) {
+    const button = event.target.closest("[data-mode]");
+
+    if (button && button.dataset.mode !== editorMode) {
+      setEditorMode(button.dataset.mode);
+    }
+  });
 
   document.querySelector(".ed-tabs").addEventListener("click", function (event) {
     const button = event.target.closest("[data-tab]");
@@ -3131,6 +4297,23 @@ function renderEditor() {
   fillSelect();
   loadFields();
   setTitle("Editor");
+
+  const postSuggest = attachNoteSuggest(body, {});
+  continueListOnEnter(body);
+
+  notesPane = setupNotesPane({
+    showWrite: function () { showEditorTab("write"); },
+    notesChanged: function () { showPreview(); }
+  });
+
+  // With the notes loaded, [[Title]] in a post preview shows as a link, not as a missing note.
+  if (notesReady()) {
+    fetchNotes().then(function () { showPreview(); if (editorMode === "notes") { notesPane.refresh(); } }).catch(function () {});
+  }
+
+  if (/^#\/write\/notes/.test(window.location.hash)) {
+    setEditorMode("notes");
+  }
 
   noteAutosave(backupOn() ? "Drafts save themselves here and on GitHub." : "Drafts save themselves in this browser.");
 

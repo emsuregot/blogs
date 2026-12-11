@@ -1176,3 +1176,12 @@ const buttons = {
     { name: "Wiby", url: "https://wiby.me/", image: "buttons/wiby.png" }
   ]
 };
+
+/* ==========================================================================
+   NOTES
+   Notes are written in this same editor (switch to "Notes" in its left list) and
+   saved in the notes repository. A [[note]] link in a post goes to its page on notesSite.
+   ========================================================================== */
+
+const notesRepo = "emsuregot/notes";
+const notesSite = "https://notes.jeffnet.blog/";
