@@ -15,10 +15,6 @@ function imageHtml(alt, url) {
 function renderInline(text) {
   const saved = [];
 
-  // [[note:abc123|word]] turns the word into a link to that note on notes.jeffnet.blog.
-  result = result.replace(/\[\[note:([A-Za-z0-9_-]+)(?:\|([^\]\n]*))?\]\]/g, function (match, id, label) {
-    return keep(linkHtml((label || "").trim() || "note", "https://notes.jeffnet.blog/" + id, true));
-  });
 
   // Finished pieces of HTML are set aside, so later steps can't mangle them.
   function keep(html) {
