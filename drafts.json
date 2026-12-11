@@ -2,7 +2,7 @@
   "posts": [
     {
       "uid": "d-mxixqtoivkvpu",
-      "edited": "2026-12-11T12:06:22.472Z",
+      "edited": "2026-12-11T12:07:03.293Z",
       "slug": "",
       "title": "",
       "date": "2026-12-11",
@@ -11,7 +11,7 @@
       "excerpt": "",
       "tags": "",
       "category": "",
-      "draft": false,
+      "draft": true,
       "body": "[my preboard routine](https://notes.jeffnet.blog/r45q7h6y)",
       "dirty": true
     },
