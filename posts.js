@@ -22,22 +22,101 @@
 
 const posts = [
   {
-    slug: "yasb-config-new",
-    title: "Yasb config [new]",
-    date: "2026-12-10",
+    slug: "yasb-config-updated",
+    title: "yasb config - updated",
+    date: "2026-12-11",
     category: "articles",
-    time: "17:10",
+    time: "20:18",
     cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToDhoD7CMPMjX2eg4aLWiy4rF08ipg_fNEXbtmnUy_UA&s=10",
-    tags: ["programming","tech"],
+    tags: ["programming","project"],
     body: `
-## Old yasb
-Here is my [old yasb config blog]("https://jeffnet.blog/posts/yasb-config-old.html"). 
+# What's new? (11 December 2026)
 
-The new thing added is - 
+I spent some time redesigning my YASB setup, taking inspiration from the macOS menu bar. The idea was to make it more minimal, consistent and functional without sacrificing the features from my previous configuration.
 
-- There is now *Google search* in quick search; my key is \`Alt+Space\`, and you can change it to DuckDuckGo too.
 
-View the project on **[GitHub](https://github.com/emsuregot/yasbconfig)**.
+
+![old one](https://raw.githubusercontent.com/emsuregot/blogs/refs/heads/main/images/2026-12/screenshot-2026-12-11-194957.png)
+
+
+
+![new one](https://jeffnet.blog/images/2026-12/image-mxj3i1kt.png)
+
+
+
+*(because of the system font the new font is the consolas font but in general its the apple default font the sans one.)*
+
+*Here is a [[a6uxqcjh|yasb comparision]] to save your time.*
+
+## 01. Visual overhaul
+
+- Replaced the floating, rounded status bar with a full-width, edge-to-edge menu bar.
+- Increased the bar height from 26px to 34px.
+- Removed unnecessary outer padding and rounded corners.
+- Switched from colourful Catppuccin accents to a predominantly monochromatic appearance.
+- Introduced Inter and Segoe UI for cleaner typography while retaining JetBrains Mono Nerd Font for icons.
+- Redesigned the active application indicator with a subtle translucent background.
+- Changed the audio visualizer from a purple-blue gradient to a monochromatic colour.
+
+## 02. Custom Panda Menu
+
+Instead of using the traditional Apple or Windows logo, I added a custom panda icon on the far left of the menu bar.
+
+It acts as a home menu, featuring a translucent background, blue hover effects and minimal typography.
+
+## 03. Control Center
+
+One of the biggest additions to this configuration is a macOS-inspired Control Center. It brings several system controls into a single popup.
+
+- Network and Bluetooth settings
+- Focus mode
+- Microphone and audio mute
+- Light/dark theme switching
+- Screenshot shortcut
+- Brightness adjustment
+- Volume and microphone sliders
+- Audio input and output selection
+- Power and media sections
+
+The Control Center also includes rounded buttons, translucent backgrounds and blue indicators for active controls.
+
+## 04. Built-in Pomodoro Timer
+
+I added a Pomodoro timer directly to the menu bar for productivity and study sessions.
+
+The timer includes:
+
+- 25-minute focus sessions
+- 5-minute short breaks
+- 15-minute long breaks after four sessions
+- Circular progress indicator
+- Automatic break sessions
+- Sound and desktop notifications
+- Colour-coded working, resting and paused states
+
+Pressing \`Alt + P\` allows me to start or pause the timer without opening its menu.
+
+## 05. Microphone Controls
+
+The new microphone widget allows me to mute or unmute my microphone directly from the menu bar.
+
+It also includes an input-device selection menu, microphone level display and a red indicator when the microphone is muted.
+
+The global shortcut \`Ctrl + Alt + M\` makes it accessible from anywhere.
+
+## 06. Battery Indicator
+
+The battery widget is now visible on the menu bar, displaying the current battery percentage, charging status and estimated remaining time through its alternate label.
+
+It is configured to automatically hide itself on devices without a supported battery, making the configuration suitable for both laptops and desktops.
+
+## 07. Clock and Active Window Improvements
+
+I replaced the previous seconds-based clock with a cleaner date and time format.
+
+The active window widget has also been simplified to display application names where possible instead of unnecessarily long window titles. When no application is active, it displays "Desktop".
+
+## [[a6uxqcjh|What remains unchanged?]]
     `
   },
 
@@ -517,6 +596,21 @@ You can view the repo (It's fully open-source)
 [GITHUB REPO](https://github.com/emsuregot/light)
 [VISUALS](https://github.com/emsuregot/light#light)
 [HOW TO DOWNLOAD?](https://github.com/emsuregot/light#Download)
+    `
+  },
+
+  {
+    slug: "demoooooo",
+    title: "DEMOOOOOO",
+    date: "2026-12-01",
+    category: "blogs",
+    time: "12:34",
+    cover: "https://ik.imagekit.io/rhs5tvh3k/bikim.png?updatedAt=1796104248477",
+    tags: ["test"],
+    body: `
+https://youtu.be/enlu4af_zEA
+
+nothing else. watch the video
     `
   },
 
