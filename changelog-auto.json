@@ -1,5 +1,17 @@
 [
  {
+  "date": "2026-12-11T18:35:20+05:30",
+  "message": "added graph, notes to the writings"
+ },
+ {
+  "date": "2026-12-11T18:30:23+05:30",
+  "message": "added notes to the writing section"
+ },
+ {
+  "date": "2026-12-11T12:58:31Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-11T18:28:16+05:30",
   "message": "Save drafts"
  },
@@ -1185,18 +1197,6 @@
  },
  {
   "date": "2026-12-03T09:08:10+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-03T09:07:46+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-03T09:05:34+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-03T09:04:40+05:30",
   "message": "Save drafts"
  }
 ]
