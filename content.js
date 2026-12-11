@@ -157,6 +157,18 @@ const showEditorLink = false;
 // The editor's short address. write.jeffnet.blog opens the editor on this site.
 const writeSite = "https://write.jeffnet.blog/";
 
+// EDITOR LOGIN
+// The editor asks for a username and password before it opens. Only a scrambled copy of them
+// (a salted hash) is kept here, never the password itself. To change the password, ask Claude
+// for a new block, or delete this block to open the editor without a login.
+// Note: this is a door for convenience. The real lock is the GitHub token, because nothing can
+// be published without it.
+const editorLogin = {
+  salt: "393605f60d02d15d42c7ae14df1fe569",
+  iterations: 200000,
+  hash: "405cad3eee089617fc3b89639829c48c9739480e8a554c628498c2567eb0838f"
+};
+
 // PHOTOS THAT ADD THEMSELVES
 // Every picture inside the "images" folder of your repository appears on the Photos page by
 // itself, before the pictures listed below. That includes the folders the editor makes
@@ -1103,6 +1115,8 @@ const writingCategories = [
 
 const analytics = {
   goatcounter: "emsuregot"
+  // The editor's Analytics tab reads the public counters from GoatCounter. Turn them on once:
+  // GoatCounter > Settings > Site > "Allow adding visitor counts on your website".
 };
 
 

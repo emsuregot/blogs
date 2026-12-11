@@ -2122,19 +2122,224 @@ document.addEventListener("visibilitychange", function () {
   }
 });
 
+
+/* ==========================================================================
+   Editor login. The password is never stored: content.js keeps only a salted hash,
+   and the sign-in is remembered for this browser tab (or this device, if asked).
+   ========================================================================== */
+
+const EDITOR_AUTH_KEY = "editorSignedIn";
+
+function editorLoginConfig() {
+  return typeof editorLogin !== "undefined" && editorLogin && editorLogin.hash && editorLogin.salt ? editorLogin : null;
+}
+
+function editorSignedIn() {
+  const config = editorLoginConfig();
+
+  if (!config) {
+    return true;
+  }
+
+  try {
+    return sessionStorage.getItem(EDITOR_AUTH_KEY) === config.hash || localStorage.getItem(EDITOR_AUTH_KEY) === config.hash;
+  } catch (error) {
+    return false;
+  }
+}
+
+function editorSignOut() {
+  try {
+    sessionStorage.removeItem(EDITOR_AUTH_KEY);
+    localStorage.removeItem(EDITOR_AUTH_KEY);
+  } catch (error) {}
+}
+
+function hexToBytes(hex) {
+  const bytes = new Uint8Array(hex.length / 2);
+
+  for (let i = 0; i < bytes.length; i += 1) {
+    bytes[i] = parseInt(hex.substr(i * 2, 2), 16);
+  }
+
+  return bytes;
+}
+
+async function editorHash(user, password, config) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(user.trim() + "\n" + password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: hexToBytes(config.salt), iterations: config.iterations || 200000, hash: "SHA-256" }, key, 256);
+
+  return Array.prototype.map.call(new Uint8Array(bits), function (byte) { return byte.toString(16).padStart(2, "0"); }).join("");
+}
+
+function renderEditorGate() {
+  const config = editorLoginConfig();
+
+  if (!config || editorSignedIn()) {
+    renderEditor();
+    return;
+  }
+
+  show(`
+    <section class="editor-login editor">
+      <h1>Editor</h1>
+      <form id="login-form" autocomplete="on">
+        <label>Username <input id="login-user" type="text" autocomplete="username" required></label>
+        <label>Password <input id="login-pass" type="password" autocomplete="current-password" required></label>
+        <label class="check"><input id="login-keep" type="checkbox"> Keep me signed in on this device</label>
+        <button type="submit" class="primary">Sign in</button>
+        <p id="login-note" class="status" role="status"></p>
+      </form>
+    </section>
+  `);
+  setTitle("Editor");
+
+  const form = document.getElementById("login-form");
+  const note = document.getElementById("login-note");
+
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    note.textContent = "Checking…";
+
+    try {
+      const attempt = await editorHash(document.getElementById("login-user").value, document.getElementById("login-pass").value, config);
+
+      if (attempt !== config.hash) {
+        note.textContent = "That username or password is not right.";
+        return;
+      }
+
+      try {
+        (document.getElementById("login-keep").checked ? localStorage : sessionStorage).setItem(EDITOR_AUTH_KEY, config.hash);
+      } catch (error) {}
+
+      renderEditor();
+    } catch (error) {
+      note.textContent = "Sign-in needs a secure page (https) and a recent browser.";
+    }
+  });
+
+  document.getElementById("login-user").focus();
+}
+
+
+/* ==========================================================================
+   Analytics tab: visit counts from GoatCounter's public counters (no key needed).
+   Needs "Allow adding visitor counts on your website" turned on in GoatCounter's settings.
+   ========================================================================== */
+
+function isoDay(date) {
+  return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+}
+
+async function goatCount(code, path, range) {
+  const query = range ? "?start=" + range.start + "&end=" + range.end : "";
+
+  try {
+    const response = await fetch("https://" + code + ".goatcounter.com/counter/" + encodeURIComponent(path) + ".json" + query, { headers: { "Accept": "application/json" } });
+
+    if (response.status === 404) {
+      return 0;
+    }
+
+    if (!response.ok) {
+      return null;
+    }
+
+    const data = await response.json();
+
+    return Number(String(data.count || "0").replace(/[^0-9]/g, ""));
+  } catch (error) {
+    return null;
+  }
+}
+
+async function loadEditorStats(box, editorPosts) {
+  const code = analyticsCode();
+
+  if (!code) {
+    box.innerHTML = '<p class="hint">Visit counts are off. Put your GoatCounter code in "analytics" in content.js.</p>';
+    return;
+  }
+
+  const dashboard = "https://" + code + ".goatcounter.com/";
+  const today = new Date();
+  const ago = function (days) { const d = new Date(today); d.setDate(d.getDate() - days); return isoDay(d); };
+  const periods = [
+    { label: "Today", range: { start: isoDay(today), end: isoDay(today) } },
+    { label: "Last 7 days", range: { start: ago(6), end: isoDay(today) } },
+    { label: "Last 30 days", range: { start: ago(29), end: isoDay(today) } },
+    { label: "All time", range: null }
+  ];
+
+  box.innerHTML = '<p class="hint">Loading visit counts…</p>';
+
+  const totals = await Promise.all(periods.map(function (period) { return goatCount(code, "TOTAL", period.range); }));
+
+  if (totals.every(function (value) { return value === null; })) {
+    box.innerHTML = '<p class="hint">Could not read the counters. In GoatCounter open <strong>Settings &gt; Site</strong> and turn on <strong>Allow adding visitor counts on your website</strong>, then reopen this tab.</p>' +
+      '<p><a href="' + dashboard + '" target="_blank" rel="noopener noreferrer">Open the full GoatCounter dashboard</a></p>';
+    return;
+  }
+
+  const cards = periods.map(function (period, index) {
+    return '<div class="stat-card"><span class="stat-number">' + (totals[index] === null ? "–" : totals[index].toLocaleString("en-IN")) + '</span><span class="stat-label">' + escapeHtml(period.label) + "</span></div>";
+  }).join("");
+
+  const published = (editorPosts || []).filter(function (post) { return post.slug && isUsed(post) && !post.draft; });
+
+  box.innerHTML = '<div class="stat-cards">' + cards + "</div>" +
+    '<h2 class="stat-title">Posts</h2><div id="stat-posts"><p class="hint">Counting each post…</p></div>' +
+    '<p class="hint">Views are page loads counted by <a href="' + dashboard + '" target="_blank" rel="noopener noreferrer">GoatCounter</a>. Referrers, countries and devices are on the full dashboard.</p>';
+
+  const month = periods[2].range;
+  const rows = await Promise.all(published.map(async function (post) {
+    const path = "/posts/" + post.slug + ".html";
+    const counts = await Promise.all([goatCount(code, path, null), goatCount(code, path, month)]);
+
+    return { post: post, all: counts[0], month: counts[1] };
+  }));
+
+  rows.sort(function (a, b) { return (b.all || 0) - (a.all || 0); });
+
+  const table = rows.length === 0
+    ? '<p class="hint">No published posts yet.</p>'
+    : '<table class="stat-table"><thead><tr><th>Post</th><th>30 days</th><th>All time</th></tr></thead><tbody>' +
+      rows.map(function (row) {
+        return "<tr><td>" + escapeHtml(row.post.title || row.post.slug) + "</td><td>" + (row.month === null ? "–" : row.month) + "</td><td>" + (row.all === null ? "–" : row.all) + "</td></tr>";
+      }).join("") + "</tbody></table>";
+
+  const target = document.getElementById("stat-posts");
+
+  if (target) {
+    target.innerHTML = table;
+  }
+}
+
 function renderEditor() {
   const github = loadGithub();
 
   show(`
     <section class="editor">
-      <h1>Editor</h1>
-      <p class="hint">Write a post, then press <strong>Publish</strong> to put it on your site, or <strong>Download zip</strong> to upload it yourself. Your work is kept in this browser as you type. Use one browser for writing.</p>
-
-      <div class="editor-top">
-        <label class="inline">Post <select id="e-select"></select></label>
-        <button type="button" id="e-new">New post</button>
-        <button type="button" id="e-delete">Delete post</button>
+      <div class="ed-head">
+        <h1>Editor</h1>
+        <div class="ed-tabs" role="tablist">
+          <button type="button" class="is-on" data-tab="write" role="tab">Write</button>
+          <button type="button" data-tab="stats" role="tab">Analytics</button>
+          ${editorLoginConfig() ? '<button type="button" id="e-logout" class="ghost">Log out</button>' : ""}
+        </div>
       </div>
+
+      <div class="ed-layout">
+        <aside class="ed-list">
+          <button type="button" id="e-new" class="primary">+ New post</button>
+          <ul id="e-list" class="ed-posts"></ul>
+          <select id="e-select" hidden></select>
+        </aside>
+
+        <div class="ed-main">
+      <div class="ed-pane" id="pane-write">
+      <p class="hint">Write a post, then press <strong>Publish</strong> to put it on your site, or <strong>Download zip</strong> to upload it yourself. Your work is kept in this browser as you type. Use one browser for writing.</p>
 
       <div class="editor-grid">
         <div class="editor-form">
@@ -2179,6 +2384,7 @@ function renderEditor() {
         <button type="button" id="e-rebuild">Rebuild all pages</button>
         <button type="button" id="e-download">Download zip</button>
         <button type="button" id="e-reset">Discard changes</button>
+        <button type="button" id="e-delete">Delete post</button>
         <span id="e-status" class="status" role="status"></span>
         <span id="e-autosave" class="status" role="status"></span>
       </div>
@@ -2204,6 +2410,13 @@ function renderEditor() {
         <button type="button" id="g-forget">Forget settings</button>
         <span id="g-status" class="status" role="status"></span>
       </details>
+      </div>
+
+      <div class="ed-pane" id="pane-stats" hidden>
+        <div id="e-stats"></div>
+      </div>
+        </div>
+      </div>
     </section>
   `, "wide");
 
@@ -2369,6 +2582,21 @@ function renderEditor() {
       .join("");
 
     select.value = String(current);
+    drawPostList();
+  }
+
+  // The list of posts on the left. Click one to open it.
+  function drawPostList() {
+    const list = document.getElementById("e-list");
+
+    list.innerHTML = state.posts.map(function (post, index) {
+      const note = post.draft ? "Draft" : isScheduled(post) ? "Scheduled" : isUsed(post) ? "" : "New";
+      const meta = [post.date ? formatDate(post.date) : "", note].filter(Boolean).join(" · ");
+
+      return '<li><button type="button" class="ed-post' + (index === current ? " is-current" : "") + '" data-index="' + index + '">' +
+        '<span class="ed-post-title">' + escapeHtml(post.title.trim() || "Untitled") + "</span>" +
+        '<span class="ed-post-meta">' + escapeHtml(meta) + "</span></button></li>";
+    }).join("");
   }
 
   // Pictures just uploaded show from this browser at once, because the site needs a minute to have them.
@@ -2526,6 +2754,7 @@ function renderEditor() {
     post.edited = new Date().toISOString();
 
     select.options[current].textContent = postLabel(post);
+    drawPostList();
 
     saveState();
     showPreview();
@@ -2671,6 +2900,19 @@ function renderEditor() {
   select.addEventListener("change", function () {
     current = Number(select.value);
     loadFields();
+    drawPostList();
+  });
+
+  document.getElementById("e-list").addEventListener("click", function (event) {
+    const row = event.target.closest(".ed-post");
+
+    if (!row) {
+      return;
+    }
+
+    select.value = row.dataset.index;
+    select.dispatchEvent(new Event("change"));
+    showEditorTab("write");
   });
 
   document.getElementById("e-new").addEventListener("click", function () {
@@ -2836,6 +3078,43 @@ function renderEditor() {
     settingsStatus.textContent = "Settings removed from this browser.";
   });
 
+  // The editor opens on an empty new post. A blank one that is already there is reused.
+  if (isUsed(state.posts[0])) {
+    state.posts.unshift(blankPost());
+  }
+
+  current = 0;
+
+  function showEditorTab(name) {
+    document.querySelectorAll(".ed-tabs [data-tab]").forEach(function (button) {
+      button.classList.toggle("is-on", button.dataset.tab === name);
+    });
+
+    document.getElementById("pane-write").hidden = name !== "write";
+    document.getElementById("pane-stats").hidden = name !== "stats";
+
+    if (name === "stats") {
+      loadEditorStats(document.getElementById("e-stats"), state.posts);
+    }
+  }
+
+  document.querySelector(".ed-tabs").addEventListener("click", function (event) {
+    const button = event.target.closest("[data-tab]");
+
+    if (button) {
+      showEditorTab(button.dataset.tab);
+    }
+  });
+
+  const logout = document.getElementById("e-logout");
+
+  if (logout) {
+    logout.addEventListener("click", function () {
+      editorSignOut();
+      renderEditorGate();
+    });
+  }
+
   fillSelect();
   loadFields();
   setTitle("Editor");
@@ -2950,7 +3229,7 @@ function handleRoute() {
     renderAbout();
     setActiveLink("about");
   } else if (page === "write") {
-    renderEditor();
+    renderEditorGate();
     setActiveLink("write");
   } else if (page === "projects" && projects.length > 0) {
     renderProjects();
