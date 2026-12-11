@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-11T20:18:26+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-11T14:47:44Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-11T20:17:34+05:30",
   "message": "Save drafts"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-04T08:16:19+05:30",
   "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-12-04T08:16:15+05:30",
-  "message": "added bingsitauth.xml"
- },
- {
-  "date": "2026-12-04T08:03:04+05:30",
-  "message": "Update robots.txt"
  }
 ]
