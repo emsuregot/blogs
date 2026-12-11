@@ -2475,3 +2475,15 @@ mark { padding: 0 3px; border-radius: 2px; background: #ffe58a; color: #222; }
 .article li.task input { margin-right: 0.5em; }
 .article del { color: var(--muted); }
 .wiki-missing { border-bottom: 1px dashed var(--muted); color: var(--muted); cursor: help; }
+
+
+/* Graph tab */
+.graph-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px; }
+.graph-bar input[type="search"] { width: 220px; margin: 0; }
+.editor .graph-bar label.check { margin: 0; font-size: 0.875rem; }
+.graph-legend { color: var(--muted); font-size: 0.875rem; }
+.graph-legend i { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 10px; vertical-align: -1px; }
+.graph-legend .dot-post { background: var(--text); }
+.graph-legend .dot-note { background: #4f6df0; border-radius: 50%; }
+:root[data-theme="dark"] .graph-legend .dot-note { background: #8fa8ff; }
+.graph-canvas { display: block; width: 100%; height: max(420px, calc(100vh - 210px)); border: 1px solid var(--border); border-radius: 4px; cursor: grab; touch-action: none; }

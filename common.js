@@ -1250,6 +1250,11 @@ useAutoChangelogCache();
 
 document.body.insertAdjacentHTML("afterbegin", chromeHtml());
 
+// The little panda in the browser tab. The file is favicon.png, next to index.html.
+if (!document.querySelector('link[rel~="icon"]')) {
+  document.head.insertAdjacentHTML("beforeend", '<link rel="icon" type="image/png" href="' + siteRoot + 'favicon.png">');
+}
+
 // Styles for the newer features (music, photos, lists, newsletter and more), on every page.
 ["extras.css", "pages.css", "media.css"].forEach(function (name) {
   if (!document.querySelector('link[href*="' + name + '"]')) {

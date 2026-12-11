@@ -586,6 +586,7 @@ function buildPostPage(post) {
   const head = [
     '  <meta charset="UTF-8">',
     '  <meta name="viewport" content="width=device-width, initial-scale=1">',
+    '  <link rel="icon" type="image/png" href="../favicon.png">',
     "  <title>" + escapeHtml(title + " | " + siteName) + "</title>",
     '  <meta name="description" content="' + escapeHtml(description) + '">',
     '  <meta property="og:title" content="' + escapeHtml(title) + '">',
@@ -3358,10 +3359,415 @@ function setupNotesPane(env) {
         renderPreview();
       }
     },
+    openId: function (id) {
+      const note = editorNotes.filter(function (item) { return item.id === id; })[0];
+
+      if (note) {
+        openNote(note);
+      }
+    },
     refresh: function () { drawList(); renderPreview(); }
   };
 }
 
+
+
+/* ==========================================================================
+   Graph: every post and note as a dot, with a line for each link between them.
+   Private to the editor. Drag a dot, drag the background to move, scroll to zoom, click to open.
+   ========================================================================== */
+
+function buildGraphData(posts, notes) {
+  const nodes = [];
+  const byKey = {};
+  const edges = [];
+  const seen = {};
+
+  posts.forEach(function (post, index) {
+    if (isUsed(post)) {
+      const node = { key: "p" + index, kind: "post", label: post.title.trim() || "Untitled", ref: index, body: post.body || "", slug: post.slug || "" };
+
+      nodes.push(node);
+      byKey[node.key] = node;
+    }
+  });
+
+  notes.forEach(function (note) {
+    const node = { key: "n" + note.id, kind: "note", label: note.title, ref: note.id, body: note.body || "", slug: "" };
+
+    nodes.push(node);
+    byKey[node.key] = node;
+  });
+
+  function connect(a, b) {
+    const id = a < b ? a + "|" + b : b + "|" + a;
+
+    if (a !== b && byKey[a] && byKey[b] && !seen[id]) {
+      seen[id] = true;
+      edges.push({ a: byKey[a], b: byKey[b] });
+    }
+  }
+
+  nodes.forEach(function (node) {
+    noteTargets(node.body).forEach(function (target) {
+      const found = noteResolve(target);
+
+      if (found) {
+        connect(node.key, "n" + found.id);
+      }
+    });
+
+    if (node.kind === "post") {
+      const pattern = /posts\/([a-z0-9-]+)\.html/gi;
+      let match;
+
+      while ((match = pattern.exec(node.body))) {
+        const other = nodes.filter(function (item) { return item.kind === "post" && item.slug === match[1]; })[0];
+
+        if (other) {
+          connect(node.key, other.key);
+        }
+      }
+    }
+  });
+
+  edges.forEach(function (edge) {
+    edge.a.degree = (edge.a.degree || 0) + 1;
+    edge.b.degree = (edge.b.degree || 0) + 1;
+  });
+
+  nodes.forEach(function (node) { node.degree = node.degree || 0; });
+
+  return { nodes: nodes, edges: edges };
+}
+
+function createGraph(options) {
+  const canvas = options.canvas;
+  const ctx = canvas.getContext("2d");
+  let nodes = [];
+  let edges = [];
+  let shown = [];
+  let shownEdges = [];
+  let view = { x: 0, y: 0, k: 1 };
+  let hover = null;
+  let drag = null;
+  let pan = null;
+  let heat = 1;
+  let fitted = false;
+  let width = 0;
+  let height = 0;
+
+  function radius(node) {
+    return 5 + 2.2 * Math.sqrt(node.degree);
+  }
+
+  function query() {
+    return options.search.value.trim().toLowerCase();
+  }
+
+  function refilter() {
+    const keepLoose = options.loose.checked;
+
+    shown = nodes.filter(function (node) { return keepLoose || node.degree > 0; });
+
+    const keys = {};
+
+    shown.forEach(function (node) { keys[node.key] = true; });
+    shownEdges = edges.filter(function (edge) { return keys[edge.a.key] && keys[edge.b.key]; });
+    heat = Math.max(heat, 0.5);
+
+    const loose = nodes.filter(function (node) { return node.degree === 0; }).length;
+
+    options.info.textContent = shown.length + " shown, " + shownEdges.length + (shownEdges.length === 1 ? " link" : " links") + (keepLoose || !loose ? "" : ", " + loose + " with no links hidden");
+  }
+
+  function setData(data) {
+    const old = {};
+
+    nodes.forEach(function (node) { old[node.key] = node; });
+
+    nodes = data.nodes.map(function (node, index) {
+      const before = old[node.key];
+      const angle = index * 2.399963;
+      const spread = 40 + 18 * Math.sqrt(index);
+
+      node.x = before ? before.x : Math.cos(angle) * spread;
+      node.y = before ? before.y : Math.sin(angle) * spread;
+      node.vx = 0;
+      node.vy = 0;
+      return node;
+    });
+
+    edges = data.edges;
+    fitted = Boolean(Object.keys(old).length);
+    heat = 1;
+    refilter();
+  }
+
+  function tick() {
+    if (heat < 0.01 && !drag) {
+      return;
+    }
+
+    for (let i = 0; i < shown.length; i++) {
+      const a = shown[i];
+
+      for (let j = i + 1; j < shown.length; j++) {
+        const b = shown[j];
+        let dx = a.x - b.x;
+        let dy = a.y - b.y;
+        let d2 = dx * dx + dy * dy;
+
+        if (d2 < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d2 = 1; }
+        if (d2 > 90000) { continue; }
+
+        const force = 1400 / d2;
+        const d = Math.sqrt(d2);
+
+        a.vx += dx / d * force; a.vy += dy / d * force;
+        b.vx -= dx / d * force; b.vy -= dy / d * force;
+      }
+    }
+
+    shownEdges.forEach(function (edge) {
+      const dx = edge.b.x - edge.a.x;
+      const dy = edge.b.y - edge.a.y;
+      const d = Math.sqrt(dx * dx + dy * dy) || 1;
+      const pull = (d - 80) * 0.02;
+
+      edge.a.vx += dx / d * pull; edge.a.vy += dy / d * pull;
+      edge.b.vx -= dx / d * pull; edge.b.vy -= dy / d * pull;
+    });
+
+    shown.forEach(function (node) {
+      node.vx -= node.x * 0.004;
+      node.vy -= node.y * 0.004;
+
+      if (drag && drag.node === node) {
+        node.vx = 0; node.vy = 0;
+        return;
+      }
+
+      node.x += node.vx * heat;
+      node.y += node.vy * heat;
+      node.vx *= 0.8;
+      node.vy *= 0.8;
+    });
+
+    heat *= 0.992;
+  }
+
+  function fit() {
+    if (!shown.length || !width) {
+      return;
+    }
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+
+    shown.forEach(function (node) {
+      minX = Math.min(minX, node.x); maxX = Math.max(maxX, node.x);
+      minY = Math.min(minY, node.y); maxY = Math.max(maxY, node.y);
+    });
+
+    const k = Math.min(1.6, Math.max(0.2, Math.min((width - 120) / Math.max(1, maxX - minX), (height - 120) / Math.max(1, maxY - minY))));
+
+    view = { k: k, x: width / 2 - (minX + maxX) / 2 * k, y: height / 2 - (minY + maxY) / 2 * k };
+  }
+
+  function colors() {
+    const css = getComputedStyle(document.documentElement);
+    const dark = document.documentElement.getAttribute("data-theme") === "dark";
+
+    return {
+      text: css.getPropertyValue("--text").trim() || "#222",
+      muted: css.getPropertyValue("--muted").trim() || "#777",
+      line: css.getPropertyValue("--border").trim() || "#ddd",
+      bg: css.getPropertyValue("--bg").trim() || "#fff",
+      note: dark ? "#8fa8ff" : "#4f6df0",
+      post: css.getPropertyValue("--text").trim() || "#222"
+    };
+  }
+
+  function neighbours(node) {
+    const set = {};
+
+    set[node.key] = true;
+    shownEdges.forEach(function (edge) {
+      if (edge.a === node) { set[edge.b.key] = true; }
+      if (edge.b === node) { set[edge.a.key] = true; }
+    });
+
+    return set;
+  }
+
+  function draw() {
+    const ratio = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+
+    if (!w || !h) {
+      return;
+    }
+
+    if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+      canvas.width = Math.round(w * ratio);
+      canvas.height = Math.round(h * ratio);
+    }
+
+    width = w;
+    height = h;
+
+    if (!fitted && shown.length) {
+      for (let i = 0; i < 120; i++) { tick(); }
+      fit();
+      fitted = true;
+    }
+
+    const c = colors();
+    const q = query();
+    const focus = hover ? neighbours(hover) : null;
+
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.translate(view.x, view.y);
+    ctx.scale(view.k, view.k);
+
+    shownEdges.forEach(function (edge) {
+      const lit = focus && focus[edge.a.key] && focus[edge.b.key] && (edge.a === hover || edge.b === hover);
+
+      ctx.globalAlpha = focus ? (lit ? 1 : 0.08) : 0.5;
+      ctx.strokeStyle = lit ? c.text : c.muted;
+      ctx.lineWidth = (lit ? 1.6 : 1) / view.k;
+      ctx.beginPath();
+      ctx.moveTo(edge.a.x, edge.a.y);
+      ctx.lineTo(edge.b.x, edge.b.y);
+      ctx.stroke();
+    });
+
+    ctx.font = (12 / view.k) + "px Georgia, serif";
+    ctx.textAlign = "center";
+
+    shown.forEach(function (node) {
+      const match = q && node.label.toLowerCase().indexOf(q) !== -1;
+      const dim = (focus && !focus[node.key]) || (q && !match);
+      const r = radius(node);
+
+      ctx.globalAlpha = dim ? 0.15 : 1;
+      ctx.fillStyle = node.kind === "post" ? c.post : c.note;
+      ctx.beginPath();
+
+      if (node.kind === "post") {
+        ctx.rect(node.x - r, node.y - r, r * 2, r * 2);
+      } else {
+        ctx.arc(node.x, node.y, r, 0, Math.PI * 2);
+      }
+
+      ctx.fill();
+
+      if (match || node === hover || (focus && focus[node.key]) || (view.k > 0.7 && !dim)) {
+        ctx.fillStyle = c.text;
+        ctx.fillText(node.label.length > 28 ? node.label.slice(0, 27) + "…" : node.label, node.x, node.y + r + 14 / view.k);
+      }
+    });
+
+    ctx.globalAlpha = 1;
+  }
+
+  function point(event) {
+    const box = canvas.getBoundingClientRect();
+
+    return { x: event.clientX - box.left, y: event.clientY - box.top };
+  }
+
+  function nodeAt(p) {
+    const x = (p.x - view.x) / view.k;
+    const y = (p.y - view.y) / view.k;
+    let best = null;
+
+    shown.forEach(function (node) {
+      const r = radius(node) + 4 / view.k;
+
+      if ((node.x - x) * (node.x - x) + (node.y - y) * (node.y - y) <= r * r) {
+        best = node;
+      }
+    });
+
+    return best;
+  }
+
+  canvas.addEventListener("pointerdown", function (event) {
+    const p = point(event);
+    const node = nodeAt(p);
+
+    canvas.setPointerCapture(event.pointerId);
+
+    if (node) {
+      drag = { node: node, moved: 0, start: p };
+    } else {
+      pan = { x: p.x, y: p.y, vx: view.x, vy: view.y };
+    }
+  });
+
+  canvas.addEventListener("pointermove", function (event) {
+    const p = point(event);
+
+    if (drag) {
+      drag.moved = Math.max(drag.moved, Math.abs(p.x - drag.start.x) + Math.abs(p.y - drag.start.y));
+      drag.node.x = (p.x - view.x) / view.k;
+      drag.node.y = (p.y - view.y) / view.k;
+      heat = Math.max(heat, 0.4);
+    } else if (pan) {
+      view.x = pan.vx + p.x - pan.x;
+      view.y = pan.vy + p.y - pan.y;
+    } else {
+      hover = nodeAt(p);
+      canvas.style.cursor = hover ? "pointer" : "grab";
+    }
+  });
+
+  canvas.addEventListener("pointerup", function () {
+    if (drag && drag.moved < 5) {
+      options.open(drag.node);
+    }
+
+    drag = null;
+    pan = null;
+  });
+
+  canvas.addEventListener("pointerleave", function () { hover = null; });
+
+  canvas.addEventListener("wheel", function (event) {
+    event.preventDefault();
+
+    const p = point(event);
+    const next = Math.min(4, Math.max(0.15, view.k * (event.deltaY < 0 ? 1.12 : 1 / 1.12)));
+
+    view.x = p.x - (p.x - view.x) * next / view.k;
+    view.y = p.y - (p.y - view.y) * next / view.k;
+    view.k = next;
+  }, { passive: false });
+
+  options.search.addEventListener("input", function () { heat = Math.max(heat, 0.1); });
+  options.loose.addEventListener("change", function () { refilter(); });
+  options.fit.addEventListener("click", function () { fit(); });
+
+  function frame() {
+    if (!canvas.isConnected) {
+      return;
+    }
+
+    if (canvas.offsetParent !== null) {
+      tick();
+      draw();
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+
+  return { setData: setData, refit: function () { fitted = false; } };
+}
 
 
 function renderEditor() {
@@ -3373,6 +3779,7 @@ function renderEditor() {
         <h1>Editor</h1>
         <div class="ed-tabs" role="tablist">
           <button type="button" class="is-on" data-tab="write" role="tab">Write</button>
+          <button type="button" data-tab="graph" role="tab">Graph</button>
           <button type="button" data-tab="stats" role="tab">Analytics</button>
           ${editorLoginConfig() ? '<button type="button" id="e-logout" class="ghost">Log out</button>' : ""}
         </div>
@@ -3536,6 +3943,18 @@ function renderEditor() {
         <span id="n-status" class="status" role="status"></span>
         <span id="n-count" class="status"></span>
       </div>
+      </div>
+
+      <div class="ed-pane" id="pane-graph" hidden>
+        <div class="graph-bar">
+          <input id="g-search" type="search" placeholder="Find a post or note" autocomplete="off">
+          <label class="check"><input id="g-loose" type="checkbox" checked> Show ones with no links</label>
+          <button type="button" id="g-fit">Fit to screen</button>
+          <span class="graph-legend"><i class="dot-post"></i> post <i class="dot-note"></i> note</span>
+          <span id="g-info" class="status"></span>
+        </div>
+        <canvas id="g-canvas" class="graph-canvas"></canvas>
+        <p class="hint">Scroll to zoom, drag the background to move, drag a dot to pull it, click a dot to open it.</p>
       </div>
 
       <div class="ed-pane" id="pane-stats" hidden>
@@ -4247,11 +4666,44 @@ function renderEditor() {
     document.getElementById("pane-write").hidden = !(name === "write" && editorMode === "posts");
     document.getElementById("pane-notes").hidden = !(name === "write" && editorMode === "notes");
     document.getElementById("pane-stats").hidden = name !== "stats";
+    document.getElementById("pane-graph").hidden = name !== "graph";
+
+    if (name === "graph") {
+      showGraph();
+    }
 
     if (name === "stats") {
       loadEditorStats(document.getElementById("e-stats"), state.posts);
     }
   }
+
+  async function showGraph() {
+    if (notesReady() && !editorNotesLoaded) {
+      try { await fetchNotes(); } catch (error) { /* the graph then shows posts only */ }
+    }
+
+    graph.setData(buildGraphData(state.posts, editorNotes));
+  }
+
+  const graph = createGraph({
+    canvas: document.getElementById("g-canvas"),
+    search: document.getElementById("g-search"),
+    loose: document.getElementById("g-loose"),
+    fit: document.getElementById("g-fit"),
+    info: document.getElementById("g-info"),
+    open: function (node) {
+      if (node.kind === "post") {
+        setEditorMode("posts");
+        select.value = String(node.ref);
+        select.dispatchEvent(new Event("change"));
+      } else {
+        setEditorMode("notes");
+        notesPane.openId(node.ref);
+      }
+
+      showEditorTab("write");
+    }
+  });
 
   function setEditorMode(mode) {
     editorMode = mode;
