@@ -1,5 +1,25 @@
 [
  {
+  "date": "2026-12-11T08:46:22+05:30",
+  "message": "Delete post: demoooooo"
+ },
+ {
+  "date": "2026-12-11T08:46:18+05:30",
+  "message": "Update sitemap"
+ },
+ {
+  "date": "2026-12-11T08:46:16+05:30",
+  "message": "Update feed"
+ },
+ {
+  "date": "2026-12-11T08:46:13+05:30",
+  "message": "Update posts list"
+ },
+ {
+  "date": "2026-12-11T02:38:40Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-11T08:07:26+05:30",
   "message": "added notes, fixed the blog lists and made the workflow easier."
  },
@@ -1178,25 +1198,5 @@
  {
   "date": "2026-12-01T22:07:05+05:30",
   "message": "Update posts list"
- },
- {
-  "date": "2026-12-01T22:07:04+05:30",
-  "message": "Publish: I made my own Mp3 player"
- },
- {
-  "date": "2026-12-01T20:19:30+05:30",
-  "message": "added one more friend"
- },
- {
-  "date": "2026-12-01T19:53:59+05:30",
-  "message": "added x to jordan's friend profile"
- },
- {
-  "date": "2026-12-01T19:51:23+05:30",
-  "message": "added two friends to the friend page."
- },
- {
-  "date": "2026-12-01T19:46:01+05:30",
-  "message": "added a friend"
  }
 ]
