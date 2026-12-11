@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>yasb config - updated | jeffnet</title>
+  <meta name="description" content="What&#39;s new? (11 December 2026) I spent some time redesigning my YASB setup, taking inspiration from the macOS menu bar. The idea was to make…">
+  <meta property="og:title" content="yasb config - updated">
+  <meta property="og:description" content="What&#39;s new? (11 December 2026) I spent some time redesigning my YASB setup, taking inspiration from the macOS menu bar. The idea was to make…">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="jeffnet">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="yasb config - updated">
+  <meta name="twitter:description" content="What&#39;s new? (11 December 2026) I spent some time redesigning my YASB setup, taking inspiration from the macOS menu bar. The idea was to make…">
+  <link rel="canonical" href="https://jeffnet.blog/posts/yasb-config-updated.html">
+  <meta property="og:url" content="https://jeffnet.blog/posts/yasb-config-updated.html">
+  <meta property="og:image" content="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToDhoD7CMPMjX2eg4aLWiy4rF08ipg_fNEXbtmnUy_UA&amp;s=10">
+  <meta name="twitter:image" content="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToDhoD7CMPMjX2eg4aLWiy4rF08ipg_fNEXbtmnUy_UA&amp;s=10">
+  <meta property="article:published_time" content="2026-12-11">
+  <meta property="article:tag" content="programming">
+  <meta property="article:tag" content="project">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"yasb config - updated","description":"What's new? (11 December 2026) I spent some time redesigning my YASB setup, taking inspiration from the macOS menu bar. The idea was to make…","datePublished":"2026-12-11","dateModified":"2026-12-11","image":["https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToDhoD7CMPMjX2eg4aLWiy4rF08ipg_fNEXbtmnUy_UA&s=10"],"mainEntityOfPage":{"@type":"WebPage","@id":"https://jeffnet.blog/posts/yasb-config-updated.html"},"author":{"@type":"Person","name":"Juman"},"keywords":"programming, project"}</script>
+
+  <!-- Sets the colour theme before the page paints, so it doesn't flash. -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("theme");
+        document.documentElement.setAttribute("data-theme", saved || "light");
+      } catch (error) {}
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+
+  <!-- Loads the styles with a number that changes every minute, so updates show up by themselves. -->
+  <script>
+    document.write('<link rel="stylesheet" href="../style.css?v=' + Math.floor(Date.now() / 60000) + '">');
+  </script>
+</head>
+<body data-root="../" data-page="post" data-publish="2026-12-11 20:18">
+
+  <main id="app">
+    <div class="view">
+      <article class="article">
+        <h1>yasb config - updated</h1>
+        <span class="meta">11 December 2026, 8:18 pm · 3 min read · programming, project</span>
+        <figure class="cover"><img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToDhoD7CMPMjX2eg4aLWiy4rF08ipg_fNEXbtmnUy_UA&amp;s=10" alt="yasb config - updated" loading="lazy"></figure>
+        <h2>What&#39;s new? (11 December 2026)</h2>
+        <p>I spent some time redesigning my YASB setup, taking inspiration from the macOS menu bar. The idea was to make it more minimal, consistent and functional without sacrificing the features from my previous configuration.</p>
+        <div class="images single"><figure><a href="https://raw.githubusercontent.com/emsuregot/blogs/refs/heads/main/images/2026-12/screenshot-2026-12-11-194957.png" target="_blank" rel="noopener noreferrer"><img src="https://raw.githubusercontent.com/emsuregot/blogs/refs/heads/main/images/2026-12/screenshot-2026-12-11-194957.png" alt="old one" loading="lazy"></a><figcaption>old one</figcaption></figure></div>
+        <div class="images single"><figure><a href="https://jeffnet.blog/images/2026-12/image-mxj3i1kt.png" target="_blank" rel="noopener noreferrer"><img src="https://jeffnet.blog/images/2026-12/image-mxj3i1kt.png" alt="new one" loading="lazy"></a><figcaption>new one</figcaption></figure></div>
+        <p><em>(because of the system font the new font is the consolas font but in general its the apple default font the sans one.)</em></p>
+        <p><em>Here is a <a href="https://notes.jeffnet.blog/a6uxqcjh" class="link-out" target="_blank" rel="noopener noreferrer">yasb comparision</a> to save your time.</em></p>
+        <h2>01. Visual overhaul</h2>
+        <ul><li>Replaced the floating, rounded status bar with a full-width, edge-to-edge menu bar.</li><li>Increased the bar height from 26px to 34px.</li><li>Removed unnecessary outer padding and rounded corners.</li><li>Switched from colourful Catppuccin accents to a predominantly monochromatic appearance.</li><li>Introduced Inter and Segoe UI for cleaner typography while retaining JetBrains Mono Nerd Font for icons.</li><li>Redesigned the active application indicator with a subtle translucent background.</li><li>Changed the audio visualizer from a purple-blue gradient to a monochromatic colour.</li></ul>
+        <h2>02. Custom Panda Menu</h2>
+        <p>Instead of using the traditional Apple or Windows logo, I added a custom panda icon on the far left of the menu bar.</p>
+        <p>It acts as a home menu, featuring a translucent background, blue hover effects and minimal typography.</p>
+        <h2>03. Control Center</h2>
+        <p>One of the biggest additions to this configuration is a macOS-inspired Control Center. It brings several system controls into a single popup.</p>
+        <ul><li>Network and Bluetooth settings</li><li>Focus mode</li><li>Microphone and audio mute</li><li>Light/dark theme switching</li><li>Screenshot shortcut</li><li>Brightness adjustment</li><li>Volume and microphone sliders</li><li>Audio input and output selection</li><li>Power and media sections</li></ul>
+        <p>The Control Center also includes rounded buttons, translucent backgrounds and blue indicators for active controls.</p>
+        <h2>04. Built-in Pomodoro Timer</h2>
+        <p>I added a Pomodoro timer directly to the menu bar for productivity and study sessions.</p>
+        <p>The timer includes:</p>
+        <ul><li>25-minute focus sessions</li><li>5-minute short breaks</li><li>15-minute long breaks after four sessions</li><li>Circular progress indicator</li><li>Automatic break sessions</li><li>Sound and desktop notifications</li><li>Colour-coded working, resting and paused states</li></ul>
+        <p>Pressing <code>Alt + P</code> allows me to start or pause the timer without opening its menu.</p>
+        <h2>05. Microphone Controls</h2>
+        <p>The new microphone widget allows me to mute or unmute my microphone directly from the menu bar.</p>
+        <p>It also includes an input-device selection menu, microphone level display and a red indicator when the microphone is muted.</p>
+        <p>The global shortcut <code>Ctrl + Alt + M</code> makes it accessible from anywhere.</p>
+        <h2>06. Battery Indicator</h2>
+        <p>The battery widget is now visible on the menu bar, displaying the current battery percentage, charging status and estimated remaining time through its alternate label.</p>
+        <p>It is configured to automatically hide itself on devices without a supported battery, making the configuration suitable for both laptops and desktops.</p>
+        <h2>07. Clock and Active Window Improvements</h2>
+        <p>I replaced the previous seconds-based clock with a cleaner date and time format.</p>
+        <p>The active window widget has also been simplified to display application names where possible instead of unnecessarily long window titles. When no application is active, it displays &quot;Desktop&quot;.</p>
+        <h2><a href="https://notes.jeffnet.blog/a6uxqcjh" class="link-out" target="_blank" rel="noopener noreferrer">What remains unchanged?</a></h2>
+      </article>
+      <a class="back-link" href="../index.html#/writing">Back to all posts</a>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var version = Math.floor(Date.now() / 60000);
+      ["content.js", "common.js"].forEach(function (file) {
+        document.write('<script src="../' + file + '?v=' + version + '"><\/script>');
+      });
+    })();
+  </script>
+</body>
+</html>
