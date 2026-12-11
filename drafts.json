@@ -1,38 +1,8 @@
 {
   "posts": [
     {
-      "uid": "demoooooo",
-      "edited": "",
-      "slug": "demoooooo",
-      "title": "DEMOOOOOO",
-      "date": "2026-12-01",
-      "time": "12:34",
-      "cover": "https://ik.imagekit.io/rhs5tvh3k/bikim.png?updatedAt=1796104248477",
-      "excerpt": "",
-      "tags": "test",
-      "category": "blogs",
-      "draft": false,
-      "body": "https://youtu.be/enlu4af_zEA\n\nnothing else. watch the video",
-      "dirty": true
-    },
-    {
-      "uid": "d-mxhhk85n70ugj",
-      "edited": "2026-12-10T12:08:56.677Z",
-      "slug": "yasb-config-new",
-      "title": "Yasb config [new]",
-      "date": "2026-12-10",
-      "time": "17:10",
-      "cover": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToDhoD7CMPMjX2eg4aLWiy4rF08ipg_fNEXbtmnUy_UA&s=10",
-      "excerpt": "",
-      "tags": "programming, tech",
-      "category": "articles",
-      "draft": false,
-      "body": "## Old yasb\nHere is my [old yasb config blog](\"https://jeffnet.blog/posts/yasb-config-old.html\"). \n\nThe new thing added is - \n\n- There is now *Google search* in quick search; my key is `Alt+Space`, and you can change it to DuckDuckGo too.\n\nView the project on **[GitHub](https://github.com/emsuregot/yasbconfig)**.",
-      "dirty": true
-    },
-    {
       "uid": "yasb-config-new",
-      "edited": "",
+      "edited": "2026-12-11T14:06:16.699Z",
       "slug": "yasb-config-new",
       "title": "Yasb config [new]",
       "date": "2026-12-10",
@@ -42,7 +12,7 @@
       "tags": "programming, tech",
       "category": "articles",
       "draft": false,
-      "body": "## Old yasb\nHere is my [old yasb config blog](\"https://jeffnet.blog/posts/yasb-config-old.html\"). \n\nThe new thing added is - \n\n- There is now *Google search* in quick search; my key is `Alt+Space`, and you can change it to DuckDuckGo too.\n\nView the project on **[GitHub](https://github.com/emsuregot/yasbconfig)**.",
+      "body": "## Old yasb\nHere is my [old yasb config blog](\"https://jeffnet.blog/posts/yasb-config-old.html\"). \n\nThe new thing added is - \n\n- There is now *Google search* in quick search; my key is `Alt+Space`, and you can change it to DuckDuckGo too.\n\nView the project on **[GitHub](https://github.com/emsuregot/yasbconfig)**.\n\n",
       "dirty": true
     },
     {
@@ -148,6 +118,21 @@
       "category": "blogs",
       "draft": false,
       "body": "## Prelude\nHow does it feel to pay some corporation to hear the music that doesn't belong to you, or it's something that you rent but don't own?\nIn this age, Most of the people lost their patience, They want everything asap, rush hours.\nMusic is something you want to feel and listen to without those fucking ads that are heavily dragged into the beautiful songs. You give money, the music stays; you stop giving money and the music leaves.\nI find these things very ugly about this generation, as I believe in manually setting up and downloading a song in its highest quality and then listening. \n\n## Introduction\n`18.11.2026, 20:00`\nDue to a huge transformer in between the electricity that reaches my room, my current isn't stable; it just goes off and comes back again within a few seconds. (I know it can be solved by using a personal UPS for my pc but yeah)\nI have to turn my Spotify on again and again. And that's how my problem comes to the surface.\nMost of the time, I don't know what songs are playing in my background, as it just runs by the algorithm. Few songs are ever recommended by the algorithm, and because of that, I thought, how about I discover the songs and then download them on my PC so that whenever I feel like listening to music, I can get the ones that I own on my PC and so that I can't mindlessly listen to some genre I don't like. \n`[21:00]`\nI started off with the simple idea; now the task is how to design it?\nThroughout my life till now, I have been using Linux since I was 12, so I decided that I will go with the CLI look.\nI first made the prototype using Claude,\nNOOWWW\nWHY CLAUDE???\n\n- I already knew the core thing: how it should be done, so I preferred to design the JS and test it out, and then giving the code to Claude and telling it how to create the appearance is something that can make my job faster and very clear.\n\n`[19.11.2026, 8:00]`\nBy this time, I am done with the first version of it.\nNow, I should stop calling it IT and actually give it a name :\\\n\n\n![](https://i.ibb.co/0NnBZKG/797378-Desktop-Wallpaper-4.png)\n\nI liked how it is till now. It is very light. It holds the songs perfectly, adds features like visualisers, and most importantly, you can use the mouse. You can only use KEYBOARD\n\nBut...\n\n## The First version Sucks.\n`19.11.2026, 10:00]`\nSo there are a lot of tools available online that help you convert YouTube music/video to MP3, but there's one that runs on your command prompt- I mean, on your computer, not in your browser. Those are yt-dlp and ffmpeg. Both help with downloading and running the music properly on your pc (locally).\n\nSo the process was like\nCOPY THE LINK FROM YOUTUBE -> WRITE THE COMMAND IN POWERSHELL -> DOWNLOAD THE SONG -> LOAD THE SONG ON THE PLAYER -> BOOM, LISTEN.\n\nAfter some time, this feels very hectic,\nThe process is so damn longggg 😶\n\n## New Light\n`[19.11.2026, 12:00]`\nI built the second version with more visualizers and more things, I am listing the features below...\n\n## Features.\n\n\n- Playlist from any folder (subfolders included), with shuffle and repeat (off / all / one)\n\n- Album covers and full track details read from the file tags: title, artist, album, year, genre, track, codec, bitrate, sample rate, size\n\n- Ten visualizers: bars, waveform, matrix, radial, spectrogram,particles, joy (ridgelines), tunnel, stars, radar\n\n- Fullscreen visualizer mode\n\n- Crossfade between tracks, with the next track preloaded\n\n- Monochrome home screen with a pulsing icon, recent and most played tracks\n\n- Listening stats: totals, last 7 days, top tracks and artists\n\n- Four color themes: green, amber, cyan, white\n\n- Search, remembers your folder, volume, and settings\n\n- **No mouse needed**\n\n- BIGGEST FEATURE : download audio from a link to mp3 (see below)\n\n- Single song: saved as Title.mp3 in your music folder.\n\n- Playlist: paste a playlist link and press Enter, or paste a song link that is inside a playlist and press p for the whole playlist. Songs go into a folder named after the playlist, numbered like 001 - Title.mp3. Songs that fail are skipped.\n\n`Cookies`: Light uses your Firefox cookies by default, which avoids most \"sign in / not a bot\" blocks. Press Tab in the download screen to switch to Chrome, Edge, Brave or no cookies. If the chosen browser fails, Light automatically retries without cookies.\n\n`Update`: if downloads stop working, open the download screen with an empty link and press u to update yt-dlp.\n\nThis needs two free tools that are not bundled:\n\n`yt-dlp (yt-dlp.exe)`\n`ffmpeg (ffmpeg.exe, from a Windows build)`\nPress d, then b to open the folder Light looks in, and drop both .exe files there. Or install them so they are on your PATH (for example, `winget install yt-dlp.yt-dlp` and `winget install Gyan.FFmpeg)`.\n\nYou can view the repo (It's fully open-source)\n[GITHUB REPO](https://github.com/emsuregot/light)\n[VISUALS](https://github.com/emsuregot/light#light)\n[HOW TO DOWNLOAD?](https://github.com/emsuregot/light#Download)",
+      "dirty": true
+    },
+    {
+      "uid": "demoooooo",
+      "edited": "",
+      "slug": "demoooooo",
+      "title": "DEMOOOOOO",
+      "date": "2026-12-01",
+      "time": "12:34",
+      "cover": "https://ik.imagekit.io/rhs5tvh3k/bikim.png?updatedAt=1796104248477",
+      "excerpt": "",
+      "tags": "test",
+      "category": "blogs",
+      "draft": false,
+      "body": "https://youtu.be/enlu4af_zEA\n\nnothing else. watch the video",
       "dirty": true
     },
     {
