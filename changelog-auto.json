@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-11T22:22:52+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-11T14:53:35Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-11T20:23:24+05:30",
   "message": "Delete post: yasb-config-new"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-05T09:18:14+05:30",
   "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-12-05T09:12:50+05:30",
-  "message": "changed dela gothic to only headers of the blogs and articles"
- },
- {
-  "date": "2026-12-05T08:58:41+05:30",
-  "message": "changed the headings and added private blogs."
  }
 ]
