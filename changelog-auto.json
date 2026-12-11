@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-11T15:33:55+05:30",
+  "message": "fixed the site.js"
+ },
+ {
+  "date": "2026-12-11T08:10:05Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-11T13:39:28+05:30",
   "message": "integrated notes to the writings"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-01T22:18:41+05:30",
   "message": "added raj shekhar's contact details"
- },
- {
-  "date": "2026-12-01T22:07:57+05:30",
-  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-12-01T22:07:53+05:30",
-  "message": "added categories"
  }
 ]
