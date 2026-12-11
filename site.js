@@ -15,6 +15,11 @@ function imageHtml(alt, url) {
 function renderInline(text) {
   const saved = [];
 
+  // [[note:abc123|word]] turns the word into a link to that note on notes.jeffnet.blog.
+  result = result.replace(/\[\[note:([A-Za-z0-9_-]+)(?:\|([^\]\n]*))?\]\]/g, function (match, id, label) {
+    return keep(linkHtml((label || "").trim() || "note", "https://notes.jeffnet.blog/" + id, true));
+  });
+
   // Finished pieces of HTML are set aside, so later steps can't mangle them.
   function keep(html) {
     saved.push(html);
@@ -2332,6 +2337,7 @@ function renderEditor() {
 
       <div class="ed-layout">
         <aside class="ed-list">
+          <a class="ed-back" href="${pageUrl("#/")}">&larr; Back to the site</a>
           <button type="button" id="e-new" class="primary">+ New post</button>
           <ul id="e-list" class="ed-posts"></ul>
           <select id="e-select" hidden></select>
@@ -2341,10 +2347,12 @@ function renderEditor() {
       <div class="ed-pane" id="pane-write">
       <p class="hint">Write a post, then press <strong>Publish</strong> to put it on your site, or <strong>Download zip</strong> to upload it yourself. Your work is kept in this browser as you type. Use one browser for writing.</p>
 
-      <div class="editor-grid">
-        <div class="editor-form">
-          <label>Title <input id="e-title" type="text"></label>
+      <div class="editor-form">
+          <label class="ed-title">Title <input id="e-title" type="text"></label>
           <p class="slug-hint" id="e-slug"></p>
+          <details class="ed-details">
+          <summary>Post details: category, tags, date, cover image, summary, draft</summary>
+          <div class="ed-fields">
           <label>Category <select id="e-category"></select></label>
           <label>Tags (separated by commas) <input id="e-tags" type="text" autocomplete="off"></label>
           <div class="tag-picker" id="e-tag-picker" aria-label="Your tags. Click one to add or remove it."></div>
@@ -2356,7 +2364,11 @@ function renderEditor() {
           <div class="upload-row"><button type="button" id="e-cover-upload">Upload a picture instead</button></div>
           <label>Short summary (optional) <input id="e-excerpt" type="text"></label>
           <label class="check"><input id="e-draft" type="checkbox"> Keep as a draft (not published)</label>
+          </div>
+          </details>
 
+          <div class="editor-grid">
+          <div class="ed-write">
           <p class="field-label">Post</p>
           <div class="toolbar" role="toolbar" aria-label="Formatting">
             <button type="button" data-action="image">Image</button>
@@ -2371,12 +2383,13 @@ function renderEditor() {
           </div>
           <textarea id="e-body" rows="18" placeholder="Start writing here. Paste an image link on its own line to add a photo, or drop or paste a picture to upload it."></textarea>
           <input id="e-pick" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml" multiple style="display:none">
-        </div>
+          </div>
 
-        <div class="editor-preview">
-          <p class="field-label">Preview</p>
-          <div id="e-preview" class="preview"></div>
-        </div>
+          <div class="editor-preview">
+            <p class="field-label">Preview</p>
+            <div id="e-preview" class="preview"></div>
+          </div>
+          </div>
       </div>
 
       <div class="editor-footer">
@@ -3203,6 +3216,7 @@ function handleRoute() {
 
   // The home page has no sidebar.
   document.body.classList.toggle("is-home", page === "");
+  document.body.classList.toggle("is-editor", page === "write");
 
   if (page === "") {
     renderHome();

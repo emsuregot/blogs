@@ -2416,3 +2416,34 @@ a.link-in:hover::after {
   .ed-layout { grid-template-columns: minmax(0, 1fr); }
   .ed-list { position: static; max-height: 240px; }
 }
+
+
+/* Editor takes the whole page: the site sidebar goes, the post list takes its place,
+   and the writing box and preview use the rest. */
+.ed-back { display: block; margin-bottom: 14px; color: var(--muted); font-size: 0.875rem; text-decoration: none; }
+.ed-back:hover { color: var(--text); text-decoration: underline; }
+.ed-details { margin: 0 0 16px; }
+.ed-details[open] { padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.ed-details > summary { padding: 8px 0; }
+.editor-form .slug-hint { margin: 4px 0 8px; }
+.ed-details > summary { cursor: pointer; color: var(--muted); font-size: 0.875rem; margin-bottom: 8px; }
+.ed-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 20px; align-items: end; }
+.ed-fields .field-row { display: contents; }
+.ed-fields .tag-picker, .ed-fields .upload-row, .ed-fields .check { grid-column: 1 / -1; }
+.ed-title input { font-size: 1.25rem; }
+.editor-form .editor-grid { align-items: start; }
+.editor-form .editor-grid textarea { min-height: max(420px, calc(100vh - 270px)); }
+.editor-form .editor-preview .preview { max-height: max(420px, calc(100vh - 250px)); overflow-y: auto; }
+
+@media (min-width: 861px) {
+  body.is-editor .sidebar,
+  body.is-editor #side-open,
+  body.is-editor .topbar { display: none; }
+  body.is-editor main { margin-left: 0; padding: 28px 32px 64px; }
+  body.is-editor .view { max-width: none; }
+  body.is-editor .ed-layout { grid-template-columns: 270px minmax(0, 1fr); gap: 36px; }
+  body.is-editor .ed-list { top: 28px; max-height: calc(100vh - 56px); padding-right: 20px; border-right: 1px solid var(--border); }
+}
+body.is-editor .editor .hint { margin: 0 0 12px; font-size: 0.8125rem; }
+body.is-editor .ed-head { margin-bottom: 16px; }
+@media (min-width: 1100px) { body.is-editor .editor-form .editor-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; } }
