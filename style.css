@@ -2509,3 +2509,7 @@ mark { padding: 0 3px; border-radius: 2px; background: #ffe58a; color: #222; }
   .ed-layout.tab-wide .ed-list > :not(.ed-back) { display: none; }
   .ed-list { max-height: 220px; }
 }
+
+/* The interactive graph under a post */
+.post-graph .pg-canvas { display: block; width: 100%; height: 340px; border: 1px solid var(--border); border-radius: 4px; cursor: grab; touch-action: pan-y; }
+@media (max-width: 560px) { .post-graph .pg-canvas { height: 320px; } }
