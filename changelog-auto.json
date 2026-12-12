@@ -1,5 +1,17 @@
 [
  {
+  "date": "2026-12-12T08:56:03+05:30",
+  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
+ },
+ {
+  "date": "2026-12-12T08:55:57+05:30",
+  "message": "updated a friend's avatar"
+ },
+ {
+  "date": "2026-12-12T03:07:59Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-12T08:37:46+05:30",
   "message": "Delete post: graphs-test"
  },
@@ -1186,17 +1198,5 @@
  {
   "date": "2026-12-05T12:09:44+05:30",
   "message": "Save drafts"
- },
- {
-  "date": "2026-12-05T12:09:38+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-05T12:09:36+05:30",
-  "message": "Publish: Hello, world"
- },
- {
-  "date": "2026-12-05T12:09:34+05:30",
-  "message": "Publish: Yashica Electro 35 CC"
  }
 ]
