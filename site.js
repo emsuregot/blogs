@@ -3566,6 +3566,17 @@ function buildGraphData(posts, notes) {
 }
 
 function renderEditor() {
+  // Lets the editor be installed on a phone ("Add to Home Screen") and open like an app.
+  if (!document.querySelector('link[rel="manifest"]')) {
+    document.head.insertAdjacentHTML("beforeend",
+      '<link rel="manifest" href="' + siteRoot + 'manifest.webmanifest">' +
+      '<link rel="apple-touch-icon" href="' + siteRoot + 'apple-touch-icon.png">' +
+      '<meta name="mobile-web-app-capable" content="yes">' +
+      '<meta name="apple-mobile-web-app-capable" content="yes">' +
+      '<meta name="apple-mobile-web-app-title" content="writer">' +
+      '<meta name="theme-color" content="#fcfcfb">');
+  }
+
   const github = loadGithub();
 
   show(`
