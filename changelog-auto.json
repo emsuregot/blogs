@@ -1,5 +1,17 @@
 [
  {
+  "date": "2026-12-12T07:50:13+05:30",
+  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
+ },
+ {
+  "date": "2026-12-12T07:50:06+05:30",
+  "message": "added a small Connections graph at the end of every post."
+ },
+ {
+  "date": "2026-12-11T18:41:17Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-12T00:10:58+05:30",
   "message": "added a manual changelog to include the link of the favicons: https://notes.jeffnet.blog/biu443yh"
  },
@@ -1185,18 +1197,6 @@
  },
  {
   "date": "2026-12-05T09:48:32+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-05T09:47:22+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-05T09:43:49+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-05T09:41:31+05:30",
   "message": "Save drafts"
  }
 ]
