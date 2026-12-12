@@ -1,5 +1,17 @@
 [
  {
+  "date": "2026-12-12T08:35:28+05:30",
+  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
+ },
+ {
+  "date": "2026-12-12T08:35:22+05:30",
+  "message": "improved the graph"
+ },
+ {
+  "date": "2026-12-12T03:02:51Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-12T08:32:34+05:30",
   "message": "Save drafts"
  },
@@ -1186,17 +1198,5 @@
  {
   "date": "2026-12-05T12:09:22+05:30",
   "message": "Publish: Radiohead and cigarettes"
- },
- {
-  "date": "2026-12-05T12:04:40+05:30",
-  "message": "changed the categories and tags"
- },
- {
-  "date": "2026-12-05T11:44:59+05:30",
-  "message": "changed the design of the blogs a bit and added a minimising sidebar"
- },
- {
-  "date": "2026-12-05T11:43:21+05:30",
-  "message": "Update sitemap"
  }
 ]
