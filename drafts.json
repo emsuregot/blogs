@@ -2,8 +2,8 @@
   "posts": [
     {
       "uid": "d-mxjshq8q0qzuy",
-      "edited": "2026-12-12T02:34:21.324Z",
-      "slug": "",
+      "edited": "2026-12-12T02:34:55.298Z",
+      "slug": "test",
       "title": "test",
       "date": "2026-12-12",
       "time": "07:52",
@@ -12,7 +12,7 @@
       "tags": "test",
       "category": "",
       "draft": false,
-      "body": "I will add few links and will test whether the graph works or not.\n\nHave you seen the favicon thing?\n\nI have added the panda you can check here. [[biu443yh|favicon update]]\n\nThere is my new yasb updated, [[a6uxqcjh|yasb comparision]]\n\nand there is the full blog out already ",
+      "body": "I will add few links and will test whether the graph works or not.\n\nHave you seen the favicon thing?\n\nI have added the panda you can check here. [[biu443yh|favicon update]]\n\nThere is my new yasb updated, [[a6uxqcjh|yasb comparision]]\n\nand there is the full blog out already [read here](https://jeffnet.blog/posts/yasb-config-updated.html)",
       "dirty": true
     }
   ]
