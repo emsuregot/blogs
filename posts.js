@@ -22,26 +22,6 @@
 
 const posts = [
   {
-    slug: "graphs-test",
-    title: "graphs -test",
-    date: "2026-12-12",
-    time: "08:31",
-    cover: "https://i.pinimg.com/1200x/a4/3e/5f/a43e5f3cfc3dfb347a431db775053647.jpg",
-    tags: ["test"],
-    body: `
-I will add few links and will test whether the graph works or not.
-
-Have you seen the favicon thing?
-
-I have added the panda; you can check here. [[biu443yh|favicon update]]
-
-There is my new yasb updated, [[a6uxqcjh|yasb comparision]]
-
-and there is the full blog out already [read here](https://jeffnet.blog/posts/yasb-config-updated.html)
-    `
-  },
-
-  {
     slug: "yasb-config-updated",
     title: "yasb config - updated",
     date: "2026-12-11",
