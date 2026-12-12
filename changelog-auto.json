@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-12T00:10:58+05:30",
+  "message": "added a manual changelog to include the link of the favicons: https://notes.jeffnet.blog/biu443yh"
+ },
+ {
+  "date": "2026-12-11T17:52:34Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-11T23:22:20+05:30",
   "message": "Publish: Hello, world"
  },
@@ -1189,14 +1197,6 @@
  },
  {
   "date": "2026-12-05T09:41:31+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-05T09:38:54+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-05T09:38:29+05:30",
   "message": "Save drafts"
  }
 ]
