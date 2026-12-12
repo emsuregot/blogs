@@ -1080,7 +1080,7 @@ const friends = {
       name: "Raj Shekhar",
       url: "https://www.instagram.com/myfibersmucks/",
       note: "Currently studying at Cotton University. Has a lovely taste in art, illustrations, and music.",
-      image: "https://instagram.fgau1-3.fna.fbcdn.net/v/t51.82787-19/902157326_18109564469528074_2966368733784600651_n.jpg?stp=dst-jpg_s150x150_tt6&_nc_cat=110&_nc_map=urlgen_bucketless&ig_cache_key=GA7UxTUKRj6NjVZAAEtwDpqlqCopbmNDAQAB1501500j-ccb7-5&ccb=7-5&_nc_sid=669407&efg=eyJ2ZW5jb2RlX3RhZyI6InByb2ZpbGVfcGljLnd3dy4xMDgwLkMzIn0%3D&_nc_ohc=PjndXt4KJi4Q7kNvwHsjeJi&_nc_oc=Adp94PfMY2b7CigtjZhMefPJI_KQOEbQ3UPGxNgwSm8hswmoyHvJE5jeutZeTgpWwg8&_nc_zt=24&_nc_ht=instagram.fgau1-3.fna&_nc_gid=6K8pzgEewK_h3umgkn2SXQ&_nc_ss=7bbaf&_nc_ct=RQosPBUCFQIAAAA&oh=00_AQXp-v25-bOgVCinicnnpRK9sXBSQeCln10D6qV0UDeIMw&oe=6B14C814",
+      image: "https://instagram.fgau1-1.fna.fbcdn.net/v/t51.82787-15/573211691_18065849996528074_4470136211743880037_n.heic?stp=dst-jpg_e35_tt6&_nc_cat=106&_nc_map=urlgen_bucketless&ig_cache_key=Mzc1NzQ5NjE3MDkxMDQwNTAwMg%3D%3D.3-ccb7-5&ccb=7-5&_nc_sid=58cdad&efg=eyJ2ZW5jb2RlX3RhZyI6IkZFRUQueHBpZHIuMTQ0MC5zZHIucmVndWxhcl9waG90by5DMy5EOSJ9&_nc_ohc=-NH3IJ-mPpIQ7kNvwGs3Kr-&_nc_oc=Adroboy9-t0TkZyOnuqbcJj1Y2VUHnp4BI-e6hgIeruQHbhhWU-HNQkFtEc-a-YZc8tB8Kqox0Z5gaQ3TUb9X1UB&_nc_zt=23&_nc_ht=instagram.fgau1-1.fna&_nc_gid=C9yOasJsUaMu_INEHAAw1A&_nc_ss=7b7a8&_nc_ct=FQQlAhUKLDwVCBUCJQQAAAA&oh=00_AQVpz17Uz1pNWjZjGOBc0pZnXKQ7JTNhYW3TdGjcge0Q_Q&oe=6B22884B",
       links: [
         { label: "Instagram", url: "https://www.instagram.com/myfibersmucks/" }
       ]
