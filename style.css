@@ -2461,7 +2461,7 @@ body.is-editor .ed-head { margin-bottom: 16px; }
 .status.is-error { color: #c0392b; }
 .editor-form.note-form .editor-grid.no-preview { grid-template-columns: minmax(0, 1fr); }
 .editor-form.note-form .editor-grid.no-preview .editor-preview { display: none; }
-.pop { position: absolute; z-index: 200; min-width: 220px; max-width: 320px; padding: 4px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15); }
+.pop { position: fixed; z-index: 200; min-width: 220px; max-width: 320px; padding: 4px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15); }
 .pop[hidden] { display: none; }
 .pop button { display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: 4px; background: transparent; color: var(--text); font: inherit; font-size: 0.9375rem; text-align: left; cursor: pointer; }
 .pop button:hover, .pop button.on { background: var(--border); }
@@ -2487,3 +2487,25 @@ mark { padding: 0 3px; border-radius: 2px; background: #ffe58a; color: #222; }
 .graph-legend .dot-note { background: #4f6df0; border-radius: 50%; }
 :root[data-theme="dark"] .graph-legend .dot-note { background: #8fa8ff; }
 .graph-canvas { display: block; width: 100%; height: max(420px, calc(100vh - 210px)); border: 1px solid var(--border); border-radius: 4px; cursor: grab; touch-action: none; }
+
+@media (max-width: 560px) { .pop { left: 8px !important; right: 8px; min-width: 0; max-width: none; } }
+
+/* The small graph at the end of a post */
+.post-graph { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); }
+.post-graph h2 { margin: 0 0 4px; font-size: 1.125rem; font-weight: 600; }
+.post-graph .pg-note { margin: 0 0 8px; color: var(--muted); font-size: 0.9375rem; }
+.post-graph svg { display: block; width: 100%; height: auto; overflow: visible; }
+.pg-line { stroke: var(--muted); stroke-opacity: 0.45; stroke-width: 1; }
+.pg-label { fill: var(--text); font: 13px Georgia, serif; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+.pg-center { fill: var(--text); }
+.pg-post { fill: var(--text); }
+.pg-note-dot { fill: #4f6df0; }
+:root[data-theme="dark"] .pg-note-dot { fill: #8fa8ff; }
+.post-graph a:hover .pg-label { text-decoration: underline; }
+.post-graph a { text-decoration: none; }
+
+/* On a phone the graph and analytics tabs don't need the post and note list above them. */
+@media (max-width: 900px) {
+  .ed-layout.tab-wide .ed-list > :not(.ed-back) { display: none; }
+  .ed-list { max-height: 220px; }
+}

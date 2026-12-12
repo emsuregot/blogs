@@ -579,6 +579,55 @@ function seoTags(post, title, description) {
 }
 
 // The complete HTML file for one post.
+let graphPostList = [];
+
+// The notes and posts this post connects to, for the small graph at the end of its page.
+function postGraphNodes(post) {
+  const nodes = [];
+  const seen = {};
+  const body = post.body || "";
+  let match;
+
+  function add(kind, label, url) {
+    if (!seen[kind + url] && nodes.length < 14) {
+      seen[kind + url] = true;
+      nodes.push({ kind: kind, label: label, url: url });
+    }
+  }
+
+  const links = /\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/g;
+
+  while ((match = links.exec(body))) {
+    const target = match[1].trim();
+    const label = (match[2] || "").trim();
+    const found = typeof noteResolve === "function" ? noteResolve(target) : null;
+
+    if (found) {
+      add("note", found.title, notesAddress() + found.id);
+    } else if (label && /^[a-z0-9_-]{6,}$/i.test(target)) {
+      add("note", label, notesAddress() + target);
+    }
+  }
+
+  const pages = /posts\/([a-z0-9-]+)\.html/gi;
+
+  while ((match = pages.exec(body))) {
+    const other = graphPostList.filter(function (item) { return item !== post && item.slug === match[1]; })[0];
+
+    if (other) {
+      add("post", other.title || "Untitled", other.slug + ".html");
+    }
+  }
+
+  graphPostList.forEach(function (item) {
+    if (item !== post && post.slug && (item.body || "").indexOf("posts/" + post.slug + ".html") !== -1) {
+      add("post", item.title || "Untitled", item.slug + ".html");
+    }
+  });
+
+  return nodes;
+}
+
 function buildPostPage(post) {
   const title = post.title || "Untitled";
   const description = post.excerpt || makeExcerpt(post.body || "");
@@ -625,6 +674,13 @@ function buildPostPage(post) {
     '  <main id="app">',
     '    <div class="view">',
     indent(articleHtml(post), 6),
+    (function () {
+      const nodes = postGraphNodes(post);
+
+      return nodes.length
+        ? '      <script type="application/json" id="post-graph">' + JSON.stringify({ title: post.title || "Untitled", nodes: nodes }).replace(/</g, "\\u003c") + "</script>"
+        : "";
+    })(),
     '      <a class="back-link" href="../index.html#/writing">Back to all posts</a>',
     "    </div>",
     "  </main>",
@@ -1085,6 +1141,8 @@ async function publishToGithub(settings, state, report) {
   const prefix = folder ? folder + "/" : "";
 
   const changed = used.filter(function (post) { return post.dirty; });
+
+  graphPostList = used;
 
   // Deleted posts, and posts turned into drafts, are taken off the site.
   const draftSlugs = state.posts
@@ -2601,7 +2659,7 @@ function attachNoteSuggest(box, options) {
       mirror.style[name] = style[name];
     });
 
-    mirror.style.cssText += ";position:absolute;visibility:hidden;top:0;left:0;white-space:pre-wrap;overflow-wrap:break-word;width:" + box.offsetWidth + "px";
+    mirror.style.cssText += ";-webkit-text-size-adjust:100%;text-size-adjust:100%;position:absolute;visibility:hidden;top:0;left:0;white-space:pre-wrap;overflow-wrap:break-word;width:" + box.offsetWidth + "px";
     mirror.textContent = box.value.slice(0, position);
 
     const marker = document.createElement("span");
@@ -2682,9 +2740,17 @@ function attachNoteSuggest(box, options) {
 
     const point = caretPoint(place.at);
 
-    notePopup.style.left = Math.max(8, Math.min(point.x, window.innerWidth - 380)) + "px";
-    notePopup.style.top = point.y + 4 + "px";
     notePopup.hidden = false;
+    notePopup.style.left = Math.max(8, Math.min(point.x, window.innerWidth - notePopup.offsetWidth - 8)) + "px";
+
+    // Under the line being written, or above it when there is no room below (small screens).
+    const height = notePopup.offsetHeight;
+    const line = parseFloat(getComputedStyle(box).lineHeight) || 22;
+    const below = point.y + 4;
+
+    const wanted = below + height > window.innerHeight - 8 ? point.y - line - height - 4 : below;
+
+    notePopup.style.top = Math.min(Math.max(8, wanted), Math.max(8, window.innerHeight - height - 8)) + "px";
   }
 
   function accept(position) {
@@ -3004,7 +3070,8 @@ function setupNotesPane(env) {
     const settings = notesSettings();
 
     if (!githubReady(settings)) {
-      say("Fill in the publishing settings (below the post editor) first.", true);
+      document.getElementById("e-settings").open = true;
+      say("Fill in the publishing settings below first (GitHub name and token).", true);
       return;
     }
 
@@ -3117,7 +3184,8 @@ function setupNotesPane(env) {
     }
 
     if (!githubReady(settings)) {
-      say("Fill in the publishing settings first.", true);
+      document.getElementById("e-settings").open = true;
+      say("Fill in the publishing settings below first.", true);
       return;
     }
 
@@ -3867,27 +3935,7 @@ function renderEditor() {
         <span id="e-autosave" class="status" role="status"></span>
       </div>
 
-      <details class="settings" id="e-settings">
-        <summary>Publishing settings</summary>
 
-        <p class="note">Needed once, for the Publish button. Your site's files must be in a GitHub repository. The token is stored only in this browser, so don't enter it on a shared computer. Use a fine-grained token limited to this one repository, with Contents set to read and write.</p>
-
-        <div class="settings-grid">
-          <label>GitHub username <input id="g-owner" type="text" autocomplete="off"></label>
-          <label>Repository name <input id="g-repo" type="text" autocomplete="off"></label>
-          <label>Branch <input id="g-branch" type="text" placeholder="main" autocomplete="off"></label>
-          <label>Folder in the repository (empty if the site is at the top) <input id="g-folder" type="text" autocomplete="off"></label>
-        </div>
-
-        <label>Access token <input id="g-token" type="password" autocomplete="off"></label>
-
-        <label class="check"><input id="g-backup" type="checkbox"> Back up my drafts to GitHub by themselves (as drafts.json, a few seconds after you stop typing)</label>
-        <p class="note">Your site's repository is public, so a backed-up draft can be read by anyone who knows its address. Turn this off for anything private. Drafts are always kept in this browser either way.</p>
-
-        <button type="button" id="g-save">Save settings</button>
-        <button type="button" id="g-forget">Forget settings</button>
-        <span id="g-status" class="status" role="status"></span>
-      </details>
       </div>
 
       <div class="ed-pane" id="pane-notes" hidden>
@@ -3943,6 +3991,30 @@ function renderEditor() {
         <span id="n-status" class="status" role="status"></span>
         <span id="n-count" class="status"></span>
       </div>
+      </div>
+
+      <div id="settings-wrap">
+      <details class="settings" id="e-settings">
+        <summary>Publishing settings</summary>
+
+        <p class="note">Needed once, for the Publish button. Your site's files must be in a GitHub repository. The token is stored only in this browser, so don't enter it on a shared computer. Use a fine-grained token limited to this one repository, with Contents set to read and write.</p>
+
+        <div class="settings-grid">
+          <label>GitHub username <input id="g-owner" type="text" autocomplete="off"></label>
+          <label>Repository name <input id="g-repo" type="text" autocomplete="off"></label>
+          <label>Branch <input id="g-branch" type="text" placeholder="main" autocomplete="off"></label>
+          <label>Folder in the repository (empty if the site is at the top) <input id="g-folder" type="text" autocomplete="off"></label>
+        </div>
+
+        <label>Access token <input id="g-token" type="password" autocomplete="off"></label>
+
+        <label class="check"><input id="g-backup" type="checkbox"> Back up my drafts to GitHub by themselves (as drafts.json, a few seconds after you stop typing)</label>
+        <p class="note">Your site's repository is public, so a backed-up draft can be read by anyone who knows its address. Turn this off for anything private. Drafts are always kept in this browser either way.</p>
+
+        <button type="button" id="g-save">Save settings</button>
+        <button type="button" id="g-forget">Forget settings</button>
+        <span id="g-status" class="status" role="status"></span>
+      </details>
       </div>
 
       <div class="ed-pane" id="pane-graph" hidden>
@@ -4453,6 +4525,8 @@ function renderEditor() {
 
     const used = usedPosts(state.posts);
 
+    graphPostList = used;
+
     const files = [{ name: "posts.js", text: buildPostsFile(used) }].concat(
       used.map(function (post) {
         return { name: "posts/" + post.slug + ".html", text: buildPostPage(post) };
@@ -4621,7 +4695,7 @@ function renderEditor() {
   token.value = github.token;
   backupBox.checked = github.backup;
 
-  document.getElementById("g-save").addEventListener("click", function () {
+  function storeSettings() {
     writeStorage(GITHUB_KEY, {
       owner: owner.value.trim(),
       repo: repo.value.trim(),
@@ -4630,6 +4704,19 @@ function renderEditor() {
       token: token.value.trim(),
       backup: backupBox.checked
     });
+  }
+
+  // The settings are kept as you type, so a token you pasted is never lost, and posts and notes share it.
+  document.getElementById("e-settings").addEventListener("input", function () {
+    storeSettings();
+    settingsStatus.textContent = "Saved in this browser.";
+  });
+
+  // Asks the browser not to clear this site's saved data by itself.
+  try { if (navigator.storage && navigator.storage.persist) { navigator.storage.persist(); } } catch (error) {}
+
+  document.getElementById("g-save").addEventListener("click", function () {
+    storeSettings();
 
     settingsStatus.textContent = "Saved in this browser.";
 
@@ -4667,6 +4754,8 @@ function renderEditor() {
     document.getElementById("pane-notes").hidden = !(name === "write" && editorMode === "notes");
     document.getElementById("pane-stats").hidden = name !== "stats";
     document.getElementById("pane-graph").hidden = name !== "graph";
+    document.getElementById("settings-wrap").hidden = name !== "write";
+    document.querySelector(".ed-layout").classList.toggle("tab-wide", name !== "write");
 
     if (name === "graph") {
       showGraph();

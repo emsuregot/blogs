@@ -1700,6 +1700,81 @@ document.addEventListener("click", function (event) {
 });
 
 
+/* The small graph at the end of a post: the notes and posts it connects to. */
+
+function showPostGraph(article) {
+  const holder = document.getElementById("post-graph");
+  let data = null;
+
+  try {
+    data = holder ? JSON.parse(holder.textContent) : null;
+  } catch (error) {
+    data = null;
+  }
+
+  if (!data || !Array.isArray(data.nodes) || data.nodes.length === 0) {
+    return;
+  }
+
+  article.insertAdjacentHTML("afterend",
+    '<section class="post-graph" aria-label="Connections"><h2>Connections</h2>' +
+    '<p class="pg-note">Notes and posts this one links to. Click one to open it.</p><div id="pg-box"></div></section>');
+
+  const box = document.getElementById("pg-box");
+  let timer = null;
+
+  function cut(text, length) {
+    return text.length > length ? text.slice(0, length - 1) + "…" : text;
+  }
+
+  function draw() {
+    const w = Math.max(240, box.clientWidth);
+    const narrow = w < 480;
+    const h = narrow ? Math.min(380, Math.round(w * 1.05)) : 320;
+    const cx = w / 2;
+    const cy = h / 2;
+    const rx = w / 2 - (narrow ? 50 : 80);
+    const ry = h / 2 - 36;
+    const chars = narrow ? 14 : 24;
+    const n = data.nodes.length;
+    let lines = "";
+    let dots = "";
+
+    data.nodes.forEach(function (node, index) {
+      const angle = -Math.PI / 2 + Math.PI / n + (2 * Math.PI * index) / n;
+      const x = cx + Math.cos(angle) * rx;
+      const y = cy + Math.sin(angle) * ry;
+      const text = cut(String(node.label || ""), chars);
+      const half = text.length * 3.4 + 4;
+      const tx = Math.min(Math.max(x, half), w - half);
+      const external = /^https?:/i.test(node.url);
+      const shape = node.kind === "post"
+        ? '<rect class="pg-post" x="' + (x - 6) + '" y="' + (y - 6) + '" width="12" height="12"/>'
+        : '<circle class="pg-note-dot" cx="' + x + '" cy="' + y + '" r="7"/>';
+
+      lines += '<line class="pg-line" x1="' + cx + '" y1="' + cy + '" x2="' + x + '" y2="' + y + '"/>';
+      dots += '<a href="' + escapeHtml(safeUrl(node.url)) + '"' + (external ? ' target="_blank" rel="noopener noreferrer"' : "") + ">" +
+        "<title>" + escapeHtml(node.label) + "</title>" + shape +
+        '<text class="pg-label" x="' + tx + '" y="' + (y + 22) + '" text-anchor="middle">' + escapeHtml(text) + "</text></a>";
+    });
+
+    const name = cut(String(data.title || ""), narrow ? 18 : 30);
+
+    box.innerHTML = '<svg viewBox="0 0 ' + w + " " + h + '" width="' + w + '" height="' + h + '" role="img" aria-label="Connections of this post">' +
+      lines + '<circle class="pg-center" cx="' + cx + '" cy="' + cy + '" r="10"/>' +
+      '<text class="pg-label" x="' + cx + '" y="' + (cy - 18) + '" text-anchor="middle" font-weight="600">' + escapeHtml(name) + "</text>" +
+      dots + "</svg>";
+  }
+
+  draw();
+
+  window.addEventListener("resize", function () {
+    clearTimeout(timer);
+    timer = setTimeout(draw, 150);
+  });
+}
+
+
 /* Blog post pages */
 
 if (document.body.dataset.page === "post") {
@@ -1728,6 +1803,10 @@ if (document.body.dataset.page === "post") {
 
     article.insertAdjacentHTML("afterend", shareHtml(heading ? heading.textContent : document.title));
     startReadProgress(article);
+  }
+
+  if (article && !notYet) {
+    showPostGraph(article);
   }
 
   if (!notYet) {
