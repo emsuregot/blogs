@@ -1,24 +1,4 @@
-/* ==========================================================================
-   Your blog posts
-   This file is written by the editor (open index.html#/write), so it is
-   best not to edit it by hand. Write and publish your posts in the editor.
 
-   Inside a post's body you can use:
-
-     Leave a blank line between paragraphs.
-
-     ## A heading
-     > A quote
-     - A bullet point (start each line with "- ")
-     **bold**   *italic*   `code`
-
-     [link text](https://example.com)      a hyperlink
-     https://example.com                   a bare link also works
-     ![Caption](https://site.com/pic)      an image with a caption
-     https://site.com/photo.jpg            an image link on its own line
-
-     Several image lines together (no blank line between) become a photo grid.
-   ========================================================================== */
 
 const posts = [
   {

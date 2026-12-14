@@ -1,6 +1,4 @@
-/* ==========================================================================
-   Helpers (used by every page)
-   ========================================================================== */
+
 
 function escapeHtml(text) {
   return String(text)
@@ -19,7 +17,6 @@ function slugify(text) {
     .replace(/^-+|-+$/g, "");
 }
 
-// Blocks links that could run code, and allows everything else.
 function safeUrl(url) {
   const cleaned = url.trim();
   const unsafe = /^(javascript|vbscript|data):/i.test(cleaned.replace(/[\u0000-\u0020]/g, ""));
@@ -27,7 +24,6 @@ function safeUrl(url) {
   return unsafe ? "#" : cleaned;
 }
 
-// A date such as "29 November 2026". With a time like "14:32" it becomes "29 November 2026, 2:32 pm".
 function formatDate(isoDate, time) {
   if (!isoDate) {
     return "";
@@ -72,16 +68,12 @@ function todayLocal() {
   return now.getFullYear() + "-" + month + "-" + day;
 }
 
-// Optional settings from content.js. The site still works if they are missing.
 function photoList() {
   const own = typeof photos === "undefined" ? [] : photos;
 
-  // Pictures found in the photos folder of the repository come first (see "autoPhotos" in content.js).
   return autoPhotoItems.concat(own);
 }
 
-/* Photos that add themselves: any picture you put in the repository's photos folder
-   shows up on the Photos page. The list is read from GitHub and kept for 10 minutes. */
 
 let autoPhotoItems = [];
 
@@ -99,13 +91,11 @@ function autoPhotoSettings() {
 function autoPhotoCaption(file) {
   const name = file.replace(/\.[^.]+$/, "").replace(/^\d{4}-\d{2}-\d{2}[-_ ]*/, "").replace(/[-_]+/g, " ").trim();
 
-  // Camera names (IMG_2041), screenshots and random upload names (image-mx9zo5jj) say nothing, so they get no caption.
   const plain = /^(img|dsc|dscn|pxl|mvimg|image|photo|wa)?\s*[\d\s]+$/i.test(name) || /^(screenshot|image|photo)\b/i.test(name) && /[\d]/.test(name);
 
   return plain ? "" : name;
 }
 
-// "files" are the entries of the repository tree: { path: "images/2026-12/test.jpg", type: "blob" }.
 function autoPhotoFromFiles(files, settings) {
   const prefix = settings.folder + "/";
 
@@ -121,7 +111,6 @@ function autoPhotoFromFiles(files, settings) {
       return { path: file.path, name: file.path.split("/").pop() };
     })
     .sort(function (a, b) {
-      // Files that start with a date come first, newest day first. The rest follow, newest folder first.
       const x = /^\d{4}-\d{2}-\d{2}/.test(a.name) ? "1" + a.name : "0" + a.path.toLowerCase();
       const y = /^\d{4}-\d{2}-\d{2}/.test(b.name) ? "1" + b.name : "0" + b.path.toLowerCase();
 
@@ -152,7 +141,6 @@ function readAutoPhotoCache() {
   }
 }
 
-// Fills the list from the saved copy straight away (no waiting). Returns true if there was one.
 function useAutoPhotoCache() {
   const cached = autoPhotoSettings() && readAutoPhotoCache();
 
@@ -163,8 +151,7 @@ function useAutoPhotoCache() {
   return Boolean(cached);
 }
 
-// Reads photos-auto.json, the list of pictures that a small GitHub job keeps up to date
-// (see .github/workflows/site-data.yml). Resolves to true if the list changed.
+
 async function loadAutoPhotos() {
   const settings = autoPhotoSettings();
 
@@ -193,11 +180,9 @@ async function loadAutoPhotos() {
 function listPages() {
   const all = typeof lists === "undefined" ? [] : lists;
 
-  // The Media page replaces a list called "books".
   return mediaSettings() ? all.filter(function (list) { return list.slug !== "books"; }) : all;
 }
 
-// Anime, movies and books (see add-media-to-content.js).
 function mediaSettings() {
   if (typeof media === "undefined" || !media) {
     return null;
@@ -219,7 +204,6 @@ function mediaSettings() {
   };
 }
 
-// The web address of the site, used for the RSS feed. Empty if it isn't set.
 function feedUrl() {
   return typeof siteUrl === "undefined" || !siteUrl ? "" : siteUrl.replace(/\/+$/, "");
 }
@@ -228,9 +212,7 @@ function feedLinks() {
   return feedUrl() ? [{ label: "RSS", url: siteRoot + "feed.xml" }] : [];
 }
 
-/* Newsletter, Contact and Art settings (see add-more-to-content.js) */
 
-// The Bookmarks page (see the "bookmarks" block at the bottom of content.js).
 function bookmarkSettings() {
   if (typeof bookmarks === "undefined" || !bookmarks) {
     return null;
@@ -250,7 +232,6 @@ function bookmarkSettings() {
   };
 }
 
-// The Changelog page (see the "changelog" block in content.js).
 function changelogSettings() {
   if (typeof changelog === "undefined" || !changelog) {
     return null;
@@ -258,7 +239,6 @@ function changelogSettings() {
 
   const own = Array.isArray(changelog.entries) ? changelog.entries : [];
 
-  // Days you wrote an entry for yourself don't also get an automatic one.
   const written = {};
 
   own.forEach(function (entry) {
@@ -284,9 +264,6 @@ function changelogSettings() {
   };
 }
 
-/* Changelog that writes itself: each day's commit messages in the repository become one entry.
-   Switched on by "auto" inside the changelog block in content.js. The list is read from GitHub
-   and kept for 10 minutes. */
 
 let autoChangelogItems = [];
 
@@ -339,7 +316,6 @@ function autoChangelogFromCommits(commits, settings) {
   });
 
   return Object.keys(days).map(function (day) {
-    // GitHub lists the newest commit first, so the oldest change of the day goes first.
     const entry = {
       date: day,
       time: days[day].time,
@@ -377,8 +353,7 @@ function useAutoChangelogCache() {
   return Boolean(cached);
 }
 
-// Reads changelog-auto.json, the list of commits that a small GitHub job keeps up to date
-// (see .github/workflows/site-data.yml). Resolves to true if the entries changed.
+
 async function loadAutoChangelog() {
   const settings = autoChangelogSettings();
 
@@ -407,13 +382,11 @@ async function loadAutoChangelog() {
   }
 }
 
-// The Now page, with its history of snapshots (see the "nowFeed" block in content.js).
 function nowSettings() {
   const url = typeof nowSite === "string" ? nowSite.trim() : "";
   const feed = typeof nowFeed === "undefined" || !nowFeed ? {} : nowFeed;
   const entries = Array.isArray(feed.entries) ? feed.entries : [];
 
-  // Now lives on its own site (nowSite in content.js). Without one, the old built-in page is used.
   if (!url && entries.length === 0) {
     return null;
   }
@@ -426,29 +399,24 @@ function nowSettings() {
   };
 }
 
-// A sortable "2026-12-01 14:30" for an entry. Without a time it counts as the start of the day.
 function entryStamp(entry) {
   const time = /^\d{1,2}:\d{2}$/.test(entry.time || "") ? entry.time.padStart(5, "0") : "00:00";
 
   return String(entry.date || "") + " " + time;
 }
 
-// The date and time right now, in the same shape as entryStamp, like "2026-12-04 21:30".
 function nowStamp() {
   return todayLocal() + " " + nowTime();
 }
 
-// A post dated in the future is "scheduled": it stays hidden until its day (and time, if it has one).
 function isScheduled(post) {
   return Boolean(post && post.date) && entryStamp(post) > nowStamp();
 }
 
-// The posts a visitor can see. The editor still sees all of them.
 function livePosts() {
   return typeof posts === "undefined" ? [] : posts.filter(function (post) { return !isScheduled(post); });
 }
 
-// Newest entry first, whatever order they were written in. Entries from the same moment keep their order.
 function newestFirst(list) {
   return list
     .filter(Boolean)
@@ -467,23 +435,17 @@ function newestFirst(list) {
 }
 
 
-/* Update dots: a small dot in the sidebar when a page has something new since the visitor last looked.
-   What each visitor has seen is kept in their own browser (localStorage), so no server is needed. */
-
 const seenInMemory = {};
 
-// Which pages get a dot (the "updateBadges" list in content.js). Default: the changelog and Now.
 function badgeRoutes() {
   return typeof updateBadges !== "undefined" && Array.isArray(updateBadges) ? updateBadges : ["changelog", "now"];
 }
 
-// The time of the newest update for each page that can show a dot.
 function updateStamps() {
   const found = {};
   const log = changelogSettings();
   const now = nowSettings();
 
-  // The dot only follows entries you wrote yourself, not the automatic commit ones.
   const written = log ? log.entries.filter(function (entry) { return !entry.auto; }) : [];
 
   if (written.length > 0) {
@@ -494,14 +456,12 @@ function updateStamps() {
     found[now.page] = entryStamp(now.entries[0]);
   }
 
-  // Any other page with an "updated" date can show a dot too.
   pages.forEach(function (page) {
     if (page.updated && !found[page.slug]) {
       found[page.slug] = page.updated + " 00:00";
     }
   });
 
-  // The Writing page: the newest post. (Post pages don't load the post list, so it's skipped there.)
   if (livePosts().length > 0) {
     found.writing = livePosts().map(entryStamp).sort().pop();
   }
@@ -526,7 +486,6 @@ function readSeen() {
     saved = {};
   }
 
-  // What was seen in this visit counts too, in case storage is blocked.
   return Object.assign({}, saved, seenInMemory);
 }
 
@@ -539,12 +498,10 @@ function writeSeen(route, stamp) {
     saved[route] = stamp;
     localStorage.setItem("seenUpdates", JSON.stringify(saved));
   } catch (error) {
-    // Storage can be blocked, so dots simply won't be remembered between visits.
   }
 }
 
-// A page this visitor has never been counted for starts as "seen", so a new visitor
-// isn't told that everything is new. Only updates made after that show a dot.
+
 function startUpdateDots() {
   const stamps = updateStamps();
   const seen = readSeen();
@@ -556,7 +513,6 @@ function startUpdateDots() {
   });
 }
 
-// Opening a page marks its updates as seen.
 function markSeen(route) {
   const stamps = updateStamps();
 
@@ -582,14 +538,12 @@ function syncUpdateDots() {
     }
   });
 
-  // A closed folder shows a dot too, if a page inside it has something new.
   document.querySelectorAll(".nav-group").forEach(function (group) {
     group.querySelector(".nav-folder").classList.toggle("has-update", Boolean(group.querySelector("a.has-update")));
   });
 }
 
-// Comments on posts, kept as GitHub Discussions (see the "comments" block in content.js).
-// Nothing is shown until all four of repo, repoId, category and categoryId are filled in.
+
 function commentSettings() {
   if (typeof comments === "undefined" || !comments) {
     return null;
@@ -609,14 +563,11 @@ function commentSettings() {
   };
 }
 
-// The banner picture under a page's title. Set in the "banners" block at the bottom of content.js.
-// A page with its own line there uses it (an empty "" means no banner). Every other page uses "default".
 function pageBannerUrl(page) {
   if (typeof banners === "undefined" || !banners || !page) {
     return "";
   }
 
-  // The media page also answers to #/books, #/anime and #/movies.
   let key = page;
 
   if (typeof mediaRoute === "function" && mediaSettings() && mediaRoute(page)) {
@@ -625,19 +576,16 @@ function pageBannerUrl(page) {
 
   const has = function (name) { return Object.prototype.hasOwnProperty.call(banners, name); };
 
-  // A category page (writing/tech) uses its own banner, or else the Writing banner.
   const parent = key.indexOf("/") === -1 ? "" : key.split("/")[0];
   const wanted = has(key) ? banners[key] : parent && has(parent) ? banners[parent] : banners.default;
 
   return typeof wanted === "string" ? wanted.trim() : "";
 }
 
-// Decorative, so it has no alt text. If the picture can't load, it simply disappears.
 function bannerHtml(url) {
   return '<img class="view-banner" src="' + escapeHtml(safeUrl(url)) + '" alt="" decoding="async" onerror="this.remove()">';
 }
 
-// The Guestbook page: one giscus thread for the whole site. It needs the "comments" block to be filled in.
 function guestbookSettings() {
   if (typeof guestbook === "undefined" || !guestbook || !commentSettings()) {
     return null;
@@ -651,7 +599,6 @@ function guestbookSettings() {
   };
 }
 
-// The Friends page (see the "friends" block in content.js).
 function friendsSettings() {
   if (typeof friends === "undefined" || !friends) {
     return null;
@@ -671,7 +618,6 @@ function friendsSettings() {
   };
 }
 
-// The Buttons page (see the "buttons" block in content.js).
 function buttonsSettings() {
   if (typeof buttons === "undefined" || !buttons) {
     return null;
@@ -693,7 +639,6 @@ function buttonsSettings() {
   };
 }
 
-// The table of contents at the top of long posts (see "tableOfContents" in content.js).
 function tocSettings() {
   if (typeof tableOfContents !== "undefined" && tableOfContents === false) {
     return null;
@@ -708,7 +653,6 @@ function tocSettings() {
   };
 }
 
-// Builds the list from the post's "##" headings. Each heading gets its own address (#the-heading).
 function addTableOfContents(article) {
   const settings = tocSettings();
 
@@ -805,7 +749,6 @@ function artSettings() {
   };
 }
 
-// Your Buttondown sign-up form, styled to match the site.
 function newsletterFormHtml(settings) {
   const action = "https://buttondown.com/api/emails/embed-subscribe/" + encodeURIComponent(settings.username);
   const referral = "https://buttondown.com/refer/" + encodeURIComponent(settings.username);
@@ -824,7 +767,6 @@ function newsletterFormHtml(settings) {
   `;
 }
 
-// The small sign-up box shown at the end of every post.
 function newsletterBlockHtml(settings) {
   const text = settings.text ? '<p class="signup-text">' + escapeHtml(settings.text) + "</p>" : "";
 
@@ -832,8 +774,7 @@ function newsletterBlockHtml(settings) {
 }
 
 
-/* Music: what you're listening to, through ListenBrainz (free and open source).
-   Reading a public profile needs no key or password, only the username. */
+
 
 function musicSettings() {
   if (typeof music === "undefined" || !music || !music.username) {
@@ -853,9 +794,7 @@ function listenbrainzProfile() {
 
 const listenbrainzCache = {};
 
-// Asks ListenBrainz a question. "{user}" in the path becomes your username.
-// Answers are kept for 20 seconds so pages don't ask twice. Returns null when there is no answer yet
-// (ListenBrainz answers "204" for statistics it hasn't worked out).
+
 async function listenbrainz(path, params) {
   const settings = musicSettings();
   const query = new URLSearchParams(params || {}).toString();
@@ -912,7 +851,6 @@ function parseListen(listen) {
   };
 }
 
-// What is playing right now (if anything), followed by the latest listens.
 async function recentTracks(limit) {
   const answers = await Promise.all([
     listenbrainz("/user/{user}/playing-now").catch(function () { return null; }),
@@ -949,7 +887,6 @@ function timeAgo(time) {
   return days + (days === 1 ? " day ago" : " days ago");
 }
 
-// The categories inside Writing (the "writingCategories" list in content.js).
 function categoryList() {
   if (typeof writingCategories === "undefined" || !Array.isArray(writingCategories)) {
     return [];
@@ -968,13 +905,11 @@ function categoryFor(slug) {
   try {
     wanted = decodeURIComponent(slug);
   } catch (error) {
-    // Keep it as it is.
   }
 
   return categoryList().filter(function (category) { return category.slug === wanted; })[0] || null;
 }
 
-// In the sidebar, Writing becomes a folder: All, then one page for each category.
 function writingNode(item) {
   const categories = categoryList();
 
@@ -988,7 +923,6 @@ function writingNode(item) {
   };
 }
 
-// The pages shown in the sidebar and on the home page, in order.
 function siteNav() {
   const items = [{ label: "Writing", route: "writing" }];
 
@@ -1031,8 +965,7 @@ function siteNav() {
   return items;
 }
 
-// The sidebar as a tree. Pages that share a folder in "navGroups" (content.js) are tucked
-// into it. Everything else stays a plain link. The home page still lists every page flat.
+
 const DEFAULT_NAV_GROUPS = [
   { label: "Gallery", routes: ["art", "photos"] },
   { label: "Library", routes: ["media", "music", "bookmarks"] },
@@ -1044,7 +977,6 @@ function navGroupList() {
   return typeof navGroups !== "undefined" && Array.isArray(navGroups) ? navGroups : DEFAULT_NAV_GROUPS;
 }
 
-// A list of plain links and folders: { label, route } or { label, children: [...] }.
 function navTree() {
   const items = siteNav();
   const groups = navGroupList();
@@ -1073,7 +1005,6 @@ function navTree() {
       return;
     }
 
-    // The folder sits where its first page used to be.
     if (placed[index]) {
       return;
     }
@@ -1086,7 +1017,6 @@ function navTree() {
       })
       .map(function (route) { return byRoute[route]; });
 
-    // A folder with a single page is just that page.
     tree.push(children.length === 1 ? children[0] : { label: groups[index].label, children: children });
   });
 
@@ -1094,7 +1024,6 @@ function navTree() {
 }
 
 function navLinkHtml(item) {
-  // A page that lives on its own site (like Now) links straight there.
   if (item.url) {
     return '<a href="' + escapeHtml(item.url) + '" data-route="' + escapeHtml(item.route) + '">' + escapeHtml(item.label) + "</a>";
   }
@@ -1117,7 +1046,6 @@ function navNodeHtml(node, index) {
   "</div>";
 }
 
-// Which folders you left open, remembered between visits.
 function readNavOpen() {
   try {
     const saved = JSON.parse(localStorage.getItem("navOpen") || "[]");
@@ -1138,7 +1066,6 @@ function rememberNavFolder(label, open) {
   try {
     localStorage.setItem("navOpen", JSON.stringify(list));
   } catch (error) {
-    // Storage can be blocked, so folders simply won't be remembered.
   }
 }
 
@@ -1148,14 +1075,12 @@ function setNavFolder(group, open) {
   group.querySelector(".nav-children").hidden = !open;
 }
 
-// The time right now, written like "14:32".
 function nowTime() {
   const now = new Date();
 
   return String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
 }
 
-// With "arrow" set, the link gets a small arrow after it (link-out for other sites, link-in for this one).
 function linkHtml(label, url, arrow) {
   const href = safeUrl(url);
   const isExternal = /^https?:\/\//i.test(href);
@@ -1166,15 +1091,10 @@ function linkHtml(label, url, arrow) {
 }
 
 
-/* ==========================================================================
-   Chrome (sidebar, top bar and theme)
-   ========================================================================== */
 
-// Pages inside the posts folder set data-root="../" so links still find the site.
 const siteRoot = document.body.dataset.root || "";
 
-// Changes every minute. It is added to file names, so a file you update is picked up
-// without anyone having to clear their cache.
+
 const siteVersion = Math.floor(Date.now() / 60000);
 
 function pageUrl(hash) {
@@ -1208,7 +1128,6 @@ function chromeHtml() {
     `
     : "";
 
-  // The editor can have its own address (writeSite in content.js), like write.jeffnet.blog.
   const editorAddress = typeof writeSite === "string" && writeSite.trim() ? writeSite.trim() : pageUrl("#/write");
   const editorLink = showEditorLink
     ? '<a href="' + escapeHtml(editorAddress) + '" data-route="write">Editor</a>'
@@ -1250,19 +1169,16 @@ useAutoChangelogCache();
 
 document.body.insertAdjacentHTML("afterbegin", chromeHtml());
 
-// The little panda in the browser tab. The file is favicon.png, next to index.html.
 if (!document.querySelector('link[rel~="icon"]')) {
   document.head.insertAdjacentHTML("beforeend", '<link rel="icon" type="image/png" href="' + siteRoot + 'favicon.png">');
 }
 
-// Styles for the newer features (music, photos, lists, newsletter and more), on every page.
 ["extras.css", "pages.css", "media.css"].forEach(function (name) {
   if (!document.querySelector('link[href*="' + name + '"]')) {
     document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="' + siteRoot + name + "?v=" + siteVersion + '">');
   }
 });
 
-// Lets feed readers find the RSS feed.
 if (feedUrl()) {
   document.head.insertAdjacentHTML(
     "beforeend",
@@ -1274,7 +1190,6 @@ const menuToggle = document.getElementById("menu-toggle");
 const themeToggle = document.getElementById("theme-toggle");
 
 
-/* Hide or show the sidebar (wide screens). It remembers your choice in this browser. */
 
 function setSidebarHidden(hidden) {
   document.body.classList.toggle("side-collapsed", hidden);
@@ -1298,7 +1213,6 @@ document.getElementById("side-open").addEventListener("click", function () {
   setSidebarHidden(false);
 });
 
-// Press [ to hide or show the sidebar (not while typing, and not on small screens).
 document.addEventListener("keydown", function (event) {
   const target = event.target;
   const typing = target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
@@ -1315,7 +1229,6 @@ document.addEventListener("keydown", function (event) {
 });
 
 
-/* Sidebar menu (small screens) */
 
 function closeMenu() {
   document.body.classList.remove("menu-open");
@@ -1336,7 +1249,6 @@ document.addEventListener("keydown", function (event) {
   }
 });
 
-// Folders open the way you left them.
 document.querySelectorAll(".nav-group").forEach(function (group) {
   setNavFolder(group, readNavOpen().indexOf(group.dataset.group) !== -1);
 });
@@ -1362,13 +1274,11 @@ function setActiveLink(route) {
     link.classList.toggle("is-active", link.dataset.route === route);
   });
 
-  // The folder that holds the current page opens by itself.
   document.querySelectorAll(".nav-group").forEach(function (group) {
     const holdsPage = Boolean(group.querySelector("a.is-active"));
 
     group.classList.toggle("has-active", holdsPage);
 
-    // Open if it holds this page or you left it open. Other folders close again.
     setNavFolder(group, holdsPage || readNavOpen().indexOf(group.dataset.group) !== -1);
   });
 
@@ -1379,7 +1289,6 @@ startUpdateDots();
 syncUpdateDots();
 
 
-/* Theme */
 
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
@@ -1399,7 +1308,6 @@ function saveTheme(theme) {
   try {
     localStorage.setItem("theme", theme);
   } catch (error) {
-    // Storage can be blocked, so the theme simply won't be remembered.
   }
 }
 
@@ -1411,11 +1319,9 @@ themeToggle.addEventListener("click", function () {
   saveTheme(next);
 });
 
-// The site opens in light mode until you switch it.
 applyTheme(getSavedTheme() || "light");
 
 
-/* Now playing line in the sidebar */
 
 async function updateSidebarMusic() {
   const box = document.getElementById("side-music");
@@ -1443,7 +1349,6 @@ async function updateSidebarMusic() {
     line.innerHTML = linkHtml(track.artist ? track.title + " – " + track.artist : track.title, track.url);
     box.hidden = false;
   } catch (error) {
-    // If Last.fm can't be reached, the line simply stays hidden.
     box.hidden = true;
   }
 }
@@ -1459,8 +1364,7 @@ if (document.getElementById("side-music")) {
 }
 
 
-/* Visit counts (GoatCounter: free, no cookies, no tracking of people).
-   Turned on by "analytics" in content.js. Nothing loads until you fill in your code. */
+
 
 function analyticsCode() {
   const code = typeof analytics !== "undefined" && analytics ? String(analytics.goatcounter || "").trim() : "";
@@ -1471,7 +1375,6 @@ function analyticsCode() {
 let analyticsLoaded = false;
 let analyticsPending = "";
 
-// Opening your site once with ?nocount at the end stops this browser from counting your own visits.
 function startAnalytics() {
   const code = analyticsCode();
 
@@ -1484,11 +1387,9 @@ function startAnalytics() {
       localStorage.setItem("skipgc", "t");
     }
   } catch (error) {
-    // Storage can be blocked. Counting then simply carries on.
   }
 
-  // Post pages are real pages, so they are counted when they load. The rest of the site is
-  // one page that changes, so the router tells the counter about each page by hand.
+
   window.goatcounter = { no_onload: document.body.dataset.page !== "post" };
 
   const script = document.createElement("script");
@@ -1525,7 +1426,6 @@ function trackPage(path) {
 startAnalytics();
 
 
-/* "Page not found": the doodle and the words. Used by the 404 page and by unknown addresses inside the site. */
 
 function notFoundHtml() {
   return '<section class="page notfound">' +
@@ -1536,14 +1436,12 @@ function notFoundHtml() {
 }
 
 
-/* Copy text to the clipboard. Returns true if it worked. */
 
 async function copyToClipboard(text) {
   try {
     await navigator.clipboard.writeText(text);
     return true;
   } catch (error) {
-    // Fall back to a hidden text box.
   }
 
   const area = document.createElement("textarea");
@@ -1567,7 +1465,6 @@ async function copyToClipboard(text) {
 }
 
 
-/* Post pages: share buttons and a reading progress bar */
 
 function shareUrl() {
   const base = feedUrl();
@@ -1604,7 +1501,6 @@ document.addEventListener("click", async function (event) {
     try {
       await navigator.share({ title: title, url: shareUrl() });
     } catch (error) {
-      // The visitor closed the share sheet.
     }
 
     return;
@@ -1619,7 +1515,6 @@ document.addEventListener("click", async function (event) {
   }, 1800);
 });
 
-// A thin line at the top of the screen that fills as you read down the post.
 function startReadProgress(article) {
   const bar = document.createElement("div");
 
@@ -1700,8 +1595,7 @@ document.addEventListener("click", function (event) {
 });
 
 
-/* A drawing of dots and lines that you can drag, zoom and click. Used by the editor's Graph tab
-   and by the Connections box at the end of a post. */
+
 
 function createGraph(options) {
   const canvas = options.canvas;
@@ -1998,11 +1892,9 @@ function createGraph(options) {
 
   canvas.addEventListener("pointerleave", function () { hover = null; });
 
-  // A finger that starts scrolling the page takes the pointer away: let go of whatever was held.
   canvas.addEventListener("pointercancel", function () { drag = null; pan = null; hover = null; });
 
   canvas.addEventListener("wheel", function (event) {
-    // On a post page the wheel keeps scrolling the page. Hold Ctrl (or ⌘) to zoom.
     if (options.zoomWithKey && !(event.ctrlKey || event.metaKey)) {
       return;
     }
@@ -2040,7 +1932,6 @@ function createGraph(options) {
 }
 
 
-/* The small graph at the end of a post: the notes and posts it connects to. */
 
 function showPostGraph(article) {
   const holder = document.getElementById("post-graph");
@@ -2091,7 +1982,6 @@ function showPostGraph(article) {
 }
 
 
-/* Blog post pages */
 
 if (document.body.dataset.page === "post") {
   setActiveLink("writing");
@@ -2099,7 +1989,6 @@ if (document.body.dataset.page === "post") {
   const signup = newsletterSettings();
   const article = document.querySelector(".article");
 
-  // A post that is scheduled for later says so, until its time comes.
   const publishAt = document.body.dataset.publish || "";
   const notYet = Boolean(publishAt) && publishAt > nowStamp();
 
@@ -2129,7 +2018,6 @@ if (document.body.dataset.page === "post") {
     addTableOfContents(article);
   }
 
-  // Posts have their own cover picture, so a banner is only added if "post" is set in "banners".
   const postBanner = typeof banners !== "undefined" && banners && typeof banners.post === "string" ? banners.post.trim() : "";
 
   if (postBanner && article && !notYet) {
@@ -2143,7 +2031,6 @@ if (document.body.dataset.page === "post") {
     }
   }
 
-  // Comments go under the post (and its sign-up form), above "Back to all posts".
   const commentConfig = commentSettings();
 
   if (commentConfig && article && !notYet) {
@@ -2165,7 +2052,6 @@ if (document.body.dataset.page === "post") {
   }
 }
 
-// The comment box follows the site's light and dark theme.
 function commentsThemeName(theme) {
   return theme === "dark" ? "noborder_dark" : "noborder_light";
 }
@@ -2178,8 +2064,7 @@ function syncCommentsTheme(theme) {
   }
 }
 
-// Every post gets its own discussion, named after the post's address (posts/<this part>.html).
-// The Guestbook passes its own name instead ("term"), so it has one discussion of its own.
+
 function loadComments(settings, term) {
   let slug = term || (window.location.pathname.split("/").pop() || "").replace(/\.html?$/i, "");
 
@@ -2187,7 +2072,6 @@ function loadComments(settings, term) {
     try {
       slug = decodeURIComponent(slug);
     } catch (error) {
-      // Keep the address as it is.
     }
   }
 
@@ -2227,7 +2111,6 @@ function loadComments(settings, term) {
 }
 
 
-/* Newsletter sign-up: the form opens Buttondown in a new tab, so say what to do next. */
 
 document.addEventListener("submit", function (event) {
   const form = event.target;

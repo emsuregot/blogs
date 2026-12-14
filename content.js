@@ -20,18 +20,15 @@ const siteName = "jeffnet";
 // Leave it as "" to hide it.
 const homeImage = "https://ik.imagekit.io/rhs5tvh3k/videos/From%20Klickpin.com-%2018%20Stylish%20rustic%20wedding%20sign%20ideas%20that%20instantly%20upgrade%20your%20space%20style%20or%20celebration%20without%20much%20effort%20for%20anyone%20plan%20(1).mp4";
 
-// Optional, only for a video: a picture shown while it loads, and to people who have asked
-// their device for less motion. Leave it as "" for none.
+
 const homePoster = "https://i.pinimg.com/736x/8b/76/fe/8b76feb327f04925b8891d93e51eaab7.jpg";
 
-// The few lines under the picture. One line per item.
 const homeLines = [
   "Hi, I'm Juman.",
-  "welcome to jeffnet bwahahahah."
+  "Welcome to jeffnet.",
 ];
 
 
-// The About page. Leave a blank line between paragraphs.
 const about = `
 I am Juman, a 12th standard student who loves to code and explore new technologies. This blog is my personal space, where i share my thoughts, my projects and bits of my life.
 
@@ -72,7 +69,6 @@ You can follow every change on the [changelog](#/changelog), and see what i am u
 I write here whenever i have something worth saying.
 `;
 
-// Shown in the sidebar and on the home page. Add or remove lines as you like.
 const socialLinks = [
   { label: "GitHub", url: "https://github.com/emsuregot/" },
   { label: "LinkedIn", url: "https://www.linkedin.com/in/jumandeep" },
@@ -80,15 +76,7 @@ const socialLinks = [
   { label: "Discord Server", url: "https://discord.gg/5DxXADgf2N"},
 ];
 
-// Extra pages. Each one gets its own address, a link in the sidebar and a link
-// on the home page. Add as many as you like by copying a block.
-//
-//   slug     the address, for example "now" opens index.html#/now (letters, no spaces)
-//   title    the page heading and link name
-//   updated  optional date shown under the heading, written year-month-day
-//   body     the text, written the same way as a blog post
-//
-// Please don't use these as a slug: writing, projects, about, write.
+
 
 
 const pages = [
@@ -117,7 +105,7 @@ You can also find me on [GitHub](https://github.com/emsuregot/).
   }
 ];
 
-// The Projects page. Delete the page by making the list empty: const projects = [];
+
 //
 //   name         required
 //   url          optional, where to open or download it
@@ -154,7 +142,6 @@ const projects = [
 
 const showEditorLink = false;
 
-// The editor's short address. write.jeffnet.blog opens the editor on this site.
 const writeSite = "https://write.jeffnet.blog/";
 
 // EDITOR LOGIN
@@ -169,20 +156,7 @@ const editorLogin = {
   hash: "405cad3eee089617fc3b89639829c48c9739480e8a554c628498c2567eb0838f"
 };
 
-// PHOTOS THAT ADD THEMSELVES
-// Every picture inside the "images" folder of your repository appears on the Photos page by
-// itself, before the pictures listed below. That includes the folders the editor makes
-// (images/2026-12/...), so pictures you upload for a post show up here too.
-//
-// A small job on GitHub (.github/workflows/site-data.yml) keeps the list in photos-auto.json
-// after every push. It reads the folder named in .github/scripts/site-data.js (also "images").
-//
-//   folder      the folder to show (jpg, png, gif, webp and avif are picked up)
-//   subfolders  false = only pictures directly in the folder, not the ones inside its folders
-//
-// Name a file like  2026-12-05-sunset-over-the-river.jpg  to give it a date and the caption
-// "sunset over the river". Camera names (IMG_2041) and random upload names get no caption.
-// Delete this block to turn it off.
+
 const autoPhotos = {
   folder: "images",
   subfolders: true
@@ -200,21 +174,7 @@ const photos = [
 ];
 
 
-// LISTS
-// Each list becomes its own page, with a sidebar link and a home page link.
-// Good for a wishlist, books, albums, tools, updates, anything in a list.
-//
-//   slug   the address, for example "wishlist" opens index.html#/wishlist
-//          (please don't use: writing, projects, photos, about, write)
-//   title  the page heading and link name
-//   intro  optional, a few lines under the heading
-//   items  each item has:
-//            title  required
-//            url    optional, makes the title a link
-//            note   optional, a short line
-//            tag    optional, a small label such as "Reading" or "Want"
-//            date   optional, year-month-day
-//            image  optional, an image link shown as a small square
+// lists
 const lists = [
   {
       slug: "wishlist",
@@ -350,77 +310,32 @@ const lists = [
 ];
 
 
-// RSS FEED
-// Set your site's address to get a feed.xml that people can subscribe to.
-// An RSS link then appears in the sidebar and on the home page.
-// The editor writes feed.xml for you when you Publish or Download zip.
-// Use "" to turn it off.
 const siteUrl = "https://jeffnet.blog";
 
-/* ==========================================================================
-   Music: show what you're listening to, through ListenBrainz.
-   ListenBrainz is free and open source. It needs no API key. Setup, once:
 
-   1. Make an account at listenbrainz.org and verify your email.
-   2. Under Settings > Connect services, connect Spotify (or another source).
-      From then on, what you play is added to your ListenBrainz listens.
-   3. Put your ListenBrainz username below. Your profile is public by default,
-      which is what lets your site read it.
-
-   ListenBrainz brings in Spotify plays every so often, so this page can be a few
-   minutes behind, and the "Now playing" line may stay empty.
-   ========================================================================== */
 
 const music = {
   // Your ListenBrainz username (the name in your profile address: listenbrainz.org/user/<name>).
   username: "emsuregot",
 
-  // The address of your music page, for example "music" opens index.html#/music.
-  // If you already have a Music page in "pages", its text is kept and the
-  // listening sections are added underneath it.
   page: "music",
 
-  // Show a small "Now playing" line in the sidebar of every page.
+
   sidebar: true
 };
 
-/* ==========================================================================
-   Paste everything you want from below at the BOTTOM of your content.js.
-   (Your own text in content.js stays exactly as it is.)
 
-   Every part is optional. Leave one out and that page simply doesn't appear.
-   ========================================================================== */
-
-
-// NEWSLETTER (Buttondown)
-// Adds a Newsletter page and a small sign-up box at the end of every post.
-// Your Buttondown username is the last part of your Buttondown address.
-// If you already have a "newsletter" page in "pages", your own text is kept
-// and the sign-up form is added under it.
   const newsletter = {
     username: "jeffnet",
     title: "Newsletter",
     text: "I may send few updates about my site or life update kinda stuff, so if you want to subscribe, you can do it here.",
     page: "newsletter",
-
-    // false = no sign-up box at the end of posts.
     posts: true,
-
-    // false = hide the "Read past issues" link.
     archive: true
   };
 
 
-// CONTACT FORM
-// Turns your Contact page into a working form. Your own text stays on top.
-// A form service receives the message and emails it to you.
-//
-// Pick one (both are free for a small site):
-//   Formspree  formspree.io. Create a form, then use its address as the endpoint:
-//              "https://formspree.io/f/yourformid"   (50 messages a month)
-//   Web3Forms  web3forms.com. Get an access key by email, then use:
-//              endpoint: "https://api.web3forms.com/submit"
-//              extra: { access_key: "your-key" }     (250 messages a month)
+
 const contact = {
   endpoint: "https://api.web3forms.com/submit",
   extra: {
@@ -429,21 +344,6 @@ const contact = {
 };
 
 
-// ART
-// Adds an Art page with a grid of your artwork. Click one to see it large.
-//
-//   instagram  your Instagram address, shown as a "Follow on Instagram" link
-//   behold     optional. Your newest Instagram posts appear by themselves.
-//              Make a free account at behold.so, connect Instagram (it must be
-//              a Creator or Business account), create a JSON feed and paste its
-//              address here. The free plan shows your latest 6 posts.
-//   items      artwork you add by hand, newest first. Add every piece here if
-//              you want the full collection, because Instagram only gives the
-//              latest few.
-//                url      an image link (use your own copy of the picture)
-//                caption  optional
-//                date     optional, year-month-day
-//                link     optional, the Instagram post for this piece
 const art = {
   instagram: "https://www.instagram.com/emsuregot/",
   behold: "https://feeds.behold.so/mu4VZJ4BWtT3CRP6O8GI",
@@ -454,90 +354,20 @@ const art = {
 };
 
 
-/* ==========================================================================
-   YOUR WISHLIST, BOOKS AND GEARS now have their own layouts automatically.
-   The lists you already have keep working. These optional extras give them
-   more detail. Add them to the items inside your existing lists.
-
-   WISHLIST (slug "wishlist")
-     title, url, note, image, as before
-     tag     use a status such as "Want", "Saving" or "Got it". Items that start
-             with "Got" are crossed out and marked, and buttons appear to filter
-     price   optional, shown in small text, for example "Rs 12,000"
-
-   BOOKS (slug "books")
-     title, url, note, date, as before
-     author    optional
-     tag       "Reading", "Read" or "Want to read" groups the books into shelves
-     image     a cover picture link, or give an isbn and the cover is found for you
-     isbn      optional, for example "9780262510875"
-     rating    optional, 1 to 5, shown as small dots
-     progress  optional, 0 to 100, a thin bar for books you are reading
-     A book with no picture gets a plain typographic cover.
-
-   GEARS (slug "gears")
-     title, url, note, image, as before
-     category  groups items, for example "Camera", "Audio", "Computer"
-     specs     optional small tags, for example ["35mm", "Rangefinder"]
-     since     optional, for example "2024" (or give a date)
-
-   A list can also pick a layout by name with  type: "books",  "wishlist"  or
-   "gears". Example of a richer book:
-
-     { title: "Structure and Interpretation of Computer Programs",
-       author: "Abelson and Sussman", tag: "Reading", progress: 40,
-       isbn: "9780262510875", note: "Slow going, worth it." }
-   ========================================================================== */
-
-   /* ==========================================================================
-   Media: anime, movies and books on one page.
-   Paste this at the BOTTOM of your content.js.
-
-   It replaces the Books page. If your "lists" still has a list called "books",
-   it is hidden automatically (you can delete it). Old links to #/books still
-   work and open the Books tab of this page.
-   ========================================================================== */
 
 const media = {
-  // The address of the page: "media" opens index.html#/media
   page: "media",
   title: "Media",
 
-  // Optional line under the heading. If you add a page called "media" in "pages",
-  // your own text is used instead.
   intro: "What I'm watching and reading, and what I've loved.",
 
-  // Optional. Your AniList username. Your anime list then appears by itself:
-  // what you're watching, completed, planned and dropped, with posters and ratings.
-  // Make an account at anilist.co. Your list must be public (it is by default).
-  // Anything you add by hand below wins over AniList if the title is the same.
+
   anilist: "z4dsu",
 
-  // Optional. Finds posters for your movies by title, so you don't paste picture links.
-  // Make a free account at themoviedb.org, open Settings > API, and paste either the
-  // "API Key" or the long "API Read Access Token" here. Leave it empty to turn this off.
-  // A movie that has its own image keeps it. If the wrong poster is picked, add the
-  // year, or add the movie's number from its themoviedb.org address, like  tmdb: 603
+
   tmdb: "ff2161e7c4ffc8c1ca9d5b0a7084714c",
 
-  // Add things by hand. Newest first.
-  //
-  //   type      "anime", "movie" or "book"
-  //   title     required
-  //   status    "Watching" / "Reading" (shows in the Now strip at the top),
-  //             "Completed" / "Watched" / "Read",
-  //             "Plan to watch" / "Want to read",
-  //             "On hold", "Dropped"
-  //   image     a poster or cover picture link
-  //   url       optional link, for example the MyAnimeList, IMDb or Goodreads page
-  //   year      optional
-  //   author    optional, for books (or the director for a movie)
-  //   rating    optional, 1 to 10, shown as a small number on the poster
-  //   progress  optional, for things you're in the middle of
-  //   total     optional. With a total, progress counts episodes or pages
-  //             (Episode 8 of 12). Without it, progress is a percent.
-  //   isbn      optional, for books. The cover is found for you if you give no image.
-  //   tmdb      optional, for movies. The number in the movie's themoviedb.org address.
+
   items: [
 { type: "movie", title: "Sex Drive", status: "Watched", year: 2008, rating: 9},
 { type: "movie", title: "Accepted", status: "Watched", year: 2006, rating: 9},
@@ -547,32 +377,13 @@ const media = {
 { type: "movie", title: "Road Trip", year: 2000, status: "Watched", rating: 9},
 { type: "movie", title: "EuroTrip", year: 2004, status: "Watched", rating: 9},
 { type: "movie", title: "Superbad", year: 2007, status: "Watched", rating: 9},
-    // With a TMDB key above, no image is needed: { type: "movie", title: "Spider-Man 2", year: 2004, status: "Watched", rating: 9 },
+
 { type: "book", title: "Three Days of Happiness", author: "Sugaru Miaki", status: "Reading", progress: 0, isbn: "", image:"https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx97553-vqJj5DFS8v2p.jpg" },
-    // { type: "book", title: "A book I finished", author: "Someone", status: "Read", rating: 8 }
   ]
 };
 
 
-/* ==========================================================================
-   BOOKMARKS
-   Adds a Bookmarks page: sites you like, grouped into folders, with search.
 
-     page      the address: "bookmarks" opens index.html#/bookmarks
-     title     the page heading and link name
-     intro     optional line under the heading
-     items     newest first. Each one has:
-                 title     required
-                 url       the site
-                 category  the folder it goes in (no category goes in "More")
-                 note      optional, a short line (links and **bold** work)
-                 date      optional, year-month-day
-                 icon      optional, an image link, if the automatic icon is wrong
-
-   The little site icons come from Google's favicon service. If one can't load,
-   the first letter of the title is shown instead. The ones below are examples,
-   so replace them with your own.
-   ========================================================================== */
 
 const bookmarks = {
   page: "bookmarks",
@@ -592,13 +403,7 @@ const bookmarks = {
 };
 
 
-/* ==========================================================================
-   SIDEBAR FOLDERS
-   The sidebar groups pages into folders that open and close. Each folder
-   lists the addresses of its pages (the part after #/). A page that is in no
-   folder stays a plain link, and a folder that ends up with one page is shown
-   as that page. Delete this block to use the built-in folders instead.
-   ========================================================================== */
+
 
 const navGroups = [
   { label: "Gallery", routes: ["art", "photos"] },
@@ -608,44 +413,13 @@ const navGroups = [
 ];
 
 
-/* ==========================================================================
-   CHANGELOG
-   A thread of site updates, newest first. To log an update, copy a block and
-   put it at the TOP of "entries".
-
-     date   year-month-day
-     time   optional, like "14:30"
-     title  required, a short headline
-     tag    optional, a small label such as "New", "Fix" or "Design"
-     body   what changed. Written like a blog post: "- " makes a bullet,
-            and links, **bold** and ![](image links) work too.
-     id     optional, a name for the entry's own link. Without one, the date is used,
-            so this entry opens at #/changelog/2026-12-01. Two entries on the same day
-            become 2026-12-01 and 2026-12-01-2.
-
-   Each entry has a "Copy link" button, and the newest one is always on top
-   (entries are sorted by date and time, so the order you write them in doesn't matter).
-   ========================================================================== */
 
 const changelog = {
   page: "changelog",
   title: "Changelog",
   intro: "Everything I change on this site, newest first.",
 
-  // AUTOMATIC ENTRIES: no need to write the changelog by hand any more. Every day you push
-  // changes to GitHub, the commit messages of that day become one entry (tagged "Commits").
-  // So write clear commit messages, like "Added the Articles category".
-  //
-  // A small job on GitHub (.github/workflows/site-data.yml) saves the commit list in
-  // changelog-auto.json after every push, and this page reads that file.
-  //
-  //   ignore           optional words to hide, for example ["typo", "wip"] (any part of a message)
-  //   skipWrittenDays  true = a day you wrote an entry for below doesn't also get an automatic one
-  //   tag, title       the small label and the heading of those entries ("" tag = no label)
-  //
-  // Merges, and the editor's own saves ("Publish: ...", "Update feed", "Save drafts"),
-  // are always hidden. The sidebar dot only follows entries you write yourself.
-  // Delete the "auto" block to turn this off.
+
   auto: {
     ignore: [],
     skipWrittenDays: true,
@@ -811,26 +585,7 @@ const changelog = {
 };
 
 
-/* ==========================================================================
-   NOW PAGE (with a history)
-   The newest entry is the Now page. Older ones are kept underneath as "Earlier",
-   each one in a box that opens on click, so you can look back at how things changed.
 
-   To update Now: copy a block, put it at the TOP of "entries", and write what is
-   true now. You don't need to move or copy the old text, it drops into "Earlier" by itself.
-
-     date   year-month-day (the newest date is shown as "Updated ...")
-     time   optional, like "14:30"
-     title  optional. Shown on older entries, for example "Exam season".
-            Without one they are called "What I was up to".
-     body   written like a blog post: ## headings, - bullets, links, images
-     id     optional, a name for the entry's own link (#/now/exam-season).
-            Without one, the date is used (#/now/2026-12-01).
-
-   Delete this whole block to use a plain "Now" page in "pages" instead.
-   ========================================================================== */
-
-// Now lives on its own site. Edit the entries in the "now" repo (now.js), not here.
 const nowSite = "https://now.jeffnet.blog/";
 
 const nowFeed = {
@@ -897,35 +652,12 @@ https://i.ibb.co/JWPR3qPf/Untitled-Artwork-8.png
 };
 
 
-/* ==========================================================================
-   UPDATE DOTS
-   A small dot beside a sidebar link when that page has something new since the
-   visitor last looked. Each visitor's browser remembers what they have seen.
-   List the addresses that should get one. Add "writing" to also mark new posts.
-   (A first-time visitor isn't shown dots for what is already there. Only newer updates.)
-   ========================================================================== */
+
 
 const updateBadges = ["changelog", "now"];
 
 
-/* ==========================================================================
-   COMMENTS
-   Adds comments under every post, stored as GitHub Discussions in your repository
-   (through giscus, which is free and has no ads). Readers comment with a GitHub account.
 
-   Set it up once:
-     1. Your repository must be public.
-     2. On GitHub, open the repository's Settings, then General, and turn on Discussions.
-     3. Install the giscus app on the repository: github.com/apps/giscus
-     4. Open giscus.app, type your repository (owner/name), and pick a category.
-        "Announcements" is a good one, because only you can start new discussions in it.
-     5. At the bottom of that page, under "Enable giscus", copy the values of
-        data-repo-id and data-category-id into the lines below.
-
-   Until repoId and categoryId are filled in, no comments are shown.
-   Each post gets its own discussion, named after its address (posts/<name>.html).
-   Comments appear on the post's own page, so posts published before this keep working.
-   ========================================================================== */
 
 const comments = {
   repo: "emsuregot/blogs",
@@ -933,27 +665,9 @@ const comments = {
   category: "Announcements",
   categoryId: "DIC_kwDOV_Un684DMXQv",
 
-  // Likes and other reactions under each post. Use false to turn them off.
   reactions: true
 };
 
-
-/* ==========================================================================
-   BANNERS
-   A picture under the title of each page.
-
-     default   used by every page that has no line of its own below. "" means none.
-     <page>    a picture for just that page. The page is its address, the part after #/
-               (writing, projects, photos, media, wishlist, gears, music, art, newsletter,
-               contact, bookmarks, changelog, now, about, or a page you added).
-               An empty "" turns the banner off for that page.
-     post      optional. Posts already have a cover picture, so they get no banner
-               unless you set one here.
-
-   Any image link works. The home page and the editor never have a banner.
-   A wide picture about three times as wide as it is tall looks best. It is
-   cropped to fit, and a very tall picture shows only its middle.
-   ========================================================================== */
 
 const banners = {
   default: "https://ik.imagekit.io/rhs5tvh3k/artphotosmediabookmarks(2).png",
@@ -971,18 +685,10 @@ const banners = {
 
   writing: "https://i.ibb.co/yFZK8qNz/Untitled-Artwork-4-1.png"
 
-  // Give a page its own picture by adding a line (and a comma after the line above):
-  // projects: "https://example.com/projects-banner.png",
-  // photos: "",
-  // post: "https://example.com/post-banner.png"
+
 };
 
-/* ==========================================================================
-   TABLE OF CONTENTS
-   Posts with at least "minHeadings" headings ("## ...") start with a list of them.
-   Each item jumps to its part of the post. It works for old posts too.
-   Use  const tableOfContents = false;  to turn it off.
-   ========================================================================== */
+
 
 const tableOfContents = {
   minHeadings: 2,
@@ -990,20 +696,7 @@ const tableOfContents = {
 };
 
 
-/* ==========================================================================
-   GUESTBOOK
-   A page where visitors leave a message with a GitHub account. It uses the same
-   giscus setup as the post comments (the "comments" block above must be filled in),
-   with one discussion of its own, so messages from posts and the guestbook never mix.
 
-     page   the address: "guestbook" opens index.html#/guestbook
-     title  the page heading and link name
-     intro  optional line under the heading
-     term   the name of the discussion in GitHub. Leave it as it is, and don't give
-            a post the same address. Change it to start a fresh guestbook.
-
-   Delete this block to remove the page.
-   ========================================================================== */
 
 const guestbook = {
   page: "guestbook",
@@ -1013,23 +706,6 @@ const guestbook = {
 };
 
 
-/* ==========================================================================
-   FRIENDS
-   People you know and where to find them. Newest first, or in any order you like.
-
-     page   the address: "friends" opens index.html#/friends
-     title  the page heading and link name
-     intro  optional line under the heading
-     items  each friend has:
-              name   required
-              url    optional, their website (makes the name a link)
-              note   optional, a line about them (links and **bold** work)
-              image  optional, a small picture of them. Without one, their first letter is shown.
-              links  optional, their socials: [{ label: "Instagram", url: "https://..." }, ...]
-
-   The first one below is an example. Replace it with a real friend, and copy the
-   block for each new one.
-   ========================================================================== */
 
 const friends = {
   page: "friends",
@@ -1089,20 +765,7 @@ const friends = {
 };
 
 
-/* ==========================================================================
-   WRITING CATEGORIES
-   Writing becomes a folder in the sidebar: "All", then one page for each category here.
-   A category page lists only its own posts, and opens at index.html#/writing/<slug>.
 
-     slug   the address (letters and numbers, no spaces), for example "tech"
-     title  the name in the sidebar and the page heading
-     intro  optional line under the heading
-
-   To put a post in a category, give it  category: "tech",  next to its date in posts.js
-   (or pick it in the editor's new Category box). A post with no category is only in "All".
-   A category can have its own banner: add  "writing/tech": "https://..."  to "banners".
-   Delete this block to bring back a plain Writing link.
-   ========================================================================== */
 
 const writingCategories = [
   { slug: "blogs", title: "Blogs", intro: "Life, thoughts, codes, happening" },
@@ -1111,57 +774,20 @@ const writingCategories = [
 ];
 
 
-/* ==========================================================================
-   VISIT COUNTS (GoatCounter)
-   Shows you how many people visit and which pages they read. It is free for a
-   personal site, uses no cookies and doesn't follow people around.
-
-   Set it up once:
-     1. Make an account at goatcounter.com and choose a site code, for example "jeffnet".
-        Your dashboard is then at https://emsuregot.goatcounter.com
-     2. Put that code below, between the quotes.
-     3. To stop counting your own visits, open your site once as  https://jeffnet.blog/?nocount
-        in each browser you use. (The editor is never counted.)
-
-   Leave it as "" to turn visit counts off.
-   ========================================================================== */
 
 const analytics = {
   goatcounter: "emsuregot"
-  // The editor's Analytics tab reads the public counters from GoatCounter. Turn them on once:
-  // GoatCounter > Settings > Site > "Allow adding visitor counts on your website".
+
 };
 
 
-/* ==========================================================================
-   SEARCH ENGINES (SEO)
-   Used in the tags each post page carries for Google and for link previews.
 
-     author       your name, shown to search engines as the writer of each post
-     description  what the blog is about, in one sentence (the home page's own
-                  description is written in index.html)
-
-   Posts get the new tags when you publish them, or when you press "Rebuild all pages".
-   ========================================================================== */
 
 const seo = {
   author: "Juman",
   description: "Juman's personal blog about code, small desktop apps, photography, art and music."
 };
 
-/* ==========================================================================
-   BUTTONS
-   A page with a wall of tiny 88x31 web buttons, like the ones on old websites.
-
-     mine   your own buttons. Each gets a "Link to me" box with code to copy.
-            image is the file in your repository (put the file next to index.html).
-     items  the wall. Each one has:
-              name   required if there is no image (it is printed on a plain button)
-              url    required, where the button goes
-              image  optional, the button picture (88x31, a link or a file in the repository)
-
-   Add a button by copying one line. Delete this block to remove the page.
-   ========================================================================== */
 
 const buttons = {
   page: "buttons",
@@ -1184,17 +810,12 @@ const buttons = {
     { name: "No ads", url: "https://jeffnet.blog/", image: "buttons/noads.png" },
     { name: "Guestbook", url: "https://jeffnet.blog/index.html#/guestbook", image: "buttons/guestbook.png" },
     { name: "Film lives", url: "https://35mmc.com", image: "buttons/film.png" },
-    // Add a button you like without a picture: it is drawn as a plain text button.
     { name: "Neocities", url: "https://neocities.org/", image: "buttons/neocites.png" },
     { name: "Wiby", url: "https://wiby.me/", image: "buttons/wiby.png" }
   ]
 };
 
-/* ==========================================================================
-   NOTES
-   Notes are written in this same editor (switch to "Notes" in its left list) and
-   saved in the notes repository. A [[note]] link in a post goes to its page on notesSite.
-   ========================================================================== */
+
 
 const notesRepo = "emsuregot/notes";
 const notesSite = "https://notes.jeffnet.blog/";

@@ -1,7 +1,4 @@
-/* Your writing desk for the private blog. Only you use this page.
-   It loads private.json, decrypts it with your password, lets you write,
-   then encrypts again and saves to GitHub (using the GitHub settings of your
-   normal editor, kept in this browser). */
+
 
 (function () {
   const root = document.getElementById("pv");
@@ -22,7 +19,6 @@
     }
   }
 
-  /* ---------- unlock / create ---------- */
 
   async function start() {
     root.innerHTML = '<header class="pv-head"><span class="site-name">jeffnet<span class="pv-tag">private editor</span></span></header>' +
@@ -82,7 +78,6 @@
     });
   }
 
-  /* ---------- main screen ---------- */
 
   function main() {
     const list = pvNewestFirst(data.posts);
@@ -186,7 +181,6 @@
     }
   }
 
-  /* ---------- pictures: shrunk and stored inside the encrypted file ---------- */
 
   function addImage(post, file) {
     if (!file) { return; }
@@ -231,7 +225,6 @@
     });
   }
 
-  /* ---------- saving ---------- */
 
   async function sealed() {
     unusedImagesRemoved();
@@ -252,7 +245,6 @@
     try {
       const text = await sealed();
 
-      // Another device may have saved since we opened: refuse to overwrite blindly.
       const latest = await pvReadFromGithub(settings);
 
       if (latest && latest.sha !== sha) {

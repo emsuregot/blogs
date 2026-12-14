@@ -1,14 +1,3 @@
-/* ==========================================================================
-   Media: anime, movies and books
-   A "now" strip for what you're in the middle of, then posters that are grey
-   until you point at them. Anime can also be pulled in from AniList.
-   The settings live in content.js (see add-media-to-content.js).
-   ========================================================================== */
-
-
-/* ==========================================================================
-   What kind of thing, and where you are with it
-   ========================================================================== */
 
 const MEDIA_TYPES = [
   { key: "anime", label: "Anime", single: "Anime", unit: "Episode" },
@@ -17,7 +6,6 @@ const MEDIA_TYPES = [
   { key: "other", label: "Other", single: "Other", unit: "" }
 ];
 
-// The words used for each status, depending on the type.
 const MEDIA_STATUS_WORDS = {
   current: { anime: "Watching", movie: "Watching", book: "Reading", other: "In progress", all: "Now" },
   done: { anime: "Completed", movie: "Watched", book: "Read", other: "Finished", all: "Finished" },
@@ -43,7 +31,6 @@ function mediaTypeOf(value) {
   return "other";
 }
 
-// One of: current, done, planned, later (on hold or dropped).
 function mediaStatusOf(item) {
   const text = String(item.status || item.tag || "").trim().toLowerCase();
 
@@ -74,16 +61,13 @@ function mediaNormalize(item) {
 }
 
 
-/* ==========================================================================
-   Pictures
-   ========================================================================== */
+
 
 function mediaImageOf(item) {
   if (item.image) {
     return item.image;
   }
 
-  // For books, an ISBN number finds the cover on Open Library.
   if (item.kind === "book" && item.isbn) {
     return "https://covers.openlibrary.org/b/isbn/" + String(item.isbn).replace(/[^0-9Xx]/g, "") + "-L.jpg?default=false";
   }
@@ -91,7 +75,6 @@ function mediaImageOf(item) {
   return "";
 }
 
-// A poster. With no picture it becomes a plain card with the title printed on it.
 function mediaPosterHtml(item) {
   const image = mediaImageOf(item);
   const rating = Number(item.rating) > 0
@@ -112,11 +95,7 @@ function mediaWrap(item, inner) {
 }
 
 
-/* ==========================================================================
-   Cards
-   ========================================================================== */
 
-// How far along you are, for example "Episode 8 of 12" or "40%".
 function mediaProgress(item) {
   const done = Number(item.progress);
   const total = Number(item.total);
@@ -155,7 +134,6 @@ function mediaMeta(item, showType) {
   return parts.map(function (part) { return escapeHtml(part); }).join(" · ");
 }
 
-// A poster with the title under it.
 function mediaCardHtml(item, showType) {
   const meta = mediaMeta(item, showType);
 
@@ -172,7 +150,6 @@ function mediaCardHtml(item, showType) {
   `;
 }
 
-// A bigger card for what you're in the middle of, with a thin progress line.
 function mediaNowHtml(item) {
   const progress = mediaProgress(item);
   const words = MEDIA_STATUS_WORDS.current[item.kind];
@@ -197,9 +174,7 @@ function mediaNowHtml(item) {
 }
 
 
-/* ==========================================================================
-   The whole page body for one tab
-   ========================================================================== */
+
 
 function mediaSectionHtml(title, count, grid) {
   return '<h2 class="media-heading">' + escapeHtml(title) + ' <span class="count">' + count + "</span></h2>" + grid;
@@ -261,9 +236,7 @@ function mediaTabsHtml(items, active) {
 }
 
 
-/* ==========================================================================
-   AniList: your anime list, pulled in by itself
-   ========================================================================== */
+
 
 const MEDIA_ANILIST_QUERY =
   "query ($user: String) { MediaListCollection(userName: $user, type: ANIME) { lists { entries { " +
@@ -279,7 +252,6 @@ const MEDIA_ANILIST_WORDS = {
   DROPPED: "Dropped"
 };
 
-// Turns AniList's answer into media items, newest activity first.
 function mediaFromAnilist(data) {
   const lists = data.data.MediaListCollection.lists || [];
   const seen = {};
@@ -287,7 +259,6 @@ function mediaFromAnilist(data) {
 
   lists.forEach(function (list) {
     list.entries.forEach(function (entry) {
-      // A show can sit in several of your custom lists. Keep it once.
       if (entry.media && !seen[entry.media.siteUrl]) {
         seen[entry.media.siteUrl] = true;
         entries.push(entry);
@@ -332,7 +303,6 @@ async function mediaLoadAnilist(username) {
   return mediaFromAnilist(data);
 }
 
-// Your own anime entries win over AniList ones with the same title.
 function mediaMerge(own, fromAnilist) {
   const known = {};
 
@@ -344,14 +314,7 @@ function mediaMerge(own, fromAnilist) {
 }
 
 
-/* ==========================================================================
-   TMDB: movie posters found by title
-   Give a movie a title (and a year, if the title is common) and its poster is found
-   for you. A poster you add yourself always wins. The key goes in content.js.
-   ========================================================================== */
 
-// Posters found ahead of time by a GitHub job (.github/scripts/media-posters.js) and saved in
-// media-auto.json. They load from your own site, so nothing has to reach TMDB in the browser.
 async function mediaStaticLoad() {
   try {
     const response = await fetch(siteRoot + "media-auto.json?v=" + Math.floor(Date.now() / 60000), { cache: "no-cache" });
@@ -378,11 +341,9 @@ function mediaTmdbWrite(cache) {
   try {
     localStorage.setItem(MEDIA_TMDB_STORE, JSON.stringify(cache));
   } catch (error) {
-    // Storage can be blocked, so posters are simply looked up again next time.
   }
 }
 
-// Movies with no picture of their own.
 function mediaWantsPoster(item) {
   return item.kind === "movie" && !item.image;
 }
@@ -393,8 +354,6 @@ function mediaTmdbKey(item) {
     : String(item.title).trim().toLowerCase() + "|" + (item.year || "");
 }
 
-// A poster that was found is remembered for a month. A title that wasn't found is
-// remembered for a day, so it isn't asked about again on every visit.
 function mediaTmdbFresh(entry) {
   return Date.now() - (entry.t || 0) < (entry.image ? 30 : 1) * MEDIA_TMDB_DAY;
 }
@@ -415,7 +374,6 @@ function mediaTmdbApply(item, entry) {
   }
 }
 
-// Fills in the posters that are already remembered. Returns the movies that still need a lookup.
 function mediaTmdbFromCache(list) {
   const cache = mediaTmdbRead();
 
@@ -435,8 +393,7 @@ async function mediaTmdbRequest(apiKey, path, params) {
   const query = new URLSearchParams(params);
   const headers = { "Accept": "application/json" };
 
-  // The long "API Read Access Token" (starts with eyJ) goes in a header.
-  // The short "API Key" goes in the address.
+
   if (/^eyJ/.test(apiKey)) {
     headers["Authorization"] = "Bearer " + apiKey;
   } else {
@@ -474,7 +431,6 @@ async function mediaTmdbLookup(apiKey, item) {
 
     const data = await mediaTmdbRequest(apiKey, "/search/movie", params);
 
-    // The best match that has a poster.
     movie = ((data && data.results) || []).filter(function (result) { return result.poster_path; })[0] || null;
   }
 
@@ -486,7 +442,6 @@ async function mediaTmdbLookup(apiKey, item) {
   };
 }
 
-// Looks the movies up a few at a time and calls onUpdate after each group, so posters appear as they arrive.
 async function mediaTmdbFill(apiKey, list, onUpdate) {
   const cache = mediaTmdbRead();
   let failure = null;
@@ -503,7 +458,6 @@ async function mediaTmdbFill(apiKey, list, onUpdate) {
       }
     }));
 
-    // A wrong key fails every lookup, so stop at once.
     if (failure && failure.message === "key") {
       break;
     }
@@ -518,11 +472,7 @@ async function mediaTmdbFill(apiKey, list, onUpdate) {
 }
 
 
-/* ==========================================================================
-   The page
-   ========================================================================== */
 
-// Which addresses open the Media page: its own, and #/books, #/anime and #/movies.
 function mediaRoute(page) {
   const settings = mediaSettings();
 
@@ -569,11 +519,9 @@ async function renderMedia(startTab) {
   let items = settings.items.map(mediaNormalize);
   let active = startTab || "all";
 
-  // Movies with no picture of their own get a poster: first from media-auto.json, then (if a key is set) from TMDB.
   const staticPosters = mediaStaticLoad();
 
   function draw() {
-    // A tab with nothing in it falls back to All.
     if (active !== "all" && !items.some(function (item) { return item.kind === active; })) {
       active = "all";
     }
@@ -591,7 +539,6 @@ async function renderMedia(startTab) {
     }
   });
 
-  // If a picture can't be found, the poster turns into a plain title card.
   body.addEventListener("error", function (event) {
     const poster = event.target.closest ? event.target.closest(".poster") : null;
 
@@ -630,7 +577,6 @@ async function renderMedia(startTab) {
       draw();
     }
 
-    // Anything still without a poster is looked up live, if a TMDB key is set.
     const wantPoster = settings.tmdb ? items.filter(mediaWantsPoster) : [];
     const toLookUp = mediaTmdbFromCache(wantPoster);
 
@@ -647,7 +593,6 @@ async function renderMedia(startTab) {
         draw();
       }
     }).catch(function (error) {
-      // Posters from media-auto.json are already showing, so a failed live lookup stays quiet.
       if (credit === document.getElementById("media-credit") && error.message === "key") {
         credit.textContent = "Couldn't load posters from TMDB. Check the key.";
       }
@@ -663,7 +608,6 @@ async function renderMedia(startTab) {
   try {
     const fromAnilist = await mediaLoadAnilist(settings.anilist);
 
-    // Someone may have gone to another page while it was loading.
     if (body !== document.getElementById("media-body")) {
       return;
     }

@@ -1,10 +1,3 @@
-/* ==========================================================================
-   Private blog: encryption and a small writing format.
-   Everything here runs in the browser. The posts are encrypted with your
-   password before they ever reach GitHub, so the public repository only holds
-   scrambled text (private.json).
-   ========================================================================== */
-
 const PRIVATE_FILE = "private.json";
 const PRIVATE_ITER = 600000;
 const PRIVATE_AAD = new TextEncoder().encode("jeffnet-private-v1");
@@ -55,7 +48,6 @@ async function pvKey(password, salt, iterations) {
   );
 }
 
-// Turns { posts, images } into the scrambled file that goes on GitHub.
 async function pvEncrypt(data, password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -152,10 +144,7 @@ function pvId() {
 }
 
 
-/* ==========================================================================
-   Writing format: ## headings, > quotes, - lists, **bold**, *italic*, `code`,
-   [links](https://...), ![caption](img:ID) for pictures you add in the editor.
-   ========================================================================== */
+
 
 function pvSafeUrl(url) {
   const cleaned = String(url).trim();
@@ -307,9 +296,7 @@ function pvMarkdown(text, images) {
 }
 
 
-/* ==========================================================================
-   GitHub (same settings as your normal editor, kept in this browser)
-   ========================================================================== */
+
 
 function pvGithubSettings() {
   let saved = {};
@@ -382,7 +369,6 @@ async function pvGithub(settings, method, body, raw) {
   return raw ? response.text() : response.json();
 }
 
-// The file as it is on GitHub right now: { file, sha } or null when there is none yet.
 async function pvReadFromGithub(settings) {
   const meta = await pvGithub(settings, "GET");
 
@@ -406,7 +392,6 @@ async function pvWriteToGithub(settings, text, sha) {
   });
 }
 
-// The public site's copy (what friends see).
 async function pvReadFromSite() {
   const response = await fetch(PRIVATE_FILE + "?v=" + Date.now(), { cache: "no-store" });
 

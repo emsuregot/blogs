@@ -1,7 +1,3 @@
-/* ==========================================================================
-   Theme
-   ========================================================================== */
-
 :root {
   --bg: #fcfcfb;
   --text: #222222;
@@ -24,9 +20,7 @@
 }
 
 
-/* ==========================================================================
-   Base
-   ========================================================================== */
+
 
 * {
   box-sizing: border-box;
@@ -81,9 +75,7 @@ code {
 }
 
 
-/* ==========================================================================
-   Sidebar
-   ========================================================================== */
+
 
 .sidebar {
   position: fixed;
@@ -175,9 +167,7 @@ code {
 }
 
 
-/* ==========================================================================
-   Main area
-   ========================================================================== */
+
 
 main {
   margin-left: var(--sidebar);
@@ -204,9 +194,7 @@ main.home {
 }
 
 
-/* ==========================================================================
-   Home
-   ========================================================================== */
+
 
 .home-view {
   text-align: center;
@@ -239,9 +227,7 @@ main.home {
 }
 
 
-/* ==========================================================================
-   Writing list
-   ========================================================================== */
+
 
 .view-title,
 .article h1,
@@ -316,9 +302,7 @@ main.home {
 }
 
 
-/* ==========================================================================
-   Posts and About page
-   ========================================================================== */
+
 
 .article .meta {
   margin-bottom: 32px;
@@ -384,9 +368,7 @@ main.home {
 }
 
 
-/* ==========================================================================
-   Images
-   ========================================================================== */
+
 
 figure {
   margin: 0;
@@ -426,9 +408,7 @@ figcaption {
 }
 
 
-/* ==========================================================================
-   Editor
-   ========================================================================== */
+
 
 .editor .hint {
   margin: 0 0 32px;
@@ -557,9 +537,7 @@ figcaption {
 }
 
 
-/* ==========================================================================
-   Small screens
-   ========================================================================== */
+
 
 @media (max-width: 900px) {
   .editor-grid {
@@ -652,9 +630,7 @@ figcaption {
 }
 
 
-/* ==========================================================================
-   Home page has no sidebar
-   ========================================================================== */
+
 
 body.is-home .sidebar,
 body.is-home .topbar,
@@ -667,9 +643,7 @@ body.is-home main {
 }
 
 
-/* ==========================================================================
-   Editor extras
-   ========================================================================== */
+
 
 .slug-hint {
   margin: -12px 0 20px;
@@ -713,9 +687,7 @@ body.is-home main {
 }
 
 
-/* ==========================================================================
-   Extra pages
-   ========================================================================== */
+
 
 .page h1 {
   margin-bottom: 24px;
@@ -724,16 +696,7 @@ body.is-home main {
 .page .meta {
   margin: -12px 0 28px;
 }
-/* ==========================================================================
-   Extra styles for the newer features:
-   search and tags, photos, lists, the draft checkbox.
-   This file loads after style.css, so your own edits in style.css are safe.
-   ========================================================================== */
 
-
-/* ==========================================================================
-   Search and tags on the Writing page
-   ========================================================================== */
 
 .filter {
   margin: 0 0 28px;
@@ -785,9 +748,7 @@ body.is-home main {
 }
 
 
-/* ==========================================================================
-   Photos
-   ========================================================================== */
+
 
 .photo-grid {
   column-width: 260px;
@@ -899,9 +860,7 @@ body.lightbox-open {
 }
 
 
-/* ==========================================================================
-   Lists (wishlist, books, music and so on)
-   ========================================================================== */
+
 
 .list-intro p {
   margin: 0 0 1.4em;
@@ -966,9 +925,7 @@ body.lightbox-open {
 }
 
 
-/* ==========================================================================
-   Editor: draft checkbox
-   ========================================================================== */
+
 
 .editor input[type="checkbox"] {
   display: inline-block;
@@ -976,16 +933,7 @@ body.lightbox-open {
   margin: 0 8px 0 0;
   vertical-align: -1px;
 }
-/* ==========================================================================
-   Extra styles for the newer features:
-   search and tags, photos, lists, the draft checkbox.
-   This file loads after style.css, so your own edits in style.css are safe.
-   ========================================================================== */
 
-
-/* ==========================================================================
-   Search and tags on the Writing page
-   ========================================================================== */
 
 .filter {
   margin: 0 0 28px;
@@ -1037,9 +985,7 @@ body.lightbox-open {
 }
 
 
-/* ==========================================================================
-   Photos
-   ========================================================================== */
+
 
 .photo-grid {
   column-width: 260px;
@@ -1151,9 +1097,7 @@ body.lightbox-open {
 }
 
 
-/* ==========================================================================
-   Lists (wishlist, books, music and so on)
-   ========================================================================== */
+
 
 .list-intro p {
   margin: 0 0 1.4em;
@@ -1218,9 +1162,7 @@ body.lightbox-open {
 }
 
 
-/* ==========================================================================
-   Editor: draft checkbox
-   ========================================================================== */
+
 
 .editor input[type="checkbox"] {
   display: inline-block;
@@ -1230,9 +1172,6 @@ body.lightbox-open {
 }
 
 
-/* ==========================================================================
-   Music (Now playing, recent tracks, top albums and artists)
-   ========================================================================== */
 
 .music-heading {
   margin: 40px 0 12px;
@@ -1310,7 +1249,6 @@ body.lightbox-open {
 }
 
 
-/* The three small bars that move while a track is playing */
 
 .eq {
   display: inline-flex;
@@ -1344,7 +1282,6 @@ body.lightbox-open {
 }
 
 
-/* Recent tracks and top artists */
 
 .recent-list {
   margin: 0;
@@ -1445,7 +1382,6 @@ body.lightbox-open {
   border-radius: 4px;
 }
 
-/* Covers are grey until you point at them, to keep the page quiet. */
 .album img {
   filter: grayscale(1);
   transition: filter 0.25s ease;
@@ -1510,7 +1446,6 @@ body.lightbox-open {
 }
 
 
-/* The small "Now playing" line in the sidebar */
 
 .side-track {
   margin: 0;
@@ -1530,15 +1465,8 @@ body.lightbox-open {
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
 }
-/* ==========================================================================
-   Styles for the Wishlist, Books and Gears layouts, and the Art, Newsletter
-   and Contact pages. Loads after style.css and extras.css.
-   ========================================================================== */
 
 
-/* ==========================================================================
-   Shared
-   ========================================================================== */
 
 .stats {
   margin: -16px 0 24px;
@@ -1553,9 +1481,7 @@ body.lightbox-open {
 }
 
 
-/* ==========================================================================
-   Wishlist
-   ========================================================================== */
+
 
 .wish-grid {
   display: grid;
@@ -1630,7 +1556,6 @@ body.lightbox-open {
   margin-top: 6px;
 }
 
-/* Things you already got */
 .wish-item.is-got h2 {
   color: var(--muted);
   text-decoration: line-through;
@@ -1655,9 +1580,7 @@ body.lightbox-open {
 }
 
 
-/* ==========================================================================
-   Books
-   ========================================================================== */
+
 
 .shelf-heading {
   margin: 40px 0 16px;
@@ -1687,7 +1610,6 @@ body.lightbox-open {
   text-decoration: none;
 }
 
-/* A thicker left edge hints at the spine of the book. */
 .book-cover {
   display: block;
   aspect-ratio: 2 / 3;
@@ -1760,7 +1682,6 @@ body.lightbox-open {
   line-height: 1.3;
 }
 
-/* A plain cover already shows the title and author, so they aren't repeated below it. */
 .book-cover.is-text + .book-body .book-title,
 .book-cover.is-text + .book-body .book-author {
   display: none;
@@ -1822,9 +1743,6 @@ body.lightbox-open {
 }
 
 
-/* ==========================================================================
-   Gears
-   ========================================================================== */
 
 .gear-group {
   margin: 36px 0 0;
@@ -1964,9 +1882,7 @@ body.lightbox-open {
 }
 
 
-/* ==========================================================================
-   Newsletter sign-up
-   ========================================================================== */
+
 
 .signup-text {
   margin: 0 0 8px;
@@ -2051,7 +1967,6 @@ body.lightbox-open {
   color: inherit;
 }
 
-/* The box at the end of every blog post */
 .signup-block {
   margin-top: 56px;
   padding-top: 24px;
@@ -2074,9 +1989,7 @@ body.lightbox-open {
 }
 
 
-/* ==========================================================================
-   Contact form
-   ========================================================================== */
+
 
 .contact-form {
   margin-top: 32px;
@@ -2099,9 +2012,7 @@ body.lightbox-open {
 }
 
 
-/* ==========================================================================
-   Art
-   ========================================================================== */
+
 
 .art-links {
   margin: -16px 0 24px;
@@ -2122,10 +2033,7 @@ body.lightbox-open {
 }
 
 
-/* ==========================================================================
-   Dela Gothic One: only the title at the top of a blog post or article.
-   It has one weight, so bold is switched off to stop the browser faking it.
-   ========================================================================== */
+
 
 .article h1 {
   font-family: "Dela Gothic One", "Source Serif 4", Georgia, serif;
@@ -2142,10 +2050,7 @@ body.lightbox-open {
 }
 
 
-/* ==========================================================================
-   Writing list: each post is one card. The thumbnail fills it, a black fade
-   rises from the bottom, and the title and details sit on the fade.
-   ========================================================================== */
+
 
 .post-item,
 .post-item:last-child {
@@ -2210,6 +2115,7 @@ body.lightbox-open {
   font-size: 0.9375rem;
   line-height: 1.45;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   -webkit-box-orient: vertical;
 }
 
@@ -2242,9 +2148,7 @@ body.lightbox-open {
 }
 
 
-/* ==========================================================================
-   Hide the sidebar behind a small button (wide screens only)
-   ========================================================================== */
+
 
 .side-handle {
   display: none;
@@ -2320,7 +2224,6 @@ body.lightbox-open {
   }
 }
 
-/* Tags you already use, in the editor. Click one to add or remove it. */
 .tag-picker {
   display: flex;
   flex-wrap: wrap;
@@ -2349,7 +2252,6 @@ body.lightbox-open {
   color: var(--bg, #fff);
 }
 
-/* A small arrow after links in text: ↗ opens another site, → stays on this one. */
 a.link-out::after,
 a.link-in::after,
 .article a[target="_blank"]:not(.link-out):not(:has(img))::after {
@@ -2385,7 +2287,6 @@ a.link-in:hover::after {
 }
 
 
-/* Editor: post list on the left, writing on the right, and the analytics tab. */
 .ed-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
 .ed-head h1 { margin: 0; }
 .ed-tabs { display: flex; gap: 8px; }
@@ -2418,8 +2319,7 @@ a.link-in:hover::after {
 }
 
 
-/* Editor takes the whole page: the site sidebar goes, the post list takes its place,
-   and the writing box and preview use the rest. */
+
 .ed-back { display: block; margin-bottom: 14px; color: var(--muted); font-size: 0.875rem; text-decoration: none; }
 .ed-back:hover { color: var(--text); text-decoration: underline; }
 .ed-details { margin: 0 0 16px; }
@@ -2448,7 +2348,6 @@ body.is-editor .editor .hint { margin: 0 0 12px; font-size: 0.8125rem; }
 body.is-editor .ed-head { margin-bottom: 16px; }
 @media (min-width: 1100px) { body.is-editor .editor-form .editor-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; } }
 
-/* One editor for posts and notes: the switch, the note list, the [[ popup and the side panels. */
 .ed-mode { display: flex; gap: 6px; margin-bottom: 14px; }
 .editor .ed-mode button { flex: 1; }
 .editor .ed-mode button.is-on { background: var(--text); border-color: var(--text); color: var(--bg); }
@@ -2467,7 +2366,6 @@ body.is-editor .ed-head { margin-bottom: 16px; }
 .pop button:hover, .pop button.on { background: var(--border); }
 .pop small { color: var(--muted); margin-left: 6px; }
 
-/* The writing format's newer pieces */
 mark { padding: 0 3px; border-radius: 2px; background: #ffe58a; color: #222; }
 .article h4, .page h4 { margin: 1.4em 0 0.4em; font-size: 1.0625rem; font-weight: 600; }
 .article ul ul, .article ol ol, .article ul ol, .article ol ul { margin: 0.3em 0 0; }
@@ -2490,7 +2388,6 @@ mark { padding: 0 3px; border-radius: 2px; background: #ffe58a; color: #222; }
 
 @media (max-width: 560px) { .pop { left: 8px !important; right: 8px; min-width: 0; max-width: none; } }
 
-/* The small graph at the end of a post */
 .post-graph { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); }
 .post-graph h2 { margin: 0 0 4px; font-size: 1.125rem; font-weight: 600; }
 .post-graph .pg-note { margin: 0 0 8px; color: var(--muted); font-size: 0.9375rem; }
@@ -2504,17 +2401,14 @@ mark { padding: 0 3px; border-radius: 2px; background: #ffe58a; color: #222; }
 .post-graph a:hover .pg-label { text-decoration: underline; }
 .post-graph a { text-decoration: none; }
 
-/* On a phone the graph and analytics tabs don't need the post and note list above them. */
 @media (max-width: 900px) {
   .ed-layout.tab-wide .ed-list > :not(.ed-back) { display: none; }
   .ed-list { max-height: 220px; }
 }
 
-/* The interactive graph under a post */
 .post-graph .pg-canvas { display: block; width: 100%; height: 340px; border: 1px solid var(--border); border-radius: 4px; cursor: grab; touch-action: pan-y; }
 @media (max-width: 560px) { .post-graph .pg-canvas { height: 320px; } }
 
-/* Phone: Publish and Save stay at the bottom of the screen, so you never scroll to find them. */
 @media (max-width: 860px) {
   .editor .editor-footer { position: sticky; bottom: 0; z-index: 6; flex-wrap: nowrap; gap: 8px; margin-top: 24px; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); overflow-x: auto; background: var(--bg); }
   .editor .editor-footer > * { flex: none; white-space: nowrap; }
@@ -2522,9 +2416,7 @@ mark { padding: 0 3px; border-radius: 2px; background: #ffe58a; color: #222; }
   .editor .toolbar button { padding: 8px 12px; }
 }
 
-/* ==========================================================================
-   Home page: the picture and greeting in the middle, the links down both sides.
-   ========================================================================== */
+
 
 .home-view.home-grid {
   display: grid;
@@ -2553,9 +2445,7 @@ main.home .view { max-width: none; }
 }
 
 
-/* ==========================================================================
-   Home: video background with a dotted screen overlay
-   ========================================================================== */
+
 
 body.home-video {
   --bg: #0b0b0c;
@@ -2640,9 +2530,7 @@ body:not(.is-home) .home-mode { display: none; }
 }
 
 
-/* ==========================================================================
-   Home: the index (all links, no picture)
-   ========================================================================== */
+
 
 main.home .view { max-width: none; }
 
@@ -2728,9 +2616,7 @@ body.home-video .home-index .home-lines {
 .hi-t { text-align: left; }
 
 
-/* ==========================================================================
-   Home: the stage (video up top, every link along the bottom)
-   ========================================================================== */
+
 
 body.is-home main.home .view { padding-top: 0; padding-bottom: 0; }
 
@@ -2834,7 +2720,6 @@ body.home-video .pixel-title { text-shadow: 0 2px 0 rgba(0, 0, 0, .55), 0 0 18px
 .sl-row a, .sl-row a:hover { border-bottom: 0; text-decoration: none; }
 
 
-/* Writing list: date, time, title, reading time */
 .post-row {
   display: grid;
   grid-template-columns: 7.5rem 5rem 1fr auto;
