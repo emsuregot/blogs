@@ -1,5 +1,17 @@
 [
  {
+  "date": "2026-12-14T22:36:24+05:30",
+  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
+ },
+ {
+  "date": "2026-12-14T22:35:10+05:30",
+  "message": "- changed the appearance of the homepage - added fishes lol it looks cool now, - changed the view of the blog post - the links now have a hover animations and the social links are now below the main links. - added another mode in the homepage the video now have a vhs type effect and added a gaussian blur, you can change the layout tho by clicking the button. - I have added a full note here : https://notes.jeffnet.blog/ubuvhc6y"
+ },
+ {
+  "date": "2026-12-12T08:43:14Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-12T14:12:52+05:30",
   "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
  },
@@ -1186,17 +1198,5 @@
  {
   "date": "2026-12-05T12:51:13+05:30",
   "message": "Save drafts"
- },
- {
-  "date": "2026-12-05T12:51:07+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-05T12:51:04+05:30",
-  "message": "Update sitemap"
- },
- {
-  "date": "2026-12-05T12:51:02+05:30",
-  "message": "Update feed"
  }
 ]
