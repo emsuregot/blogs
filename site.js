@@ -1398,31 +1398,121 @@ function homeMediaHtml() {
     ' aria-label="' + escapeHtml(siteName) + '"></video>';
 }
 
+function removeHomeBackground() {
+  const old = document.querySelector(".home-bg");
+
+  if (old) {
+    old.remove();
+  }
+
+  const toggle = document.querySelector(".home-mode");
+
+  if (toggle) {
+    toggle.remove();
+  }
+
+  document.body.classList.remove("home-video");
+}
+
+function homeIsMinimal() {
+  let saved = "";
+
+  try {
+    saved = localStorage.getItem("home-minimal") || "";
+  } catch (error) {
+    saved = "";
+  }
+
+  if (saved === "1") {
+    return true;
+  }
+
+  if (saved === "0") {
+    return false;
+  }
+
+  return typeof homeStyle === "string" && homeStyle === "minimal";
+}
+
 function renderHome() {
-  const image = homeMediaHtml();
+  removeHomeBackground();
+
+  if (!document.getElementById("pixel-font")) {
+    const font = document.createElement("link");
+
+    font.id = "pixel-font";
+    font.rel = "stylesheet";
+    font.href = "https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap";
+    document.head.appendChild(font);
+  }
+
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const minimal = homeIsMinimal();
+  const source = typeof homeImage === "string" ? safeUrl(homeImage) : "";
+  const isVideo = /\.(mp4|m4v|webm|mov|ogv)(\?|#|$)/i.test(source);
+  const effects = !minimal && !reduced && source && isVideo;
+  const image = effects ? "" : homeMediaHtml();
 
   const lines = homeLines.map(function (line) {
     return "<p>" + renderInline(line) + "</p>";
   });
 
   // Every page of the site, followed by your own links.
-  const pageLinks = siteNav().map(function (item) {
+  const pageItems = siteNav().map(function (item) {
     return { label: item.label, url: item.url || "#/" + item.route };
   });
 
-  const links = pageLinks.concat(socialLinks, feedLinks()).map(function (item) {
-    return "<li>" + linkHtml(item.label, item.url) + "</li>";
-  });
+  function item(entry) {
+    return "<li>" + linkHtml(entry.label, entry.url) + "</li>";
+  }
 
   show(`
-    <div class="home-view">
-      ${image}
-      <div class="home-lines">${lines.join("")}</div>
-      <ul class="home-links">${links.join("")}</ul>
+    <div class="home-view home-stage">
+      <div class="stage-center">
+        ${image}
+        <div class="home-lines">${lines.join("")}</div>
+      </div>
+      <nav class="stage-links" aria-label="Site links">
+        <ul class="sl-row sl-pages">${pageItems.map(item).join("")}</ul>
+        <ul class="sl-row sl-more">${socialLinks.map(item).concat(feedLinks().map(function (entry) { return item(entry); })).join("")}</ul>
+      </nav>
     </div>
   `, "home");
 
-  const video = document.querySelector(".home-image");
+  if (effects) {
+    const poster = typeof homePoster !== "undefined" && homePoster
+      ? ' poster="' + escapeHtml(safeUrl(homePoster)) + '"'
+      : "";
+    const layer = document.createElement("div");
+
+    layer.className = "home-bg";
+    layer.setAttribute("aria-hidden", "true");
+    layer.innerHTML = '<video class="home-bg-video" src="' + escapeHtml(source) + '"' + poster +
+      ' muted loop playsinline autoplay disablepictureinpicture preload="auto"></video><div class="home-bg-grid"></div>';
+    document.body.appendChild(layer);
+    document.body.classList.add("home-video");
+  }
+
+  if (source && isVideo && !reduced) {
+    const toggle = document.createElement("button");
+
+    toggle.type = "button";
+    toggle.className = "home-mode";
+    toggle.textContent = minimal ? "Effects" : "Minimal";
+    toggle.title = minimal ? "Show the video background" : "Switch to the minimal page";
+    toggle.addEventListener("click", function () {
+      try {
+        localStorage.setItem("home-minimal", minimal ? "0" : "1");
+      } catch (error) {
+        // The choice just won't be remembered.
+      }
+
+      renderHome();
+    });
+    document.body.appendChild(toggle);
+  }
+
+  const video = document.querySelector(".home-bg-video, .home-image");
 
   if (video && video.tagName === "VIDEO") {
     video.muted = true;
@@ -1443,19 +1533,19 @@ function renderHome() {
 
 function postItemHtml(post) {
   const address = "posts/" + encodeURIComponent(post.slug) + ".html";
-
-  // One card: the thumbnail fills it, a black fade rises from the bottom,
-  // and the title and details sit on the fade.
-  const picture = post.cover ? imageHtml(post.title, post.cover) : "";
+  const day = post.date
+    ? new Date(post.date + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+    : "";
+  const clock = formatTime(post.date, post.time);
+  const minutes = readingTime(post.body);
 
   return `
     <li class="post-item">
-      <a class="post-card${post.cover ? "" : " no-cover"}" href="${address}">
-        ${picture}
-        <span class="post-card-text">
-          <span class="post-card-title">${escapeHtml(post.title)}</span>
-          ${metaHtml(post.date, [readingTime(post.body)], post.time)}
-        </span>
+      <a class="post-row" href="${address}">
+        <span class="pr-date">${escapeHtml(day === "Invalid Date" ? post.date : day)}</span>
+        <span class="pr-time">${escapeHtml(clock)}</span>
+        <span class="pr-title">${escapeHtml(post.title)}</span>
+        <span class="pr-read">${escapeHtml(minutes)}</span>
       </a>
     </li>
   `;
@@ -4715,6 +4805,10 @@ function handleRoute() {
 
   // The home page has no sidebar.
   document.body.classList.toggle("is-home", page === "");
+
+  if (page !== "") {
+    removeHomeBackground();
+  }
   document.body.classList.toggle("is-editor", page === "write");
 
   if (page === "") {

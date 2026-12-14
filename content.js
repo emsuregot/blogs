@@ -1198,3 +1198,5 @@ const buttons = {
 
 const notesRepo = "emsuregot/notes";
 const notesSite = "https://notes.jeffnet.blog/";
+
+const pond = { fish: 3, gold: 1 };

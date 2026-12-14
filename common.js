@@ -2246,3 +2246,16 @@ document.addEventListener("submit", function (event) {
     }
   }, 300);
 });
+
+/* The little pond: fish that swim behind the page and eat the bubbles you click. Turn it off with
+   const pond = false;  in content.js, or change the number of fish with  const pond = { fish: 3 }; */
+
+if (typeof pond === "undefined" || pond !== false) {
+  window.pondOptions = typeof pond === "object" && pond ? pond : {};
+
+  const pondScript = document.createElement("script");
+
+  pondScript.src = siteRoot + "pond.js?v=" + siteVersion;
+  pondScript.defer = true;
+  document.head.appendChild(pondScript);
+}
