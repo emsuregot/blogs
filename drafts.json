@@ -2,7 +2,7 @@
   "posts": [
     {
       "uid": "d-mxjuanceurway",
-      "edited": "2026-12-15T03:34:43.031Z",
+      "edited": "2026-12-15T03:35:00.698Z",
       "slug": "the-philosophy-of-lying",
       "title": "The philosophy of Lying",
       "date": "2026-12-15",
@@ -22,7 +22,7 @@
           "lightBg": "#ffffd9",
           "lightText": "#000000",
           "darkBg": "#000000",
-          "darkText": "#ffffff"
+          "darkText": "#ffffe6"
         }
       }
     }
