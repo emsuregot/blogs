@@ -1,5 +1,5 @@
 {
-  "preset": "custom",
+  "preset": "mono",
   "font": "auto",
   "saved": [
     {
@@ -13,12 +13,5 @@
       },
       "font": "auto"
     }
-  ],
-  "colors": {
-    "lightBg": "#fff3bb",
-    "lightText": "#222222",
-    "darkBg": "#000000",
-    "darkText": "#e8e8e5"
-  },
-  "customId": ""
+  ]
 }
