@@ -1,0 +1,10 @@
+{
+  "preset": "custom",
+  "font": "auto",
+  "colors": {
+    "lightBg": "#fbf0a4",
+    "lightText": "#000000",
+    "darkBg": "#1b1b1a",
+    "darkText": "#e8e8e5"
+  }
+}
