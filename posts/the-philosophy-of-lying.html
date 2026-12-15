@@ -36,7 +36,7 @@
 
   <!-- Loads the styles with a number that changes every minute, so updates show up by themselves. -->
   <script>
-    document.write('<link rel="stylesheet" href="../style.css?v=' + Math.floor(Date.now() / 60000) + '">');
+    document.write('<link rel="stylesheet" href="../style.css?v=' + Math.floor(Date.now() / 600000) + '">');
   </script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&amp;family=Rubik+Distressed&amp;display=swap">
   <style id="post-theme">html:root{--bg:#ffffd9;--text:#000000;--muted:#737362;--border:#dbdbbb;}html:root[data-theme="dark"]{--bg:#000000;--text:#ffffe6;--muted:#8c8c7f;--border:#242420;}html:root{--font-serif:"Special Elite", "Courier New", Courier, monospace;}main h1,main h2,main h3,main h4,article h1,article h2,article h3,article h4,.view h1,.view h2,.view h3,.view h4{font-family:"Rubik Distressed", "Rubik", sans-serif;font-weight:400;letter-spacing:.01em;}</style>
@@ -59,7 +59,7 @@
 
   <script>
     (function () {
-      var version = Math.floor(Date.now() / 60000);
+      var version = Math.floor(Date.now() / 600000);
       ["content.js", "common.js"].forEach(function (file) {
         document.write('<script src="../' + file + '?v=' + version + '"><\/script>');
       });
