@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-15T08:22:16+05:30",
+  "message": "Change site theme"
+ },
+ {
+  "date": "2026-12-15T02:45:07Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-15T08:14:50+05:30",
   "message": "Save drafts"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-06T00:50:06+05:30",
   "message": "fixed the issue of auto commitments"
- },
- {
-  "date": "2026-12-05T19:16:08Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T00:46:01+05:30",
-  "message": "Save drafts"
  }
 ]
