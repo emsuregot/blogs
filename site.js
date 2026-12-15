@@ -1416,7 +1416,48 @@ function homeMediaHtml() {
     ' aria-label="' + escapeHtml(siteName) + '"></video>';
 }
 
+// Lines for the big text on the home page, from home-quotes.json (one is picked at random on every visit).
+let homeQuoteFile = null;
+let homeQuoteLoad = null;
+
+function loadHomeQuotes() {
+  if (!homeQuoteLoad) {
+    homeQuoteLoad = fetch(siteRoot + "home-quotes.json?v=" + siteVersion)
+      .then(function (response) { return response.ok ? response.json() : []; })
+      .then(function (list) {
+        homeQuoteFile = Array.isArray(list) ? list.filter(function (line) { return typeof line === "string" && line.trim(); }) : [];
+      })
+      .catch(function () { homeQuoteFile = []; });
+  }
+
+  return homeQuoteLoad;
+}
+
+loadHomeQuotes();
+
+// A random line, never the same one twice in a row.
+function pickQuote(list) {
+  let last = -1;
+
+  try { last = Number(localStorage.getItem("home-quote-last")); } catch (error) { last = -1; }
+
+  let index = Math.floor(Math.random() * list.length);
+
+  if (list.length > 1 && index === last) { index = (index + 1) % list.length; }
+
+  try { localStorage.setItem("home-quote-last", String(index)); } catch (error) { /* ignore */ }
+
+  return list[index];
+}
+
+let stopHomeWave = null;
+
 function removeHomeBackground() {
+  if (stopHomeWave) {
+    stopHomeWave();
+    stopHomeWave = null;
+  }
+
   const old = document.querySelector(".home-bg");
 
   if (old) {
@@ -1429,8 +1470,198 @@ function removeHomeBackground() {
     toggle.remove();
   }
 
-  document.body.classList.remove("home-video");
+  document.body.classList.remove("home-video", "home-color", "home-photo");
+  ["--bg", "--text", "--muted", "--border", "--quote"].forEach(function (name) { document.body.style.removeProperty(name); });
 }
+
+// A colour written any way (name, hex, rgb) as #rrggbb.
+function colorToHex(color) {
+  const probe = document.createElement("canvas").getContext("2d");
+
+  probe.fillStyle = "#000";
+  probe.fillStyle = color;
+
+  return probe.fillStyle;
+}
+
+// Water on one side of the page, with a living, wavy edge. Its colours are made from the page colour.
+function startHomeWave(layer, base) {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const deep = mixHex(base, "#000000", 0.2);
+  const mid = mixHex(base, "#000000", 0.11);
+  const foam = mixHex(base, "#ffffff", 0.28);
+  const SCALE = 0.5;
+  let running = true;
+  let timer = 0;
+  let last = 0;
+  let w = 0;
+  let h = 0;
+
+  canvas.className = "home-wave";
+  layer.appendChild(canvas);
+
+  function size() {
+    w = Math.max(2, Math.round(window.innerWidth * SCALE));
+    h = Math.max(2, Math.round(window.innerHeight * SCALE));
+    canvas.width = w;
+    canvas.height = h;
+  }
+
+  // Where the water ends: a wavy line down the page (across the page on a phone).
+  function edge(t, along, span, phase, depth) {
+    const u = along / span;
+
+    return depth +
+      Math.sin(u * 6.2 + t * 0.9 + phase) * 0.022 * depth * 6 +
+      Math.sin(u * 13.5 - t * 1.3 + phase * 2) * 0.009 * depth * 6 +
+      Math.sin(u * 3.1 + t * 0.5) * 0.03 * depth * 4;
+  }
+
+  function draw(now) {
+    const t = now / 1000;
+    const phone = window.innerWidth < 760;
+
+    ctx.clearRect(0, 0, w, h);
+
+    [[mid, 1.7, 1.0, 0.36], [deep, 0.0, 0.9, 0.33]].forEach(function (layerInfo, index) {
+      const colour = layerInfo[0];
+      const phase = layerInfo[1];
+      const reach = layerInfo[2];
+
+      ctx.beginPath();
+
+      if (phone) {
+        const depth = h * layerInfo[3] * reach;
+
+        ctx.moveTo(0, 0);
+
+        for (let x = 0; x <= w; x += 4) { ctx.lineTo(x, edge(t, x, w, phase, depth)); }
+
+        ctx.lineTo(w, 0);
+      } else {
+        const depth = w * layerInfo[3] * reach;
+
+        ctx.moveTo(0, 0);
+
+        for (let y = 0; y <= h; y += 4) { ctx.lineTo(edge(t, y, h, phase, depth), y); }
+
+        ctx.lineTo(0, h);
+      }
+
+      ctx.closePath();
+      ctx.fillStyle = colour;
+      ctx.globalAlpha = index === 1 ? 0.85 : 1;
+      ctx.fill();
+    });
+
+    // A thin bright line along the front wave.
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = foam;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+
+    if (phone) {
+      const depth = h * 0.36;
+
+      for (let x = 0; x <= w; x += 4) { const y = edge(t, x, w, 1.7, depth); if (x === 0) { ctx.moveTo(x, y); } else { ctx.lineTo(x, y); } }
+    } else {
+      const depth = w * 0.36;
+
+      for (let y = 0; y <= h; y += 4) { const x = edge(t, y, h, 1.7, depth); if (y === 0) { ctx.moveTo(x, y); } else { ctx.lineTo(x, y); } }
+    }
+
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  function frame(now) {
+    if (!running) { return; }
+
+    timer = requestAnimationFrame(frame);
+
+    if (document.hidden || now - last < 33) { return; }
+
+    last = now;
+    draw(now);
+  }
+
+  size();
+  window.addEventListener("resize", size);
+  draw(0);
+
+  if (!calm) { timer = requestAnimationFrame(frame); }
+
+  stopHomeWave = function () {
+    running = false;
+    cancelAnimationFrame(timer);
+    window.removeEventListener("resize", size);
+  };
+}
+
+// Black or white text, whichever reads better on a colour.
+function readableOn(color) {
+  const probe = document.createElement("canvas").getContext("2d");
+
+  probe.fillStyle = "#000";
+  probe.fillStyle = color;
+
+  const hex = probe.fillStyle;
+  const rgb = [1, 3, 5].map(function (i) { return parseInt(hex.slice(i, i + 2), 16) / 255; }).map(function (v) {
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  const lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+
+  return (lum + 0.05) / 0.05 > 1.05 / (lum + 0.05) ? "#111111" : "#ffffff";
+}
+
+// Long lines get a smaller size so the big text always fits the screen.
+function fitHomeQuote() {
+  const quote = document.querySelector(".hs-quote");
+
+  if (!quote) {
+    return;
+  }
+
+  const phone = window.innerWidth < 760;
+  let size = phone ? Math.min(48, window.innerWidth * 0.09) : Math.min(74, window.innerWidth * 0.052);
+  const limit = window.innerHeight * (phone ? 0.28 : 0.68);
+
+  quote.style.fontSize = size + "px";
+
+  while (size > 18 && quote.scrollHeight > limit) {
+    size -= 2;
+    quote.style.fontSize = size + "px";
+  }
+}
+
+// The links shrink together until they all fit their box, so the layout stays the same however many you add.
+function fitHomeLinks() {
+  const grid = document.querySelector(".hl-grid");
+
+  if (!grid) {
+    return;
+  }
+
+  const widest = Math.min(36, Math.max(22, window.innerWidth / 38));
+  let size = widest;
+
+  grid.style.height = "";
+  grid.style.fontSize = size + "px";
+
+  while (size > 9 && (grid.scrollHeight > grid.clientHeight + 1 || grid.scrollWidth > grid.clientWidth + 1)) {
+    size -= 0.5;
+    grid.style.fontSize = size + "px";
+  }
+}
+
+window.addEventListener("resize", function () {
+  if (document.body.classList.contains("is-home")) {
+    fitHomeLinks();
+    fitHomeQuote();
+  }
+});
 
 function homeIsMinimal() {
   let saved = "";
@@ -1462,63 +1693,91 @@ function homeIsMinimal() {
 function renderHome() {
   removeHomeBackground();
 
-  if (!document.getElementById("pixel-font")) {
-    const font = document.createElement("link");
-
-    font.id = "pixel-font";
-    font.rel = "stylesheet";
-    font.href = "https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap";
-    document.head.appendChild(font);
-  }
-
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const minimal = homeIsMinimal();
-  const source = typeof homeImage === "string" ? safeUrl(homeImage) : "";
+
+  // The background: red unless you set homeBackground to another colour, or to a picture or video link.
+  const wanted = String(typeof homeBackground === "string" && homeBackground.trim() ? homeBackground : "#ff0000").trim();
+  const isColor = wanted !== "" && !/[\/.]/.test(wanted.replace(/^(rgba?|hsla?)\(.*\)$/i, "")) ;
+  const source = wanted && !isColor ? safeUrl(wanted) : "";
   const isVideo = /\.(mp4|m4v|webm|mov|ogv)(\?|#|$)/i.test(source);
-  const effects = !minimal && !reduced && source && isVideo;
-  const image = effects ? "" : homeMediaHtml();
+  const kind = isColor ? "color" : isVideo ? "video" : source ? "photo" : "none";
+  const effects = kind === "video" && !minimal && !reduced;
 
-  const lines = homeLines.map(function (line) {
-    return "<p>" + renderInline(line) + "</p>";
+  // The quote: your own homeQuotes if you wrote some, else a random line from home-quotes.json, else your greeting.
+  const own = typeof homeQuotes !== "undefined" && Array.isArray(homeQuotes) ? homeQuotes.filter(Boolean) : [];
+  const waiting = !own.length && homeQuoteFile === null;
+
+  function quoteLines() {
+    if (own.length) { return String(pickQuote(own)).split("\n"); }
+
+    if (homeQuoteFile && homeQuoteFile.length) { return String(pickQuote(homeQuoteFile)).split("\n"); }
+
+    return homeLines;
+  }
+
+  const quoteHtml = waiting ? "" : quoteLines().map(function (line) { return "<span>" + escapeHtml(String(line)) + "</span>"; }).join("");
+
+  const pageItems = siteNav().map(function (entry) {
+    return { label: entry.label, url: entry.url || "#/" + entry.route };
   });
+  const more = socialLinks.concat(feedLinks());
 
-  // Every page of the site, followed by your own links.
-  const pageItems = siteNav().map(function (item) {
-    return { label: item.label, url: item.url || "#/" + item.route };
-  });
+  function big(entry) {
+    const href = safeUrl(entry.url);
+    const out = /^https?:\/\//i.test(href);
 
-  function item(entry) {
+    return '<li><a href="' + escapeHtml(href) + '" data-t="' + escapeHtml(entry.label) + '"' + (out ? ' target="_blank" rel="noopener noreferrer"' : "") + ">" + escapeHtml(entry.label) + "</a></li>";
+  }
+
+  function small(entry) {
     return "<li>" + linkHtml(entry.label, entry.url) + "</li>";
   }
 
   show(`
-    <div class="home-view home-stage">
-      <div class="stage-center">
-        ${image}
-      </div>
-      <nav class="stage-links" aria-label="Site links">
-        <div class="home-lines">${lines.join("")}</div>
-        <ul class="sl-row sl-pages">${pageItems.map(item).join("")}</ul>
-        <ul class="sl-row sl-more">${socialLinks.map(item).concat(feedLinks().map(function (entry) { return item(entry); })).join("")}</ul>
+    <div class="home-view home-split">
+      <h1 class="hs-quote">${quoteHtml}</h1>
+      <nav class="hs-links" aria-label="Site links">
+        <ul class="hl-grid" style="--rows:${Math.ceil(pageItems.length / 2)}">${pageItems.map(big).join("")}</ul>
+        <ul class="hl-more">${more.map(small).join("")}</ul>
       </nav>
     </div>
   `, "home");
 
-  if (effects) {
+  const layer = document.createElement("div");
+
+  layer.className = "home-bg";
+  layer.setAttribute("aria-hidden", "true");
+
+  if (kind === "color") {
+    layer.style.background = wanted;
+    document.body.appendChild(layer);
+    document.body.classList.add("home-color");
+    startHomeWave(layer, colorToHex(wanted));
+
+    const ink = readableOn(wanted);
+
+    document.body.style.setProperty("--bg", wanted);
+    document.body.style.setProperty("--quote", ink === "#ffffff" ? "#ffffff" : "#000000");
+    document.body.style.setProperty("--text", ink);
+    document.body.style.setProperty("--muted", ink);
+    document.body.style.setProperty("--border", ink);
+  } else if (kind === "photo") {
+    layer.innerHTML = '<img class="home-bg-photo" src="' + escapeHtml(source) + '" alt="">';
+    document.body.appendChild(layer);
+    document.body.classList.add("home-photo");
+  } else if (effects) {
     const poster = typeof homePoster !== "undefined" && homePoster
       ? ' poster="' + escapeHtml(safeUrl(homePoster)) + '"'
       : "";
-    const layer = document.createElement("div");
 
-    layer.className = "home-bg";
-    layer.setAttribute("aria-hidden", "true");
     layer.innerHTML = '<video class="home-bg-video" src="' + escapeHtml(source) + '"' + poster +
       ' muted loop playsinline autoplay disablepictureinpicture preload="auto"></video><div class="home-bg-grid"></div>';
     document.body.appendChild(layer);
     document.body.classList.add("home-video");
   }
 
-  if (source && isVideo && !reduced) {
+  if (kind === "video" && !reduced) {
     const toggle = document.createElement("button");
 
     toggle.type = "button";
@@ -1537,37 +1796,49 @@ function renderHome() {
     document.body.appendChild(toggle);
   }
 
-  const video = document.querySelector(".home-bg-video, .home-image");
+  const video = document.querySelector(".home-bg-video");
 
-  if (video && !video.dataset.watching) {
-    video.dataset.watching = "1";
-
+  if (video) {
     // A background video that nobody can see shouldn't keep playing.
     document.addEventListener("visibilitychange", function () {
       if (!video.isConnected) { return; }
 
       if (document.hidden) {
         video.pause();
-      } else if (video.hasAttribute("autoplay")) {
+      } else {
         const resumed = video.play();
 
         if (resumed && resumed.catch) { resumed.catch(function () {}); }
       }
     });
-  }
 
-  if (video && video.tagName === "VIDEO") {
     video.muted = true;
 
-    if (video.hasAttribute("autoplay")) {
-      const started = video.play();
+    const started = video.play();
 
-      if (started && started.catch) {
-        started.catch(function () {
-          // The browser refused to autoplay. The picture stays on its first frame.
-        });
-      }
+    if (started && started.catch) {
+      started.catch(function () {
+        // The browser refused to autoplay. The picture stays on its first frame.
+      });
     }
+  }
+
+  if (waiting) {
+    loadHomeQuotes().then(function () {
+      const box = document.querySelector(".hs-quote");
+
+      if (box && !box.children.length) {
+        box.innerHTML = quoteLines().map(function (line) { return "<span>" + escapeHtml(String(line)) + "</span>"; }).join("");
+        fitHomeQuote();
+      }
+    });
+  }
+
+  fitHomeLinks();
+  fitHomeQuote();
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { fitHomeLinks(); fitHomeQuote(); });
   }
 
   setTitle("");

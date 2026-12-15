@@ -2898,3 +2898,133 @@ body.home-video .stage-links .home-lines { text-shadow: 0 1px 10px rgba(0, 0, 0,
 @keyframes view-in { from { opacity: 0; } to { opacity: 1; } }
 main .view { animation: view-in .25s ease backwards; }
 @media (prefers-reduced-motion: reduce) { main .view { animation: none; } }
+
+
+/* ==========================================================================
+   Home: split layout (quote on the left, links on the right)
+   ========================================================================== */
+
+body.is-home main.home .view { padding: 0; max-width: none; }
+
+.home-split {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 44%);
+  align-items: center;
+  gap: 5vw;
+  padding: 7vh 6vw 9vh;
+  text-align: left;
+}
+
+.hs-quote {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
+  font-weight: 700;
+  font-size: clamp(2rem, 5.2vw, 4.6rem);
+  line-height: 1.02;
+  letter-spacing: -.03em;
+  color: var(--text);
+  max-width: 14ch;
+}
+.hs-quote span { display: block; }
+
+.hs-links { display: flex; flex-direction: column; gap: 18px; align-self: center; }
+
+.hl-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--rows, 8), auto);
+  grid-template-columns: 1fr 1fr;
+  column-gap: 2.2em;
+  align-content: start;
+  height: min(58vh, 560px);
+  overflow: hidden;
+  font-family: "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
+  font-size: 28px;
+  line-height: 1.12;
+}
+
+.hl-grid a {
+  display: inline-block;
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 400;
+  transition: transform .2s ease, opacity .2s ease;
+}
+/* The bold version is measured in advance, so the row doesn't change width when you hover. */
+.hl-grid a::after { content: attr(data-t); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }
+.hl-grid a:hover { font-weight: 700; transform: translateY(-2px); }
+.hs-links:has(a:hover) a:not(:hover) { opacity: .45; }
+
+.hl-more {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: .85rem;
+}
+.hl-more a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; display: inline-block; transition: transform .2s ease; }
+.hl-more a:hover { transform: translateY(-2px); font-weight: 700; }
+
+/* The page colour or picture sits behind everything; the fish swim above it. */
+body.home-color, body.home-photo { background: transparent; }
+html:has(body.home-color), html:has(body.home-photo) { background: transparent; }
+.home-bg-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+body.home-photo { --text: #fff; --muted: #eee; --border: rgba(255,255,255,.4); }
+body.home-photo .hs-quote, body.home-photo .hl-grid a, body.home-photo .hl-more a { text-shadow: 0 1px 12px rgba(0, 0, 0, .6); }
+body.home-video .hs-quote, body.home-video .hl-grid a, body.home-video .hl-more a { text-shadow: 0 1px 10px rgba(0, 0, 0, .7); }
+
+@media (max-width: 760px) {
+  .home-split { grid-template-columns: 1fr; align-items: start; gap: 28px; padding: 8vh 7vw 14vh; }
+  .hs-quote { font-size: clamp(1.9rem, 9vw, 3rem); max-width: none; }
+  .hl-grid { height: auto; max-height: 46vh; }
+}
+
+
+/* Home: one screen, no scrolling. Links quieter than the quote. */
+html:has(body.is-home) { overflow: hidden; }
+body.is-home { overflow: hidden; }
+
+.home-split { height: 100vh; height: 100svh; min-height: 0; overflow: hidden; padding: 6vh 6vw 6vh; }
+
+.hs-quote { color: #000; }
+body.home-video .hs-quote, body.home-photo .hs-quote { color: var(--text); }
+
+.hl-grid { height: auto; max-height: min(62vh, 560px); }
+.hl-grid a { opacity: .5; }
+.hl-grid a:hover { opacity: 1; }
+.hs-links:has(a:hover) .hl-grid a:not(:hover) { opacity: .28; }
+.hl-more { opacity: .75; }
+
+@media (max-width: 760px) {
+  .home-split { gap: 22px; padding: 6vh 7vw 5vh; }
+  .hl-grid { max-height: calc(100svh - 360px); min-height: 120px; }
+}
+
+/* Hovered home links stay in the text colour (black on the red page). */
+.hl-grid a:hover, .hl-grid a:focus-visible, .hl-more a:hover { color: var(--text); background: none; }
+body.home-color .hl-grid a:hover, body.home-color .hl-more a:hover { color: #000; }
+
+.home-wave { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.hs-quote { max-width: 13em; }
+
+/* The fish button stays readable on any page colour. */
+body.home-color .pond-toggle, body.home-photo .pond-toggle, body.home-video .pond-toggle {
+  background: rgba(255, 255, 255, .92);
+  color: #111;
+  border-color: rgba(0, 0, 0, .25);
+}
+
+body.home-color .hs-quote { color: var(--quote, #000); }

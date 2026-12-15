@@ -535,7 +535,7 @@
     fishes.forEach(function (fish) {
       if (fish.gold) { return; }
 
-      var target = overText(fish) ? 1 : 0;
+      var target = overText(fish) && !document.body.classList.contains("is-home") ? 1 : 0;
 
       fish.soft = (fish.soft || 0) + (target - (fish.soft || 0)) * Math.min(1, dt * 5);
 
@@ -633,7 +633,7 @@
     goldCtx.clearRect(0, 0, width, height);
 
     refreshTextBoxes(now);
-    goldCanvas.classList.toggle("is-soft", golds.some(overText));
+    goldCanvas.classList.toggle("is-soft", !document.body.classList.contains("is-home") && golds.some(overText));
 
     ctx = goldCtx;
     golds.forEach(function (fish) {

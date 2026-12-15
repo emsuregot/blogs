@@ -23,10 +23,26 @@ const homeImage = "https://ik.imagekit.io/rhs5tvh3k/videos/From%20Klickpin.com-%
 
 const homePoster = "https://i.pinimg.com/736x/8b/76/fe/8b76feb327f04925b8891d93e51eaab7.jpg";
 
-const homeLines = [
-  "Hi, I'm Juman.",
-  "Welcome to jeffnet.",
+// Add these to your content.js (any of them is optional).
+
+// The home page background. A colour, or a link to a picture or a video.
+//   colour  -> flat colour, text turns black or white by itself
+//   picture -> shown as it is, no effect
+//   video   -> plays with the VHS / dotted effect (and the Minimal button)
+const homeBackground = "#ff0000";
+// const homeBackground = "https://ik.imagekit.io/rhs5tvh3k/videos/From%20Klickpin.com-%2018%20Stylish%20rustic%20wedding%20sign%20ideas%20that%20instantly%20upgrade%20your%20space%20style%20or%20celebration%20without%20much%20effort%20for%20anyone%20plan%20(1).mp4";
+
+// Your own big lines on the left. One is picked at random on each visit.
+// Use \n inside a line to break it.
+const homeQuotes = [
 ];
+
+const homeLines = [
+  "But gravity",
+  "always wins,",
+  "It wears",
+  "him out.",
+];  
 
 
 const about = `
