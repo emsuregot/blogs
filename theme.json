@@ -1,6 +1,7 @@
 {
   "preset": "custom",
-  "font": "auto",
+  "font": "special",
+  "heading": "distressed",
   "saved": [
     {
       "id": "tmxo3jw1e",
@@ -15,7 +16,7 @@
     }
   ],
   "colors": {
-    "lightBg": "#fbf0a4",
+    "lightBg": "#ffffc6",
     "lightText": "#000000",
     "darkBg": "#000000",
     "darkText": "#e8e8e5"
