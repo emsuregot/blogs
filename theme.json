@@ -1,17 +1,24 @@
 {
-  "preset": "mono",
+  "preset": "custom",
   "font": "auto",
   "saved": [
     {
-      "id": "tmxo3xukk",
-      "name": "Custom 1",
+      "id": "tmxo3jw1e",
+      "name": "butter yellow",
       "colors": {
-        "lightBg": "#fff3bb",
-        "lightText": "#222222",
+        "lightBg": "#fbf0a4",
+        "lightText": "#000000",
         "darkBg": "#1b1b1a",
         "darkText": "#e8e8e5"
       },
       "font": "auto"
     }
-  ]
+  ],
+  "colors": {
+    "lightBg": "#fbf0a4",
+    "lightText": "#000000",
+    "darkBg": "#000000",
+    "darkText": "#e8e8e5"
+  },
+  "customId": ""
 }
