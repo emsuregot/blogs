@@ -2,7 +2,7 @@
   "posts": [
     {
       "uid": "d-mxoxl8u2vzqyt",
-      "edited": "2026-12-15T16:45:18.399Z",
+      "edited": "2026-12-15T16:46:46.821Z",
       "slug": "",
       "title": "Suffering from grades",
       "date": "2026-12-15",
@@ -11,7 +11,17 @@
       "excerpt": "",
       "tags": "",
       "category": "blogs",
-      "theme": null,
+      "theme": {
+        "preset": "custom",
+        "font": "auto",
+        "heading": "",
+        "colors": {
+          "lightBg": "#fcfcfb",
+          "lightText": "#98a501",
+          "darkBg": "#1b1b1a",
+          "darkText": "#e8e8e5"
+        }
+      },
       "draft": false,
       "body": "",
       "dirty": true
