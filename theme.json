@@ -1,11 +1,23 @@
 {
   "preset": "custom",
   "font": "auto",
-  "saved": [],
+  "saved": [
+    {
+      "id": "tmxo3xukk",
+      "name": "Custom 1",
+      "colors": {
+        "lightBg": "#fff3bb",
+        "lightText": "#222222",
+        "darkBg": "#1b1b1a",
+        "darkText": "#e8e8e5"
+      },
+      "font": "auto"
+    }
+  ],
   "colors": {
     "lightBg": "#fff3bb",
     "lightText": "#222222",
-    "darkBg": "#1b1b1a",
+    "darkBg": "#000000",
     "darkText": "#e8e8e5"
   },
   "customId": ""
