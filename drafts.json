@@ -1,3 +1,20 @@
 {
-  "posts": []
+  "posts": [
+    {
+      "uid": "d-mxoxl8u2vzqyt",
+      "edited": "2026-12-15T16:45:18.399Z",
+      "slug": "",
+      "title": "Suffering from grades",
+      "date": "2026-12-15",
+      "time": "22:13",
+      "cover": "",
+      "excerpt": "",
+      "tags": "",
+      "category": "blogs",
+      "theme": null,
+      "draft": false,
+      "body": "",
+      "dirty": true
+    }
+  ]
 }
