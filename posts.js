@@ -27,6 +27,7 @@ const posts = [
     date: "2026-12-15",
     time: "08:10",
     cover: "https://cdn.sanity.io/images/476nwnl9/production/caacb9d1360760c193921216db3561336b2b0f2d-2000x1125.jpg?auto=format",
+    theme: {"preset":"custom","font":"special","heading":"distressed","colors":{"lightBg":"#ffffd9","lightText":"#000000","darkBg":"#000000","darkText":"#ffffe6"}},
     body: `
 Lying is a psychotic behaviour of a person.
 test
@@ -60,26 +61,7 @@ nothing else. watch the video
     time: "17:10",
     cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToDhoD7CMPMjX2eg4aLWiy4rF08ipg_fNEXbtmnUy_UA&s=10",
     tags: ["programming","tech"],
-    body: `
-## Old yasb
-Here is my [old yasb config blog]("https://jeffnet.blog/posts/yasb-config-old.html"). 
-
-The new thing added is - 
-
-- There is now *Google search* in quick search; my key is \`Alt+Space\`, and you can change it to DuckDuckGo too.
-
-View the project on **[GitHub](https://github.com/emsuregot/yasbconfig)**.
-    `
-  },
-
-  {
-    slug: "yasb-config-new",
-    title: "Yasb config [new]",
-    date: "2026-12-10",
-    category: "articles",
-    time: "17:10",
-    cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToDhoD7CMPMjX2eg4aLWiy4rF08ipg_fNEXbtmnUy_UA&s=10",
-    tags: ["programming","tech"],
+    theme: {"preset":"custom","font":"mono","heading":"","colors":{"lightBg":"#cdeffc","lightText":"#222222","darkBg":"#000000","darkText":"#e8e8e5"}},
     body: `
 ## Old yasb
 Here is my [old yasb config blog]("https://jeffnet.blog/posts/yasb-config-old.html"). 
