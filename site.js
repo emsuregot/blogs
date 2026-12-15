@@ -1,4 +1,9 @@
+/* ==========================================================================
+   Writing format (a small, friendly Markdown)
+   ========================================================================== */
+
 function imageHtml(alt, url) {
+  // ![button: name](address) is a tiny 88x31 web button, shown at its real size with sharp pixels.
   if (/^button:/i.test(alt)) {
     return '<img class="web-button" src="' + escapeHtml(safeUrl(url)) + '" alt="' + escapeHtml(alt.replace(/^button:\s*/i, "")) + '" width="88" height="31" loading="lazy">';
   }
@@ -6,10 +11,13 @@ function imageHtml(alt, url) {
   return '<img src="' + escapeHtml(safeUrl(url)) + '" alt="' + escapeHtml(alt) + '" loading="lazy">';
 }
 
+/* Links to notes. [[abc123|words]] links to notes.jeffnet.blog/abc123. In the editor, [[A title]] works too:
+   window.noteResolver looks a note up by its link name or title (it is set while the editor has the notes). */
 function notesAddress() {
   return typeof notesSite === "string" && notesSite.trim() ? notesSite.trim().replace(/\/*$/, "/") : "https://notes.jeffnet.blog/";
 }
 
+// [[post:address|words]] links to another post of this blog.
 function postLinkHtml(target, label) {
   const slug = target.replace(/^post:/, "").replace(/[^a-z0-9-]/gi, "");
   const found = typeof window.postResolver === "function" ? window.postResolver(slug) : undefined;
@@ -30,6 +38,7 @@ function noteLinkHtml(target, label) {
   const found = typeof window.noteResolver === "function" ? window.noteResolver(name) : undefined;
 
   if (found === null) {
+    // A post with this title? Then it is a post link (it gets its address when you publish).
     const post = typeof window.postFinder === "function" ? window.postFinder(name, true) : null;
 
     if (post) {
@@ -44,9 +53,11 @@ function noteLinkHtml(target, label) {
   return linkHtml(label || (found ? found.title : "") || "note", notesAddress() + id, true);
 }
 
+// Handles links, images, bold, italic, code and bare web addresses inside a line.
 function renderInline(text) {
   const saved = [];
 
+  // Finished pieces of HTML are set aside, so later steps can't mangle them.
   function keep(html) {
     saved.push(html);
     return "\u0000" + (saved.length - 1) + "\u0000";
@@ -54,15 +65,19 @@ function renderInline(text) {
 
   let result = text;
 
+  // ![caption](link)
   result = result.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (match, alt, url) {
     return keep(imageHtml(alt, url));
   });
 
+  // [[note]] or [[note|words]]: a link to one of your notes (see notes.jeffnet.blog).
   result = result.replace(/\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/g, function (match, target, label) {
     return keep(noteLinkHtml(target.trim(), (label || "").trim()));
   });
 
+  // [text](link)
   result = result.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (match, label, url) {
+    // A picture inside a link, like [![button: x](pic)](site).
     const picture = label.match(/^\u0000(\d+)\u0000$/);
 
     if (picture) {
@@ -75,11 +90,12 @@ function renderInline(text) {
     return keep(linkHtml(label, url, true));
   });
 
+  // `code`
   result = result.replace(/`([^`]+)`/g, function (match, code) {
     return keep("<code>" + escapeHtml(code) + "</code>");
   });
 
-
+  // https://bare-links.com
   result = result.replace(/https?:\/\/[^\s<\u0000]*[^\s<.,;:!?)\u0000]/g, function (url) {
     return keep(linkHtml(url, url, true));
   });
@@ -95,7 +111,9 @@ function renderInline(text) {
   });
 }
 
+/* YouTube videos: a YouTube link on its own line becomes a video player. */
 
+// The 11-character video code from any kind of YouTube link. Unlisted videos work too.
 function youtubeId(url) {
   const match = String(url).trim().match(
     /^https?:\/\/(?:www\.|m\.|music\.)?(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#\s]*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/i
@@ -104,6 +122,7 @@ function youtubeId(url) {
   return match ? match[1] : "";
 }
 
+// A start time in the link, such as ?t=90, &t=1m30s or &start=90, as seconds.
 function youtubeStart(url) {
   const match = String(url).match(/[?&#](?:t|start)=([0-9hms]+)/i);
 
@@ -140,6 +159,7 @@ function youtubeHtml(url, caption) {
   );
 }
 
+// A line that is only a YouTube link, or ![caption](YouTube link).
 function parseVideoLine(line) {
   const captioned = line.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
 
@@ -167,6 +187,7 @@ function parseImageLine(line) {
   return { alt: "", url: line };
 }
 
+// One image becomes a full-width picture, several become a grid.
 function renderImages(lines) {
   const figures = lines.map(function (line) {
     const image = parseImageLine(line);
@@ -188,7 +209,8 @@ function renderImages(lines) {
   return '<div class="images ' + layout + '">' + figures.join("") + "</div>";
 }
 
-
+/* Lists, quotes and the rest, read line by line. Lists can sit inside lists (indent two spaces),
+   and "- [ ] item" is a task. */
 const LIST_ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
 
 function listHtml(lines, start, end) {
@@ -234,6 +256,7 @@ function listHtml(lines, start, end) {
   return out + (ordered ? "</ol>" : "</ul>");
 }
 
+// A fenced code block: three backticks, the code, three backticks. Blank lines inside stay inside.
 function codeBlockHtml(language, code) {
   const label = language ? '<span class="code-lang">' + escapeHtml(language) + "</span>" : "";
 
@@ -242,6 +265,7 @@ function codeBlockHtml(language, code) {
     '<pre' + (language ? ' data-lang="' + escapeHtml(language) + '"' : "") + "><code>" + escapeHtml(code) + "</code></pre></div>";
 }
 
+// One row of a table: "| a | b |" becomes ["a", "b"]. A pipe written as \| stays in the cell.
 function tableCells(line) {
   return line
     .trim()
@@ -410,6 +434,7 @@ function renderMarkdown(source) {
   return out.join("\n");
 }
 
+// A short plain-text summary, used when a post has no excerpt of its own.
 function makeExcerpt(body) {
   const plain = body
     .replace(/```[\s\S]*?```/g, "")
@@ -426,12 +451,18 @@ function makeExcerpt(body) {
   return plain.length > 140 ? plain.slice(0, 140).trim() + "…" : plain;
 }
 
+// Gives every post a web address, built from its title if none is set.
 posts.forEach(function (post, index) {
   post.slug = post.slug || slugify(post.title) || "post-" + (index + 1);
 });
 
 
+/* ==========================================================================
+   Post pages and files
+   Every post becomes its own page: posts/<address>.html
+   ========================================================================== */
 
+// The small muted line under a title: the date, then any extra bits, joined by dots.
 function metaHtml(date, extras, time) {
   const parts = [formatDate(date, time)].concat(extras || []).filter(Boolean);
 
@@ -440,6 +471,7 @@ function metaHtml(date, extras, time) {
     : "";
 }
 
+// A post's tags as a clean list. Works with a list or with "a, b, c" typed in the editor.
 function tagList(post) {
   const tags = Array.isArray(post.tags) ? post.tags : String(post.tags || "").split(",");
 
@@ -448,6 +480,7 @@ function tagList(post) {
     .filter(Boolean);
 }
 
+// Very short posts (such as photo posts) get no reading time.
 function readingTime(body) {
   const words = (body || "").trim().split(/\s+/).filter(Boolean).length;
 
@@ -498,12 +531,14 @@ function indent(text, spaces) {
     .join("\n");
 }
 
+// The "seo" block in content.js (optional): who wrote the blog, and what it is about.
 function seoSettings() {
   const given = typeof seo !== "undefined" && seo ? seo : {};
 
   return { author: String(given.author || "").trim(), description: String(given.description || "").trim() };
 }
 
+// Tags that help search engines and link previews (WhatsApp, Discord, X) understand a post.
 function seoTags(post, title, description) {
   const base = feedUrl();
   const settings = seoSettings();
@@ -537,6 +572,7 @@ function seoTags(post, title, description) {
     lines.push('  <meta property="article:tag" content="' + escapeHtml(tag) + '">');
   });
 
+  // Structured data: tells Google "this is a blog post, by this person, on this date".
   const data = { "@context": "https://schema.org", "@type": "BlogPosting", headline: title, description: description };
 
   if (post.date) {
@@ -565,8 +601,10 @@ function seoTags(post, title, description) {
   return lines;
 }
 
+// The complete HTML file for one post.
 let graphPostList = [];
 
+// The notes and posts this post connects to, for the small graph at the end of its page.
 function postGraphNodes(post) {
   const nodes = [];
   const seen = {};
@@ -623,6 +661,18 @@ function postGraphNodes(post) {
   return nodes;
 }
 
+// A post can have its own colours and fonts. They are written into its page, so the page looks right at once.
+function postThemeHead(post) {
+  if (!post.theme) {
+    return "";
+  }
+
+  const css = siteThemeCss(post.theme).replace(/:root/g, "html:root").replace(/</g, "\\3c ");
+  const fonts = themeFontHref(post.theme);
+
+  return (fonts ? '  <link rel="stylesheet" href="' + escapeHtml(fonts) + '">\n' : "") + (css ? '  <style id="post-theme">' + css + "</style>" : "");
+}
+
 function buildPostPage(post) {
   const title = post.title || "Untitled";
   const description = post.excerpt || makeExcerpt(post.body || "");
@@ -661,8 +711,9 @@ function buildPostPage(post) {
     "",
     "  <!-- Loads the styles with a number that changes every minute, so updates show up by themselves. -->",
     "  <script>",
-    "    document.write('<link rel=\"stylesheet\" href=\"../style.css?v=' + Math.floor(Date.now() / 60000) + '\">');",
+    "    document.write('<link rel=\"stylesheet\" href=\"../style.css?v=' + Math.floor(Date.now() / 600000) + '\">');",
     "  </script>",
+    postThemeHead(post),
     "</head>",
     '<body data-root="../" data-page="post" data-publish="' + escapeHtml(entryStamp(post)) + '">',
     "",
@@ -682,7 +733,7 @@ function buildPostPage(post) {
     "",
     "  <script>",
     "    (function () {",
-    "      var version = Math.floor(Date.now() / 60000);",
+    "      var version = Math.floor(Date.now() / 600000);",
     '      ["content.js", "common.js"].forEach(function (file) {',
     "        document.write('<script src=\"../' + file + '?v=' + version + '\"><\\/script>');",
     "      });",
@@ -698,12 +749,14 @@ function isUsed(post) {
   return Boolean(post.title.trim() || post.body.trim());
 }
 
+// Posts with no title and no text are left out of everything.
 function usedPosts(list) {
   return list.filter(function (post) {
     return isUsed(post) && !post.draft;
   });
 }
 
+// Gives new posts a page address, made from the title and never repeated.
 function assignSlugs(list) {
   const taken = new Set(list.map(function (post) { return post.slug; }).filter(Boolean));
 
@@ -752,6 +805,7 @@ const POSTS_FILE_HEADER = [
   ""
 ].join("\n");
 
+// Makes text safe to place between backticks in posts.js.
 function escapeForTemplate(text) {
   return text
     .replace(/\\/g, "\\\\")
@@ -789,6 +843,10 @@ function buildPostCode(post) {
     lines.push("    tags: " + JSON.stringify(tags) + ",");
   }
 
+  if (post.theme) {
+    lines.push("    theme: " + JSON.stringify(post.theme) + ",");
+  }
+
   lines.push("    body: `");
   lines.push(escapeForTemplate(post.body.trim()));
   lines.push("    `");
@@ -801,6 +859,7 @@ function buildPostsFile(list) {
   return POSTS_FILE_HEADER + "const posts = [\n" + list.map(buildPostCode).join(",\n\n") + "\n];\n";
 }
 
+// sitemap.xml and robots.txt, for search engines. Only made when siteUrl is set in content.js.
 function buildSitemap(list) {
   const base = feedUrl();
   const live = newestFirst(list.filter(function (post) { return !isScheduled(post); }));
@@ -823,12 +882,15 @@ function buildRobots() {
   return "User-agent: *\nAllow: /\n\nSitemap: " + feedUrl() + "/sitemap.xml\n";
 }
 
+// The RSS feed (feed.xml). Only made when siteUrl is set in content.js.
 function buildFeed(list) {
   const base = feedUrl();
 
+  // A scheduled post is left out until its day.
   const items = newestFirst(list.filter(function (post) { return !isScheduled(post); })).slice(0, 20).map(function (post) {
     const link = base + "/posts/" + encodeURIComponent(post.slug) + ".html";
     const description = post.excerpt || makeExcerpt(post.body || "");
+    // With a time, the date is read in your own time zone. Without one, it is midnight UTC.
     let published = post.time
       ? new Date(post.date + "T" + post.time.padStart(5, "0") + ":00")
       : new Date((post.date || "") + "T00:00:00Z");
@@ -859,7 +921,10 @@ function buildFeed(list) {
 }
 
 
-
+/* ==========================================================================
+   Zip file (for the manual route)
+   A small zip writer, so one download holds everything that changed.
+   ========================================================================== */
 
 const crcTable = (function () {
   const table = [];
@@ -887,6 +952,7 @@ function crc32(bytes) {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
+// files: a list of { name, text }. Returns a Blob of the zip.
 function buildZip(files) {
   const encoder = new TextEncoder();
   const now = new Date();
@@ -961,7 +1027,11 @@ function downloadBlob(name, blob) {
 }
 
 
-
+/* ==========================================================================
+   Publishing to GitHub (the automatic route)
+   Your site's files live in a GitHub repository, and your host (GitHub Pages,
+   Netlify or Cloudflare Pages) updates the site whenever the repository changes.
+   ========================================================================== */
 
 const STATE_KEY = "blog-editor-v2";
 const GITHUB_KEY = "blog-github";
@@ -978,6 +1048,7 @@ function writeStorage(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch (error) {
+    // Storage can be blocked. Downloading the zip still works.
   }
 }
 
@@ -985,6 +1056,7 @@ function removeStorage(key) {
   try {
     localStorage.removeItem(key);
   } catch (error) {
+    // Nothing to remove.
   }
 }
 
@@ -997,6 +1069,7 @@ function loadGithub() {
     branch: saved.branch || "main",
     folder: saved.folder || "",
     token: saved.token || "",
+    // Drafts are backed up to GitHub by themselves, unless this is turned off.
     backup: saved.backup !== false
   };
 }
@@ -1049,6 +1122,7 @@ async function githubRequest(settings, method, path, body) {
     cache: "no-store"
   });
 
+  // A missing file is normal when something is being created for the first time.
   if (response.status === 404 && method === "GET") {
     return null;
   }
@@ -1068,6 +1142,7 @@ async function githubRequest(settings, method, path, body) {
   return response.json();
 }
 
+// Creates or updates one file. Skips the upload when nothing has changed.
 async function putFile(settings, path, text, message, knownFile) {
   const existing = knownFile === undefined ? await githubRequest(settings, "GET", path) : knownFile;
 
@@ -1097,6 +1172,7 @@ async function removeFile(settings, path, message) {
   });
 }
 
+// The page addresses listed inside a posts.js file.
 function slugsIn(text) {
   const found = [];
 
@@ -1108,6 +1184,7 @@ function slugsIn(text) {
   return found;
 }
 
+// Sends the changed posts, the posts list and any removals to GitHub.
 async function publishToGithub(settings, state, report) {
   const used = usedPosts(state.posts);
   const folder = settings.folder.replace(/^\/+|\/+$/g, "");
@@ -1117,6 +1194,7 @@ async function publishToGithub(settings, state, report) {
 
   graphPostList = used;
 
+  // Deleted posts, and posts turned into drafts, are taken off the site.
   const draftSlugs = state.posts
     .filter(function (post) { return post.draft && post.slug; })
     .map(function (post) { return post.slug; });
@@ -1132,6 +1210,7 @@ async function publishToGithub(settings, state, report) {
   const postsPath = prefix + "posts.js";
   const remote = await githubRequest(settings, "GET", postsPath);
 
+  // Protects against publishing from an out-of-date browser and wiping posts.
   if (remote && remote.content) {
     const missing = slugsIn(fromBase64(remote.content)).filter(function (slug) {
       const known = used.some(function (post) { return post.slug === slug; });
@@ -1149,6 +1228,7 @@ async function publishToGithub(settings, state, report) {
     }
   }
 
+  // The posts go first, so the list never points at a page that doesn't exist.
   for (let i = 0; i < changed.length; i++) {
     const post = changed[i];
 
@@ -1175,7 +1255,9 @@ async function publishToGithub(settings, state, report) {
 }
 
 
-
+/* ==========================================================================
+   Picture uploads: a picture goes straight into the "images" folder of your repository
+   ========================================================================== */
 
 const IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "image/svg+xml": "svg" };
 const IMAGE_LONGEST_SIDE = 2000;
@@ -1191,6 +1273,7 @@ function bytesToBase64(bytes) {
   return btoa(binary);
 }
 
+// Big photos are made smaller first (phone photos can be many megabytes). GIFs and SVGs are left alone.
 async function prepareImage(file) {
   const extension = IMAGE_TYPES[file.type];
 
@@ -1224,6 +1307,7 @@ async function prepareImage(file) {
         bitmap.close();
       }
     } catch (error) {
+      // The browser couldn't read it to shrink it. The original is sent as it is.
     }
   }
 
@@ -1234,6 +1318,7 @@ async function prepareImage(file) {
   return { bytes: new Uint8Array(await blob.arrayBuffer()), extension: extension, blob: blob };
 }
 
+// Sends one picture to GitHub. Returns its web address, and a local copy for the preview.
 async function uploadImage(settings, file) {
   const prepared = await prepareImage(file);
   const folder = settings.folder.replace(/^\/+|\/+$/g, "");
@@ -1241,6 +1326,7 @@ async function uploadImage(settings, file) {
 
   let stem = slugify(String(file.name || "").replace(/\.[^.]+$/, ""));
 
+  // A picture pasted from the clipboard is always called "image", so give it its own name.
   if (!stem || /^image\d*$/.test(stem)) {
     stem = "image-" + Date.now().toString(36);
   }
@@ -1272,18 +1358,24 @@ async function uploadImage(settings, file) {
 }
 
 
-
+/* ==========================================================================
+   Views
+   ========================================================================== */
 
 const app = document.getElementById("app");
 
+// The page the banner is for. The home page, the editor and "not found" have none.
 let bannerPage = "";
 
+// Puts a view on the page. The mode is "home", "wide" (for the editor) or empty.
 function show(html, mode) {
   app.className = mode || "";
   app.innerHTML = '<div class="view">' + html + "</div>";
+
   addPageBanner();
 }
 
+// The banner goes right under the page's title.
 function addPageBanner() {
   const url = pageBannerUrl(bannerPage);
   const title = app.querySelector("h1");
@@ -1299,6 +1391,8 @@ function setTitle(part) {
   document.title = part ? part + " | " + siteName : author ? siteName + " | " + author + "'s personal blog" : siteName;
 }
 
+// The picture, GIF or video at the top of the home page.
+// A link ending in .mp4, .webm or .mov plays as a quiet looping video. Anything else is a picture.
 function homeMediaHtml() {
   if (!homeImage) {
     return "";
@@ -1314,6 +1408,7 @@ function homeMediaHtml() {
     ? ' poster="' + escapeHtml(safeUrl(homePoster)) + '"'
     : "";
 
+  // People who asked their device for less motion get the still picture, not a moving one.
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   return '<video class="home-image" src="' + escapeHtml(source) + '"' + poster +
@@ -1354,6 +1449,13 @@ function homeIsMinimal() {
     return false;
   }
 
+  // People on data saver, or a slow connection, get the light page unless they chose otherwise.
+  const link = navigator.connection;
+
+  if (link && (link.saveData || /(^|-)2g$/.test(link.effectiveType || ""))) {
+    return true;
+  }
+
   return typeof homeStyle === "string" && homeStyle === "minimal";
 }
 
@@ -1380,6 +1482,7 @@ function renderHome() {
     return "<p>" + renderInline(line) + "</p>";
   });
 
+  // Every page of the site, followed by your own links.
   const pageItems = siteNav().map(function (item) {
     return { label: item.label, url: item.url || "#/" + item.route };
   });
@@ -1392,9 +1495,9 @@ function renderHome() {
     <div class="home-view home-stage">
       <div class="stage-center">
         ${image}
-        <div class="home-lines">${lines.join("")}</div>
       </div>
       <nav class="stage-links" aria-label="Site links">
+        <div class="home-lines">${lines.join("")}</div>
         <ul class="sl-row sl-pages">${pageItems.map(item).join("")}</ul>
         <ul class="sl-row sl-more">${socialLinks.map(item).concat(feedLinks().map(function (entry) { return item(entry); })).join("")}</ul>
       </nav>
@@ -1426,6 +1529,7 @@ function renderHome() {
       try {
         localStorage.setItem("home-minimal", minimal ? "0" : "1");
       } catch (error) {
+        // The choice just won't be remembered.
       }
 
       renderHome();
@@ -1435,6 +1539,23 @@ function renderHome() {
 
   const video = document.querySelector(".home-bg-video, .home-image");
 
+  if (video && !video.dataset.watching) {
+    video.dataset.watching = "1";
+
+    // A background video that nobody can see shouldn't keep playing.
+    document.addEventListener("visibilitychange", function () {
+      if (!video.isConnected) { return; }
+
+      if (document.hidden) {
+        video.pause();
+      } else if (video.hasAttribute("autoplay")) {
+        const resumed = video.play();
+
+        if (resumed && resumed.catch) { resumed.catch(function () {}); }
+      }
+    });
+  }
+
   if (video && video.tagName === "VIDEO") {
     video.muted = true;
 
@@ -1443,6 +1564,7 @@ function renderHome() {
 
       if (started && started.catch) {
         started.catch(function () {
+          // The browser refused to autoplay. The picture stays on its first frame.
         });
       }
     }
@@ -1471,6 +1593,7 @@ function postItemHtml(post) {
   `;
 }
 
+// Every post on one page, newest first, grouped by year.
 function renderArchive() {
   const sorted = newestFirst(livePosts());
 
@@ -1538,10 +1661,12 @@ function renderArchive() {
 }
 
 function renderWriting(category) {
-
+  // Inside a category, only its own posts.
+  // Newest first by the date you gave each post, however they were saved or imported.
   const everything = newestFirst(livePosts());
   const source = category ? everything.filter(function (post) { return post.category === category.slug; }) : everything;
 
+  // Every tag used by a post, with how many posts use it.
   const tagCounts = {};
 
   source.forEach(function (post) {
@@ -1655,6 +1780,7 @@ function renderProjects() {
   setTitle("Projects");
 }
 
+// One of the extra pages from content.js.
 function renderPage(page) {
   const updated = page.updated ? '<span class="meta">Updated ' + formatDate(page.updated) + "</span>" : "";
 
@@ -1669,13 +1795,16 @@ function renderPage(page) {
   setTitle(page.title);
 }
 
+/* Photos page and its viewer */
 
 let lightboxIndex = 0;
 let lightboxItems = [];
-let lightboxBase = "";      
-let lightboxPushed = false; 
+let lightboxBase = "";      // "photos" when the open picture has its own web address
+let lightboxPushed = false; // true when opening it added a step to the browser history
 
-
+// Every photo gets a short, steady address like #/photos/1k3f9a. It comes from the picture's
+// link, so it doesn't change when you add or reorder photos. Give a photo an "id" in content.js
+// if you'd rather choose the address yourself.
 function photoKeys() {
   const used = {};
 
@@ -1697,6 +1826,7 @@ function photoKeys() {
       key = hash.toString(36);
     }
 
+    // Two photos should never share an address.
     const base = key;
     let number = 2;
 
@@ -1765,6 +1895,7 @@ function showLightboxPhoto() {
   image.alt = photo.caption || "";
   caption.innerHTML = escapeHtml(text) + (text && link ? " · " : "") + link;
 
+  // Only pictures with their own address can be shared.
   const share = document.querySelector("#lightbox [data-share]");
 
   share.hidden = lightboxBase !== "photos";
@@ -1795,11 +1926,13 @@ function closeLightbox() {
   lightboxPushed = false;
 }
 
+// Closing by hand (button, backdrop, Esc) also puts the address back to the photo grid.
 function dismissLightbox() {
   const box = document.getElementById("lightbox");
 
   if (box && !box.hidden && lightboxBase === "photos") {
     if (lightboxPushed) {
+      // Opening the photo added a step to the history, so go back over it. The router closes the viewer.
       lightboxPushed = false;
       history.back();
       return;
@@ -1827,6 +1960,7 @@ async function copyText(text) {
     await navigator.clipboard.writeText(text);
     return true;
   } catch (error) {
+    // Older browsers, or a page that isn't secure: fall back to a hidden text box.
   }
 
   const area = document.createElement("textarea");
@@ -1849,6 +1983,7 @@ async function copyText(text) {
   return copied;
 }
 
+// Share sheet on phones, copied link on computers.
 async function shareLightboxPhoto(button) {
   const photo = lightboxItems[lightboxIndex];
   const url = window.location.href.split("#")[0] + photoHash(lightboxIndex);
@@ -1881,6 +2016,7 @@ async function shareLightboxPhoto(button) {
   }, 1800);
 }
 
+// Called by the router when the address is #/photos/<id>.
 function openPhotoFromHash(raw) {
   if (!raw) {
     return;
@@ -1891,6 +2027,7 @@ function openPhotoFromHash(raw) {
   try {
     id = decodeURIComponent(raw);
   } catch (error) {
+    // A broken address just won't match any photo.
   }
 
   const index = photoKeys().indexOf(id);
@@ -1941,6 +2078,7 @@ function renderPhotos() {
   document.getElementById("photo-grid").addEventListener("click", function (event) {
     const link = event.target.closest("a");
 
+    // A click with Ctrl, Cmd or Shift is left alone, so "open in a new tab" still works.
     if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;
     }
@@ -1953,6 +2091,7 @@ function renderPhotos() {
 }
 
 
+/* Lists (wishlist, books, music and so on) */
 
 function listPage(slug) {
   return listPages().find(function (list) {
@@ -1961,6 +2100,7 @@ function listPage(slug) {
 }
 
 function renderList(list) {
+  // Wishlist, books and gears have their own layouts (see pages.js).
   const layout = typeof listLayouts === "undefined"
     ? null
     : listLayouts[String(list.type || list.slug || "").toLowerCase()];
@@ -2004,7 +2144,9 @@ function renderList(list) {
 }
 
 
+/* Music page (needs the ListenBrainz username from content.js) */
 
+// ListenBrainz works out its statistics by week, month, year and all time.
 const MUSIC_PERIODS = [
   { value: "this_week", label: "This week" },
   { value: "this_month", label: "This month" },
@@ -2040,6 +2182,7 @@ function nowPlayingHtml(track) {
   `;
 }
 
+// The tracks after the first one (the first is shown above as now playing or last played).
 function recentHtml(tracks) {
   return tracks.slice(1, 9).map(function (track) {
     const artist = track.artist ? ' <span class="recent-artist">' + escapeHtml(track.artist) + "</span>" : "";
@@ -2127,6 +2270,7 @@ function renderMusic() {
   const albums = document.getElementById("m-albums");
   const artists = document.getElementById("m-artists");
 
+  // If a cover can't load, show the first letters of the title instead.
   document.querySelector(".music").addEventListener("error", function (event) {
     const image = event.target;
 
@@ -2177,6 +2321,7 @@ function renderMusic() {
         listenbrainz("/stats/user/{user}/artists", { range: value, count: 8 })
       ]);
 
+      // A newer choice was made while waiting, so this answer is out of date.
       if (request !== topRequest) {
         return;
       }
@@ -2209,6 +2354,7 @@ function renderMusic() {
   loadListening();
   loadTop("this_month");
 
+  // Refreshes now playing every 30 seconds while the page is open.
   stopMusic();
   musicTimer = setInterval(function () {
     if (!document.hidden) {
@@ -2226,13 +2372,20 @@ function renderNotFound() {
 }
 
 
+/* ==========================================================================
+   Editor (index.html#/write)
+   Write, edit and delete posts. Then either publish straight to your site
+   (needs the publishing settings) or download a zip and upload it yourself.
+   ========================================================================== */
 
+// A short random name that stays with a post for good, so a draft backed up from one
+// device finds the same post on another.
 function newUid() {
   return "d-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
 function blankPost() {
-  return { uid: newUid(), edited: new Date().toISOString(), slug: "", title: "", date: todayLocal(), time: nowTime(), cover: "", excerpt: "", tags: "", category: "", draft: false, body: "", dirty: true };
+  return { uid: newUid(), edited: new Date().toISOString(), slug: "", title: "", date: todayLocal(), time: nowTime(), cover: "", excerpt: "", tags: "", category: "", theme: null, draft: false, body: "", dirty: true };
 }
 
 function freshState() {
@@ -2250,6 +2403,7 @@ function freshState() {
         excerpt: post.excerpt || "",
         tags: tagList(post).join(", "),
         category: post.category || "",
+        theme: post.theme || null,
         draft: false,
         body: (post.body || "").trim(),
         dirty: false
@@ -2284,6 +2438,7 @@ function insertText(textarea, text) {
   textarea.focus();
 }
 
+// Set by the editor while it is open. Sends a waiting draft backup right away.
 let editorBackupNow = null;
 
 document.addEventListener("visibilitychange", function () {
@@ -2293,7 +2448,10 @@ document.addEventListener("visibilitychange", function () {
 });
 
 
-
+/* ==========================================================================
+   Editor login. The password is never stored: content.js keeps only a salted hash,
+   and the sign-in is remembered for this browser tab (or this device, if asked).
+   ========================================================================== */
 
 const EDITOR_AUTH_KEY = "editorSignedIn";
 
@@ -2390,7 +2548,10 @@ function renderEditorGate() {
 }
 
 
-
+/* ==========================================================================
+   Analytics tab: visit counts from GoatCounter's public counters (no key needed).
+   Needs "Allow adding visitor counts on your website" turned on in GoatCounter's settings.
+   ========================================================================== */
 
 function isoDay(date) {
   return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
@@ -2480,11 +2641,15 @@ async function loadEditorStats(box, editorPosts) {
   }
 }
 
-
+/* ==========================================================================
+   Notes (notes.jeffnet.blog) inside the editor. Same token as the blog, another repository.
+   Each note is one file, n/<link name>.md, in the notes repository.
+   ========================================================================== */
 
 let editorNotes = [];
 let editorNotesLoaded = false;
 
+// The notes repository (the "notesRepo" line in content.js), with the same token as the blog.
 function notesSettings() {
   const base = loadGithub();
   const wanted = typeof notesRepo === "string" && notesRepo.trim() ? notesRepo.trim() : (base.owner ? base.owner + "/notes" : "");
@@ -2534,6 +2699,7 @@ function noteRandomId() {
   return Array.prototype.map.call(bytes, function (byte) { return letters[byte % letters.length]; }).join("");
 }
 
+// A note by its link name or its title (capitals don't matter).
 function noteResolve(target) {
   const wanted = String(target).trim();
   const lower = wanted.toLowerCase();
@@ -2542,6 +2708,7 @@ function noteResolve(target) {
     editorNotes.filter(function (note) { return note.title.trim().toLowerCase() === lower; })[0] || null;
 }
 
+// Used by the writing format: null means "there is no such note", undefined means "can't tell".
 window.noteResolver = function (target) {
   const found = noteResolve(target);
 
@@ -2554,6 +2721,7 @@ window.noteResolver = function (target) {
 
 const NOTE_LINK = /\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/g;
 
+// [[Some title]] becomes [[linkname|Some title]], so the public page doesn't need a list of notes.
 function normalizeNoteLinks(text) {
   return String(text).replace(NOTE_LINK, function (match, target, label) {
     const note = noteResolve(target);
@@ -2604,6 +2772,7 @@ async function fetchNotes() {
   return list;
 }
 
+// Replaces text inside a box the way typing would, so Undo (Ctrl+Z) keeps working.
 function boxReplace(box, start, end, text) {
   box.focus();
   box.setSelectionRange(start, end);
@@ -2614,6 +2783,7 @@ function boxReplace(box, start, end, text) {
   }
 }
 
+/* Suggestions while typing [[ in a writing box: pick a note and it becomes [[linkname|Title]]. */
 
 let notePopup = null;
 
@@ -2696,6 +2866,7 @@ function attachNoteSuggest(box, options) {
       .slice(0, 5)
       .map(function (note) { return { id: note.id, title: note.title, date: note.date }; });
 
+    // Posts can be linked too, in posts and in notes.
     (options.posts ? options.posts() : [])
       .filter(function (post) { return !query || post.title.toLowerCase().indexOf(query) !== -1; })
       .slice(0, 4)
@@ -2746,6 +2917,7 @@ function attachNoteSuggest(box, options) {
     notePopup.hidden = false;
     notePopup.style.left = Math.max(8, Math.min(point.x, window.innerWidth - notePopup.offsetWidth - 8)) + "px";
 
+    // Under the line being written, or above it when there is no room below (small screens).
     const height = notePopup.offsetHeight;
     const line = parseFloat(getComputedStyle(box).lineHeight) || 22;
     const below = point.y + 4;
@@ -2806,6 +2978,7 @@ function attachNoteSuggest(box, options) {
   return { show: show, hide: hide };
 }
 
+// Enter keeps a list, a task list or a quote going. Enter on an empty item ends it.
 function continueListOnEnter(box) {
   box.addEventListener("keydown", function (event) {
     if (event.key !== "Enter" || event.shiftKey || event.ctrlKey || event.metaKey || event.isComposing || box.selectionStart !== box.selectionEnd) {
@@ -2838,6 +3011,7 @@ function continueListOnEnter(box) {
 
 
 
+/* The notes writing pane: list of notes on the left (see renderEditor), writing and live preview here. */
 function setupNotesPane(env) {
   const $ = function (id) { return document.getElementById(id); };
   const title = $("n-title");
@@ -2850,7 +3024,7 @@ function setupNotesPane(env) {
   const status = $("n-status");
   const count = $("n-count");
   const saveButton = $("n-save");
-  let current = null;     
+  let current = null;     // { id, sha } for a saved note, or null for a new one
   let dirty = false;
   let timer = null;
   const uploaded = {};
@@ -2860,6 +3034,7 @@ function setupNotesPane(env) {
     status.classList.toggle("is-error", Boolean(bad));
   }
 
+  /* ---------- Live preview ---------- */
 
   function renderPreview() {
     updatePanels();
@@ -3001,6 +3176,7 @@ function setupNotesPane(env) {
     $("n-address").textContent = current ? "Link: " + notesAddress() + current.id : "";
   }
 
+  /* ---------- Opening, saving, deleting ---------- */
 
   function leaveOk() {
     return !dirty || confirm("You have changes that are not saved. Leave them behind?");
@@ -3141,6 +3317,7 @@ function setupNotesPane(env) {
     }
   }
 
+  // A link to a note that doesn't exist yet: make an empty note with that title, and point the link at it.
   async function createStub(name) {
     const settings = notesSettings();
     const id = noteRandomId();
@@ -3173,6 +3350,7 @@ function setupNotesPane(env) {
     }
   }
 
+  /* ---------- Pictures ---------- */
 
   async function uploadPictures(files) {
     const pictures = Array.prototype.slice.call(files).filter(function (file) { return /^image\//.test(file.type); });
@@ -3218,6 +3396,7 @@ function setupNotesPane(env) {
     say("Added. Save the note, and the pictures show a minute later.");
   }
 
+  /* ---------- Formatting buttons ---------- */
 
   function wrap(before, after, placeholder) {
     const start = body.selectionStart;
@@ -3228,6 +3407,7 @@ function setupNotesPane(env) {
     body.setSelectionRange(start + before.length, start + before.length + chosen.length);
   }
 
+  // Adds or removes a mark at the front of each selected line.
   function lines(toggle) {
     const value = body.value;
     const start = value.lastIndexOf("\n", body.selectionStart - 1) + 1;
@@ -3365,6 +3545,7 @@ function setupNotesPane(env) {
     }
   });
 
+  /* ---------- Wiring ---------- */
 
   [title, date, time, body, slug].forEach(function (field) { field.addEventListener("input", changed); });
   saveButton.addEventListener("click", save);
@@ -3402,6 +3583,7 @@ function setupNotesPane(env) {
   };
 
   return {
+    // Called when the Notes side is opened: loads the notes from GitHub.
     open: async function () {
       if (!editorNotesLoaded) {
         say("Loading notes…");
@@ -3436,6 +3618,10 @@ function setupNotesPane(env) {
 
 
 
+/* ==========================================================================
+   Graph: every post and note as a dot, with a line for each link between them.
+   Private to the editor. Drag a dot, drag the background to move, scroll to zoom, click to open.
+   ========================================================================== */
 
 function buildGraphData(posts, notes) {
   const nodes = [];
@@ -3513,6 +3699,7 @@ function buildGraphData(posts, notes) {
 }
 
 function renderEditor() {
+  // Lets the editor be installed on a phone ("Add to Home Screen") and open like an app.
   if (!document.querySelector('link[rel="manifest"]')) {
     document.head.insertAdjacentHTML("beforeend",
       '<link rel="manifest" href="' + siteRoot + 'manifest.webmanifest">' +
@@ -3678,6 +3865,41 @@ function renderEditor() {
       </div>
 
       <div id="settings-wrap">
+      <details class="settings" id="e-theme-box">
+        <summary>Theme for this post</summary>
+        <p class="note">This changes only the post you have open: its colours and fonts. Posts you don't change keep the default look. It's saved with the post, so press Publish on the post to put it on the live page. The preview on the right shows it.</p>
+        <div class="settings-grid">
+          <label>Colours <select id="t-preset"></select></label>
+          <label>Font <select id="t-font">
+            <option value="auto">Match the colours</option>
+            <option value="serif">Serif (default)</option>
+            <option value="georgia">Georgia</option>
+            <option value="sans">Sans-serif</option>
+            <option value="mono">Monospace</option>
+            <option value="special">Special Elite (typewriter)</option>
+          </select></label>
+          <label>Heading font <select id="t-heading">
+            <option value="">Same as the text</option>
+            <option value="distressed">Rubik Distressed (ink-bled)</option>
+            <option value="dirt">Rubik Dirt (rough)</option>
+            <option value="wet">Rubik Wet Paint (dripping)</option>
+            <option value="plain">Rubik (clean sans)</option>
+          </select></label>
+        </div>
+        <div id="t-swatches" class="theme-swatches"></div>
+        <p class="note">Make your own: click a colour box for the colour wheel, or type a hex code (like #ffd6e0). Then press Save as new theme and it joins the Colours list.</p>
+        <div class="theme-wheels">
+          <div class="wheel"><span>Page colour (light)</span><input type="color" id="t-lbg"><input type="text" class="hex" id="t-lbg-hex" maxlength="7" spellcheck="false"></div>
+          <div class="wheel"><span>Text colour (light)</span><input type="color" id="t-ltx"><input type="text" class="hex" id="t-ltx-hex" maxlength="7" spellcheck="false"></div>
+          <div class="wheel"><span>Page colour (dark)</span><input type="color" id="t-dbg"><input type="text" class="hex" id="t-dbg-hex" maxlength="7" spellcheck="false"></div>
+          <div class="wheel"><span>Text colour (dark)</span><input type="color" id="t-dtx"><input type="text" class="hex" id="t-dtx-hex" maxlength="7" spellcheck="false"></div>
+        </div>
+        <button type="button" id="t-save-new">Save as new theme</button>
+        <button type="button" id="t-delete" hidden>Delete this theme</button>
+        <button type="button" id="t-reset">Use the default look</button>
+        <span id="t-status" class="status" role="status"></span>
+      </details>
+
       <details class="settings" id="e-settings">
         <summary>Publishing settings</summary>
 
@@ -3746,6 +3968,7 @@ function renderEditor() {
   let state = loadState();
   let current = 0;
   let editorMode = "posts";
+  let themePanel = null;
   let notesPane = null;
 
   function saveState() {
@@ -3760,6 +3983,7 @@ function renderEditor() {
     autosave.textContent = text;
   }
 
+  // Drafts: every post that is a draft or has changes that aren't published yet.
   function draftPosts() {
     return state.posts.filter(function (post) {
       return isUsed(post) && (post.draft || post.dirty);
@@ -3803,6 +4027,7 @@ function renderEditor() {
     }
   }
 
+  // Waits until you stop typing, so GitHub isn't sent a new version on every key.
   function scheduleBackup(delay) {
     clearTimeout(backupTimer);
 
@@ -3811,6 +4036,7 @@ function renderEditor() {
     }
   }
 
+  // Leaving the tab or the page sends any waiting draft at once.
   editorBackupNow = function () {
     if (backupTimer) {
       clearTimeout(backupTimer);
@@ -3819,6 +4045,7 @@ function renderEditor() {
     }
   };
 
+  // Brings back drafts saved from another browser or device, or from before this browser was cleared.
   async function restoreDrafts() {
     const settings = loadGithub();
 
@@ -3864,6 +4091,7 @@ function renderEditor() {
       return;
     }
 
+    // A restored blank post shouldn't leave the editor showing nothing.
     current = Math.max(0, state.posts.findIndex(function (item) { return item.uid === wanted; }));
 
     saveState();
@@ -3883,10 +4111,14 @@ function renderEditor() {
     drawPostList();
   }
 
+  // The list of posts on the left. Click one to open it.
   function drawPostList() {
     const list = document.getElementById("e-list");
 
     list.innerHTML = state.posts.map(function (post, index) {
+      // An empty post is only a blank page to write on. It joins the list once it has something in it.
+      if (!isUsed(post) && !post.draft && index !== -1) { return ""; }
+
       const note = post.draft ? "Draft" : isScheduled(post) ? "Scheduled" : isUsed(post) ? "" : "New";
       const meta = [post.date ? formatDate(post.date) : "", note].filter(Boolean).join(" · ");
 
@@ -3896,6 +4128,7 @@ function renderEditor() {
     }).join("");
   }
 
+  // Pictures just uploaded show from this browser at once, because the site needs a minute to have them.
   const uploaded = {};
 
   function showPreview() {
@@ -3943,6 +4176,7 @@ function renderEditor() {
         if (target === "cover") {
           cover.value = result.url;
         } else {
+          // The caption is also the picture's description for screen readers and Google Images.
           const caption = (prompt("Caption for " + (wanted[i].name || "this picture") + " (also its description for screen readers and Google. Optional):") || "").replace(/[\[\]]/g, "").trim();
 
           insertText(body, "\n\n![" + caption + "](" + result.url + ")\n\n");
@@ -3968,7 +4202,8 @@ function renderEditor() {
     slugHint.textContent = "Page address: posts/" + slug + ".html";
   }
 
-
+  // Every tag already used in a post (published or in the editor), so you can click one
+  // instead of typing it. Type a new name in the box to add a new tag.
   function knownTags() {
     const found = {};
     const all = (typeof posts === "undefined" ? [] : posts).concat(state.posts || []);
@@ -4011,6 +4246,7 @@ function renderEditor() {
     readFields();
   });
 
+  // Puts the chosen post into the form.
   function loadFields() {
     const post = state.posts[current];
 
@@ -4024,6 +4260,8 @@ function renderEditor() {
     categorySelect.value = post.category || "";
     draftBox.checked = Boolean(post.draft);
     body.value = post.body;
+
+    if (themePanel) { themePanel.load(post); }
 
     showPreview();
     showAddress();
@@ -4237,8 +4475,14 @@ function renderEditor() {
   });
 
   document.getElementById("e-new").addEventListener("click", function () {
-    state.posts.unshift(blankPost());
-    current = 0;
+    const blank = state.posts.findIndex(function (post) { return !isUsed(post) && !post.slug && !post.draft; });
+
+    if (blank === -1) {
+      state.posts.unshift(blankPost());
+      current = 0;
+    } else {
+      current = blank;
+    }
 
     fillSelect();
     loadFields();
@@ -4286,6 +4530,7 @@ function renderEditor() {
 
   publishButton.addEventListener("click", publish);
 
+  // Pictures: the Upload image button, dropping a file on the box, or pasting one.
   document.getElementById("e-cover-upload").addEventListener("click", function () {
     pickTarget = "cover";
     picker.click();
@@ -4325,6 +4570,7 @@ function renderEditor() {
     }
   });
 
+  // Sends every post page again, for example after the site's design has changed.
   document.getElementById("e-rebuild").addEventListener("click", function () {
     if (!confirm("Send every post page to your site again? This can take a little while.")) {
       return;
@@ -4351,6 +4597,7 @@ function renderEditor() {
     status.textContent = "Changes discarded.";
   });
 
+  // Publishing settings
   const owner = document.getElementById("g-owner");
   const repo = document.getElementById("g-repo");
   const branch = document.getElementById("g-branch");
@@ -4377,12 +4624,298 @@ function renderEditor() {
     });
   }
 
+  // The settings are kept as you type, so a token you pasted is never lost, and posts and notes share it.
   document.getElementById("e-settings").addEventListener("input", function () {
     storeSettings();
     settingsStatus.textContent = "Saved in this browser.";
   });
 
+  // Asks the browser not to clear this site's saved data by itself.
   try { if (navigator.storage && navigator.storage.persist) { navigator.storage.persist(); } } catch (error) {}
+
+
+  // Theme for the open post. It's saved on the post itself and written into its page when you publish.
+  (function setupThemePicker() {
+    const box = document.getElementById("e-theme-box");
+    const presetBox = document.getElementById("t-preset");
+    const fontBox = document.getElementById("t-font");
+    const headingBox = document.getElementById("t-heading");
+    const swatches = document.getElementById("t-swatches");
+    const status = document.getElementById("t-status");
+    const deleteButton = document.getElementById("t-delete");
+    const wheels = { lightBg: "t-lbg", lightText: "t-ltx", darkBg: "t-dbg", darkText: "t-dtx" };
+    const pickers = {};
+    const hexes = {};
+    const LIBRARY_KEY = "site-theme-library";
+    let library = [];
+    let loading = false;
+
+    Object.keys(wheels).forEach(function (key) {
+      pickers[key] = document.getElementById(wheels[key]);
+      hexes[key] = document.getElementById(wheels[key] + "-hex");
+    });
+
+    function readLibrary() {
+      try { return JSON.parse(localStorage.getItem(LIBRARY_KEY) || "[]"); } catch (error) { return []; }
+    }
+
+    function writeLibrary() {
+      try { localStorage.setItem(LIBRARY_KEY, JSON.stringify(library)); } catch (error) { /* ignore */ }
+    }
+
+    library = readLibrary();
+
+    // Your saved themes are also kept in theme.json on the site, so they follow you to other browsers.
+    async function syncLibrary() {
+      const settings = readStorage(GITHUB_KEY) || {};
+
+      if (!settings.owner || !settings.repo || !settings.token) { return; }
+
+      const folderName = String(settings.folder || "").replace(/^\/+|\/+$/g, "");
+
+      try {
+        await putFile(settings, (folderName ? folderName + "/" : "") + "theme.json", JSON.stringify({ saved: library }, null, 2) + "\n", "Update saved themes");
+      } catch (error) { /* the list is still kept in this browser */ }
+    }
+
+    function colorsNow() {
+      const colors = {};
+
+      Object.keys(pickers).forEach(function (key) { colors[key] = pickers[key].value; });
+
+      return colors;
+    }
+
+    function setColors(colors) {
+      Object.keys(pickers).forEach(function (key) {
+        pickers[key].value = colors[key];
+        hexes[key].value = colors[key];
+      });
+    }
+
+    function presetColors(key) {
+      const t = SITE_THEMES[key] || SITE_THEMES.default;
+      const l = t.light.bg ? t.light : { bg: "#fcfcfb", text: "#222222" };
+      const d = t.dark.bg ? t.dark : { bg: "#1b1b1a", text: "#e8e8e5" };
+
+      return { lightBg: l.bg, lightText: l.text, darkBg: d.bg, darkText: d.text };
+    }
+
+    function chosen() {
+      const value = presetBox.value;
+      const theme = { preset: value, font: fontBox.value, heading: headingBox.value };
+
+      if (value === "custom" || value.indexOf("saved:") === 0) {
+        theme.preset = "custom";
+        theme.colors = colorsNow();
+
+        if (value.indexOf("saved:") === 0) { theme.customId = value.slice(6); }
+      }
+
+      return theme;
+    }
+
+    function isDefault(theme) {
+      return theme.preset === "default" && theme.font === "auto" && !theme.heading;
+    }
+
+    function fillList(selected) {
+      let html = Object.keys(SITE_THEMES).map(function (key) {
+        return '<option value="' + key + '">' + escapeHtml(SITE_THEMES[key].name) + "</option>";
+      }).join("");
+
+      if (library.length) {
+        html += '<optgroup label="Your themes">' + library.map(function (item) {
+          return '<option value="saved:' + escapeHtml(item.id) + '">' + escapeHtml(item.name) + "</option>";
+        }).join("") + "</optgroup>";
+      }
+
+      if (selected === "custom") { html += '<option value="custom">Unsaved colours</option>'; }
+
+      presetBox.innerHTML = html;
+      presetBox.value = selected;
+    }
+
+    function paintSwatches() {
+      const all = Object.keys(SITE_THEMES).map(function (key) {
+        return { key: key, name: SITE_THEMES[key].name, c: presetColors(key) };
+      }).concat(library.map(function (item) {
+        return { key: "saved:" + item.id, name: item.name, c: item.colors };
+      }));
+
+      swatches.innerHTML = all.map(function (t) {
+        return '<button type="button" class="theme-swatch' + (presetBox.value === t.key ? " is-on" : "") + '" data-key="' + escapeHtml(t.key) + '" title="' + escapeHtml(t.name) + '">' +
+          '<i style="background:' + t.c.lightBg + ";color:" + t.c.lightText + '">Aa</i><i style="background:' + t.c.darkBg + ";color:" + t.c.darkText + '">Aa</i></button>';
+      }).join("");
+    }
+
+    function updateButtons() {
+      deleteButton.hidden = presetBox.value.indexOf("saved:") !== 0;
+    }
+
+    // Shows the theme in the preview, and keeps it on the open post.
+    function apply(message) {
+      const theme = chosen();
+
+      applySiteTheme(theme, "#e-preview");
+      paintSwatches();
+      updateButtons();
+
+      if (loading) { return; }
+
+      const post = state.posts[current];
+
+      post.theme = isDefault(theme) ? null : theme;
+      post.dirty = true;
+      post.edited = new Date().toISOString();
+
+      saveState();
+      scheduleBackup();
+      status.textContent = message || (post.theme ? "Saved on this post. Publish the post to put it live." : "This post uses the default look.");
+    }
+
+    function choose(value) {
+      if (value.indexOf("saved:") === 0) {
+        const item = library.filter(function (entry) { return "saved:" + entry.id === value; })[0];
+
+        if (item) {
+          setColors(item.colors);
+          fontBox.value = item.font || "auto";
+          headingBox.value = item.heading || "";
+        }
+      } else if (value !== "custom") {
+        setColors(presetColors(value));
+      }
+
+      presetBox.value = value;
+      apply();
+    }
+
+    // Fill the panel from a post (called whenever you open one).
+    function loadPost(post) {
+      const theme = post.theme;
+
+      loading = true;
+
+      let start = "default";
+
+      if (theme && theme.preset === "custom" && theme.colors) {
+        start = theme.customId && library.some(function (item) { return item.id === theme.customId; }) ? "saved:" + theme.customId : "custom";
+        setColors(theme.colors);
+      } else if (theme && SITE_THEMES[theme.preset]) {
+        start = theme.preset;
+        setColors(presetColors(start));
+      } else {
+        setColors(presetColors("default"));
+      }
+
+      fontBox.value = (theme && theme.font) || "auto";
+      headingBox.value = (theme && theme.heading) || "";
+      fillList(start);
+      apply();
+      loading = false;
+      status.textContent = theme ? "This post has its own theme." : "This post uses the default look.";
+    }
+
+    themePanel = { load: loadPost };
+    loadPost(state.posts[current] || blankPost());
+
+    fetch(siteRoot + "theme.json?v=" + Date.now(), { cache: "no-cache" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (remote) {
+        if (!remote || !Array.isArray(remote.saved)) { return; }
+
+        let added = false;
+
+        remote.saved.forEach(function (item) {
+          if (item && item.id && !library.some(function (entry) { return entry.id === item.id; })) {
+            library.push(item);
+            added = true;
+          }
+        });
+
+        if (added) {
+          writeLibrary();
+          loadPost(state.posts[current]);
+        }
+      })
+      .catch(function () { /* no saved list on the site yet */ });
+
+    swatches.addEventListener("click", function (event) {
+      const button = event.target.closest(".theme-swatch");
+
+      if (button) { choose(button.dataset.key); }
+    });
+
+    presetBox.addEventListener("change", function () { choose(presetBox.value); });
+    fontBox.addEventListener("change", function () { apply(); });
+    headingBox.addEventListener("change", function () { apply(); });
+
+    function normalHex(text) {
+      let t = String(text).trim().replace(/^#/, "");
+
+      if (/^[0-9a-f]{3}$/i.test(t)) { t = t.replace(/(.)/g, "$1$1"); }
+
+      return /^[0-9a-f]{6}$/i.test(t) ? "#" + t.toLowerCase() : "";
+    }
+
+    function becameCustom() {
+      if (presetBox.value !== "custom") { fillList("custom"); }
+
+      apply();
+    }
+
+    Object.keys(pickers).forEach(function (key) {
+      pickers[key].addEventListener("input", function () {
+        hexes[key].value = pickers[key].value;
+        becameCustom();
+      });
+
+      hexes[key].addEventListener("input", function () {
+        const value = normalHex(hexes[key].value);
+
+        if (value) {
+          pickers[key].value = value;
+          becameCustom();
+        }
+      });
+
+      hexes[key].addEventListener("blur", function () { hexes[key].value = pickers[key].value; });
+    });
+
+    document.getElementById("t-save-new").addEventListener("click", function () {
+      const name = (prompt("Name this theme:", "Custom " + (library.length + 1)) || "").trim();
+
+      if (!name) { return; }
+
+      const item = { id: "t" + Date.now().toString(36), name: name.slice(0, 40), colors: colorsNow(), font: fontBox.value, heading: headingBox.value };
+
+      library.push(item);
+      writeLibrary();
+      syncLibrary();
+      fillList("saved:" + item.id);
+      apply("Saved as \"" + item.name + "\". You can pick it for any post from the Colours list.");
+    });
+
+    deleteButton.addEventListener("click", function () {
+      const id = presetBox.value.slice(6);
+      const item = library.filter(function (entry) { return entry.id === id; })[0];
+
+      if (!item || !confirm("Delete the theme \"" + item.name + "\" from your list? Posts that already use it keep their colours.")) { return; }
+
+      library = library.filter(function (entry) { return entry.id !== id; });
+      writeLibrary();
+      syncLibrary();
+      fillList("custom");
+      apply("Deleted \"" + item.name + "\" from your list. This post keeps the colours as they are now.");
+    });
+
+    document.getElementById("t-reset").addEventListener("click", function () {
+      fontBox.value = "auto";
+      headingBox.value = "";
+      choose("default");
+    });
+  })();
 
   document.getElementById("g-save").addEventListener("click", function () {
     storeSettings();
@@ -4407,9 +4940,9 @@ function renderEditor() {
     settingsStatus.textContent = "Settings removed from this browser.";
   });
 
-  if (isUsed(state.posts[0])) {
-    state.posts.unshift(blankPost());
-  }
+  // The editor opens on an empty new post. A blank one that is already there is reused.
+  state.posts = state.posts.filter(function (post) { return isUsed(post) || post.draft || post.slug; });
+  state.posts.unshift(blankPost());
 
   current = 0;
 
@@ -4464,6 +4997,7 @@ function renderEditor() {
 
   function setEditorMode(mode) {
     editorMode = mode;
+    document.getElementById("e-theme-box").hidden = mode !== "posts";
 
     document.querySelectorAll(".ed-mode [data-mode]").forEach(function (button) {
       button.classList.toggle("is-on", button.dataset.mode === mode);
@@ -4507,12 +5041,14 @@ function renderEditor() {
   loadFields();
   setTitle("Editor");
 
+  // Posts a [[ link can point to: the ones with a page (not drafts), except the one being written.
   function linkablePosts() {
     return state.posts.filter(function (post, index) {
       return isUsed(post) && !post.draft && !(editorMode === "posts" && index === current);
     });
   }
 
+  // A post that gets linked needs its page address now, so the link can be written.
   function choosePost(post) {
     assignSlugs(state.posts);
     saveState();
@@ -4524,6 +5060,7 @@ function renderEditor() {
     return found ? { slug: slug, title: found.title.trim() || "Untitled" } : null;
   };
 
+  // With "peek" nothing is changed: the post's address may not exist yet.
   window.postFinder = function (target, peek) {
     const lower = String(target).trim().toLowerCase();
     const found = linkablePosts().filter(function (post) { return post.title.trim().toLowerCase() === lower; })[0];
@@ -4549,6 +5086,7 @@ function renderEditor() {
     notesChanged: function () { showPreview(); }
   });
 
+  // With the notes loaded, [[Title]] in a post preview shows as a link, not as a missing note.
   if (notesReady()) {
     fetchNotes().then(function () { showPreview(); if (editorMode === "notes") { notesPane.refresh(); } }).catch(function () {});
   }
@@ -4559,12 +5097,16 @@ function renderEditor() {
 
   noteAutosave(backupOn() ? "Drafts save themselves here and on GitHub." : "Drafts save themselves in this browser.");
 
+  // Drafts from another device or an earlier visit, if the backup is on.
   restoreDrafts().catch(function () {
+    // No backup yet, or GitHub can't be reached. The drafts in this browser are still here.
   });
 }
 
 
-
+/* ==========================================================================
+   Router
+   ========================================================================== */
 
 function customPage(slug) {
   return pages.find(function (page) {
@@ -4572,7 +5114,7 @@ function customPage(slug) {
   });
 }
 
-
+/* The Buttons page: a wall of 88x31 web buttons, and your own button with code to copy. */
 
 function buttonWallItemHtml(item) {
   const name = escapeHtml(item.name || item.alt || "");
@@ -4635,6 +5177,7 @@ function handleRoute() {
 
   bannerPage = page === "write" ? "" : page;
 
+  // The home page has no sidebar.
   document.body.classList.toggle("is-home", page === "");
 
   if (page !== "") {
@@ -4673,6 +5216,7 @@ function handleRoute() {
     renderProjects();
     setActiveLink("projects");
   } else if (page === "photos" && (photoList().length > 0 || autoPhotoSettings())) {
+    // Going between a photo and the grid leaves the grid where it is.
     const gridShown = Boolean(document.getElementById("photo-grid"));
 
     if (!gridShown) {
@@ -4715,10 +5259,12 @@ function handleRoute() {
 
     setActiveLink(page);
 
+    // A link to one entry scrolls to it. Moving between entries leaves the page where it is.
     if (focusThreadEntry(parts[1]) && shown) {
       return;
     }
   } else if (nowSettings() && nowSettings().url && page === nowSettings().page) {
+    // Now has its own site. Old links like #/now/exam-season go to the same entry there.
     location.replace(nowSettings().url + (parts[1] ? "#" + parts[1] : ""));
     return;
   } else if (nowSettings() && page === nowSettings().page) {
@@ -4751,8 +5297,10 @@ function handleRoute() {
     setActiveLink("");
   }
 
+  // Jump straight to the top. Smooth scrolling would make every page slide up slowly.
   window.scrollTo({ top: 0, left: 0, behavior: "instant" });
 
+  // One visit counted for the page that opened. The editor is never counted.
   if (page !== "write") {
     trackPage("/" + parts.join("/"));
   }
@@ -4760,7 +5308,8 @@ function handleRoute() {
 
 window.addEventListener("hashchange", handleRoute);
 
-
+// Photos from the repository's photos folder. A saved copy is used at once, then the list is
+// refreshed in the background and the Photos page redraws if something new turned up.
 const hadPhotoCache = useAutoPhotoCache();
 
 function refreshAutoPhotos() {
@@ -4779,6 +5328,7 @@ function refreshAutoPhotos() {
   });
 }
 
+// The changelog's automatic entries (commit messages): saved copy now, fresh copy in the background.
 function refreshAutoChangelog() {
   loadAutoChangelog().then(function (changed) {
     const log = changelogSettings();
@@ -4789,6 +5339,7 @@ function refreshAutoChangelog() {
   });
 }
 
+// A link straight to one photo needs the list first, if this browser has never seen it.
 if (autoPhotoSettings() && !hadPhotoCache && window.location.hash.indexOf("#/photos/") === 0) {
   loadAutoPhotos().then(handleRoute);
 } else {

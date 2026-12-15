@@ -1,4 +1,12 @@
+/* ==========================================================================
+   A little pond behind the page. A few fish swim about. Click or tap on an empty
+   spot and a bubble appears: after a moment a fish notices it, swims over and eats it.
 
+   One file for every page and every site (blog, notes, now). A rare golden fish, glowing, visits some of the time and goes soft
+   when it swims behind text.  Settings, all optional,
+   in content.js:   const pond = { fish: 3, gold: 0.4 };   (gold: chance per visit, 0 to 1, or false for never)      (use  const pond = false;  to turn it off)
+   Visitors can switch the fish off with the small button in the bottom corner.
+   ========================================================================== */
 (function () {
   if (window.__pond) { return; }
 
@@ -18,6 +26,9 @@
   var goldCanvas = document.createElement("canvas");
   var goldCtx = goldCanvas.getContext("2d");
   var mainCtx = ctx;
+  var softCanvas = document.createElement("canvas");
+  var softCtx = softCanvas.getContext("2d");
+  var SOFT = 0.28;
   var sparks = [];
   var textBoxes = [];
   var boxesAt = 0;
@@ -27,9 +38,14 @@
   var width = 0;
   var height = 0;
   var last = 0;
+  var gap = 0;
+  // Weaker phones and laptops draw 30 times a second instead of 60, which looks the same for slow fish.
+  var weak = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (navigator.deviceMemory && navigator.deviceMemory <= 4) || window.matchMedia("(pointer: coarse)").matches;
+  var minGap = weak ? 30 : 15;
 
   window.__pond = { fishes: fishes, bubbles: bubbles, summonGold: function () { summonGold(); } };
 
+  /* ---------- Look ---------- */
 
   var PALETTES = [
     { body: "#f28a3b", spot: "#fff1dc", spot2: "#d9462b", fin: "rgba(255,176,98,0.78)" },
@@ -38,12 +54,14 @@
     { body: "#e9573f", spot: "#fff1dc", spot2: "#7d2318", fin: "rgba(255,130,100,0.75)" }
   ];
 
+  // The rare one.
   var GOLD = { body: "#ffcf3a", spot: "#fff2b3", spot2: "#ffae0d", fin: "rgba(255,223,110,0.85)" };
 
   var style = document.createElement("style");
 
   style.textContent =
     ".pond-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:-1;pointer-events:none}" +
+    // The golden fish goes soft and faint when it swims behind text, so the words stay easy to read.
     ".pond-gold{transition:filter .7s ease,opacity .7s ease}" +
     ".pond-gold.is-soft{filter:blur(8px);opacity:.5}" +
     ".pond-toggle{position:fixed;right:14px;bottom:14px;z-index:6;display:grid;place-items:center;width:34px;height:34px;padding:0;" +
@@ -77,7 +95,9 @@
     goldCanvas.style.display = enabled ? "" : "none";
   });
 
-  
+  /* ---------- Where the fish may swim ---------- */
+
+  // Not in the editor. And on pages with a sidebar, only the part to the right of it.
   function inEditor() {
     return /^#\/write/.test(window.location.hash);
   }
@@ -94,18 +114,18 @@
   }
 
   function resize() {
-    var ratio = Math.min(2, window.devicePixelRatio || 1);
+    var ratio = Math.min(1.5, window.devicePixelRatio || 1);
 
     width = window.innerWidth;
     height = window.innerHeight;
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
-    goldCanvas.width = canvas.width;
-    goldCanvas.height = canvas.height;
     mainCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    goldCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    softCanvas.width = Math.max(1, Math.round(width * SOFT));
+    softCanvas.height = Math.max(1, Math.round(height * SOFT));
   }
 
+  /* ---------- Fish ---------- */
 
   function rand(a, b) { return a + Math.random() * (b - a); }
 
@@ -130,6 +150,7 @@
     };
   }
 
+  // The golden fish swims in from a side, stays a while, then swims out again.
   function summonGold() {
     if (fishes.some(function (fish) { return fish.gold; })) { return; }
 
@@ -173,6 +194,7 @@
     if (fish.gold) {
       fish.life -= dt;
 
+      // Time to leave: head for the nearest side and go.
       if (fish.life <= 0 && !fish.leaving) {
         fish.leaving = true;
         fish.free = true;
@@ -181,11 +203,13 @@
         fish.bubble = null;
       }
 
+      // Inside the page now: the usual edges apply.
       if (fish.free && !fish.leaving && fish.x > b.left + 80 && fish.x < b.right - 80) { fish.free = false; }
     }
 
     if (fish.bubble && fish.bubble.gone) { fish.bubble = null; }
 
+    // Claim the nearest bubble that has been noticed, if not busy.
     if (!fish.bubble && fish.rest <= 0 && !fish.leaving) {
       var best = null;
       var bestD = Infinity;
@@ -229,6 +253,7 @@
     fish.rest = Math.max(0, fish.rest - dt);
     fish.gulp = Math.max(0, fish.gulp - dt);
 
+    // Turn back from the edges, softly.
     var m = 30;
 
     if (fish.free) { m = -9999; }
@@ -244,6 +269,7 @@
 
     fish.y = Math.max(-20, Math.min(b.bottom + 20, fish.y));
 
+    // The mouth reaches the bubble: eat it.
     if (chasing && !fish.bubble.gone && Math.hypot(fish.bubble.x - fish.x, fish.bubble.y - fish.y) < fish.size * 0.16 + fish.bubble.r) {
       fish.bubble.gone = true;
       pops.push({ x: fish.bubble.x, y: fish.bubble.y, t: 0 });
@@ -329,6 +355,7 @@
     var end = spine[N - 1];
 
     if (fish.gold) {
+      // A warm glow around the whole fish, breathing slowly.
       var mid = spine[5];
       var pulse = 0.85 + 0.15 * Math.sin(performance.now() / 600);
       var glow = ctx.createRadialGradient(mid.x, mid.y, len * 0.05, mid.x, mid.y, len * 1.25 * pulse);
@@ -354,6 +381,7 @@
     var fl = len * 0.34;
     var we = end.w + len * 0.01;
 
+    // tail fin
     ctx.beginPath();
     ctx.moveTo(end.x + end.px * we, end.y + end.py * we);
     ctx.quadraticCurveTo(end.x + fx * fl * 0.55 + fnx * fl * 0.62, end.y + fy * fl * 0.55 + fny * fl * 0.62, end.x + fx * fl + fnx * fl * 0.5, end.y + fy * fl + fny * fl * 0.5);
@@ -364,6 +392,7 @@
     ctx.fillStyle = pal.fin;
     ctx.fill();
 
+    // side fins
     var fin = spine[3];
     var flap = 0.75 + 0.25 * Math.sin(fish.phase * 0.9);
 
@@ -380,12 +409,14 @@
       ctx.restore();
     });
 
+    // body
     bodyPath();
     ctx.fillStyle = pal.body;
     ctx.fill();
     ctx.shadowBlur = 0;
     ctx.shadowColor = "transparent";
 
+    // patches
     [[4, 0.55, pal.spot], [6, 0.7, pal.spot2], [8, 0.5, pal.spot], [10, 0.4, pal.spot2]].forEach(function (spec, k) {
       var p = spine[spec[0]];
       var off = (k % 2 ? 1 : -1) * p.w * 0.25;
@@ -398,6 +429,7 @@
       ctx.globalAlpha = 1;
     });
 
+    // eyes
     var head = spine[1];
 
     [-1, 1].forEach(function (side) {
@@ -408,6 +440,7 @@
     });
   }
 
+  /* ---------- Bubbles ---------- */
 
   function addBubble(x, y) {
     if (bubbles.length >= 6) {
@@ -448,6 +481,7 @@
     addBubble(event.clientX, event.clientY);
   });
 
+  /* ---------- Loop ---------- */
 
   function frame(now) {
     requestAnimationFrame(frame);
@@ -455,16 +489,19 @@
     var hide = !enabled || inEditor();
 
     canvas.style.display = hide ? "none" : "";
-    goldCanvas.style.display = hide ? "none" : "";
+    goldCanvas.style.display = hide || !fishes.some(function (fish) { return fish.gold; }) ? "none" : "";
     button.style.display = inEditor() ? "none" : "";
 
     if (hide || document.hidden) { last = now; return; }
+
+    // Skip frames when running faster than needed.
+    if (now - last < minGap) { return; }
 
     var dt = Math.min(0.05, (now - last) / 1000 || 0.016);
 
     last = now;
 
-    if (canvas.width !== Math.round(window.innerWidth * Math.min(2, window.devicePixelRatio || 1))) { resize(); }
+    if (canvas.width !== Math.round(window.innerWidth * Math.min(1.5, window.devicePixelRatio || 1))) { resize(); }
 
     bubbles.forEach(function (bubble) {
       bubble.y -= 4 * dt;
@@ -479,6 +516,7 @@
 
     fishes.forEach(function (fish) { updateFish(fish, dt, now); });
 
+    // The golden fish is gone once it has swum out of sight.
     for (var g = fishes.length - 1; g >= 0; g--) {
       var f = fishes[g];
 
@@ -487,9 +525,12 @@
 
     ctx.clearRect(0, 0, width, height);
 
+    // Fish that pass under the text go soft: a little blur and less opacity, tuned to the theme.
     refreshTextBoxes(now);
 
     var dark = darkTheme();
+
+    var anySoft = false;
 
     fishes.forEach(function (fish) {
       if (fish.gold) { return; }
@@ -498,20 +539,40 @@
 
       fish.soft = (fish.soft || 0) + (target - (fish.soft || 0)) * Math.min(1, dt * 5);
 
-      var soft = fish.soft;
-
-      ctx.save();
-
-      if (soft > 0.01) {
-        ctx.globalAlpha = 1 - soft * (dark ? 0.5 : 0.45);
-        ctx.filter = "blur(" + (soft * 2.6).toFixed(2) + "px)" + (dark ? " brightness(" + (1 - soft * 0.2).toFixed(2) + ")" : " saturate(" + (1 - soft * 0.2).toFixed(2) + ")");
+      if (fish.soft > 0.03) {
+        anySoft = true;
+        return;
       }
 
       if (!dark) { drawFish(fish, true); }
 
       drawFish(fish, false);
-      ctx.restore();
     });
+
+    // Fish under the text are drawn small and scaled up: a cheap blur that works in every browser.
+    if (anySoft) {
+      softCtx.setTransform(1, 0, 0, 1, 0, 0);
+      softCtx.clearRect(0, 0, softCanvas.width, softCanvas.height);
+
+      fishes.forEach(function (fish) {
+        if (fish.gold || fish.soft <= 0.03) { return; }
+
+        ctx = softCtx;
+        softCtx.setTransform(SOFT, 0, 0, SOFT, 0, 0);
+        softCtx.globalAlpha = 1;
+        drawFish(fish, false);
+        ctx = mainCtx;
+
+        softCtx.setTransform(1, 0, 0, 1, 0, 0);
+        mainCtx.save();
+        mainCtx.globalAlpha = 1 - fish.soft * (dark ? 0.5 : 0.45);
+        mainCtx.imageSmoothingEnabled = true;
+        mainCtx.imageSmoothingQuality = "high";
+        mainCtx.drawImage(softCanvas, 0, 0, width, height);
+        mainCtx.restore();
+        softCtx.clearRect(0, 0, softCanvas.width, softCanvas.height);
+      });
+    }
 
     bubbles.forEach(function (bubble) { drawBubble(bubble, now); });
     drawGold(dt, now);
@@ -528,9 +589,10 @@
     });
   }
 
+  /* ---------- The golden fish: its own layer, so it can go soft over the text ---------- */
 
   function refreshTextBoxes(now) {
-    if (now - boxesAt < 300) { return; }
+    if (now - boxesAt < 700) { return; }
 
     boxesAt = now;
     textBoxes = [];
@@ -555,9 +617,20 @@
   function drawGold(dt, now) {
     var golds = fishes.filter(function (fish) { return fish.gold; });
 
-    goldCtx.clearRect(0, 0, width, height);
+    if (!golds.length) {
+      // No golden fish about: its big layer isn't kept in memory.
+      if (goldCanvas.width > 1) { goldCanvas.width = 1; goldCanvas.height = 1; }
 
-    if (!golds.length) { return; }
+      return;
+    }
+
+    if (goldCanvas.width !== canvas.width) {
+      goldCanvas.width = canvas.width;
+      goldCanvas.height = canvas.height;
+      goldCtx.setTransform(canvas.width / width, 0, 0, canvas.width / width, 0, 0);
+    }
+
+    goldCtx.clearRect(0, 0, width, height);
 
     refreshTextBoxes(now);
     goldCanvas.classList.toggle("is-soft", golds.some(overText));
@@ -566,6 +639,7 @@
     golds.forEach(function (fish) {
       drawFish(fish, false);
 
+      // a few sparkles drifting off it
       if (Math.random() < dt * 14) {
         sparks.push({ x: fish.x + rand(-fish.size * 0.5, fish.size * 0.2), y: fish.y + rand(-22, 22), t: 0, life: rand(0.9, 1.6), r: rand(1.4, 3) });
       }
@@ -586,6 +660,7 @@
     });
   }
 
+  // Rare: only some visits get a golden fish at all, and it comes a while after the page opens.
   function planGold() {
     var chance = typeof settings.gold === "number" ? settings.gold : 0.4;
 
