@@ -28,7 +28,7 @@
     },
     {
       "uid": "yasb-config-new",
-      "edited": "2026-12-15T03:43:04.109Z",
+      "edited": "2026-12-15T03:43:45.938Z",
       "slug": "yasb-config-new",
       "title": "Yasb config [new]",
       "date": "2026-12-10",
@@ -42,12 +42,12 @@
       "dirty": true,
       "theme": {
         "preset": "custom",
-        "font": "auto",
+        "font": "mono",
         "heading": "",
         "colors": {
           "lightBg": "#cdeffc",
           "lightText": "#222222",
-          "darkBg": "#1b1b1a",
+          "darkBg": "#000000",
           "darkText": "#e8e8e5"
         }
       }
