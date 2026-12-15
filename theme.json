@@ -15,10 +15,10 @@
     }
   ],
   "colors": {
-    "lightBg": "#fbf0a4",
+    "lightBg": "#fdffb3",
     "lightText": "#000000",
-    "darkBg": "#1b1b1a",
-    "darkText": "#e8e8e5"
+    "darkBg": "#000000",
+    "darkText": "#ffffff"
   },
-  "customId": "tmxo3jw1e"
+  "customId": ""
 }
