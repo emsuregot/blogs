@@ -22,18 +22,6 @@
 
 const posts = [
   {
-    slug: "suffering-from-grades",
-    title: "Suffering from grades",
-    date: "2026-12-15",
-    category: "blogs",
-    time: "22:13",
-    theme: {"preset":"custom","font":"auto","heading":"","colors":{"lightBg":"#fcfcfb","lightText":"#b4b801","darkBg":"#000000","darkText":"#ffff80"}},
-    body: `
-
-    `
-  },
-
-  {
     slug: "demoooooo",
     title: "DEMOOOOOO",
     date: "2026-12-01",
