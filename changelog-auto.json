@@ -1,5 +1,33 @@
 [
  {
+  "date": "2026-12-16T18:54:49+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-16T18:54:45+05:30",
+  "message": "Delete post: the-philosophy-of-lying"
+ },
+ {
+  "date": "2026-12-16T18:54:42+05:30",
+  "message": "Update sitemap"
+ },
+ {
+  "date": "2026-12-16T18:54:39+05:30",
+  "message": "Update feed"
+ },
+ {
+  "date": "2026-12-16T18:54:37+05:30",
+  "message": "Update posts list"
+ },
+ {
+  "date": "2026-12-16T18:54:35+05:30",
+  "message": "Publish: Suffering from grades"
+ },
+ {
+  "date": "2026-12-15T16:48:23Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-15T22:18:06+05:30",
   "message": "Save drafts"
  },
@@ -1170,33 +1198,5 @@
  {
   "date": "2026-12-06T17:11:25Z",
   "message": "Update site data"
- },
- {
-  "date": "2026-12-06T22:41:03+05:30",
-  "message": "addded individual subdomain to the now page."
- },
- {
-  "date": "2026-12-06T05:19:04Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T10:48:52+05:30",
-  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-12-06T10:48:47+05:30",
-  "message": "added the community link to the about me page too."
- },
- {
-  "date": "2026-12-06T10:47:07+05:30",
-  "message": "added the discord server link to the sidebar"
- },
- {
-  "date": "2026-12-06T04:51:43Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T10:21:32+05:30",
-  "message": "Save drafts"
  }
 ]
