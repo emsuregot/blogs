@@ -22,19 +22,14 @@
 
 const posts = [
   {
-    slug: "the-philosophy-of-lying",
-    title: "The philosophy of Lying",
+    slug: "suffering-from-grades",
+    title: "Suffering from grades",
     date: "2026-12-15",
-    time: "08:10",
-    cover: "https://cdn.sanity.io/images/476nwnl9/production/caacb9d1360760c193921216db3561336b2b0f2d-2000x1125.jpg?auto=format",
-    theme: {"preset":"custom","font":"special","heading":"distressed","colors":{"lightBg":"#ffffd9","lightText":"#000000","darkBg":"#000000","darkText":"#ffffe6"}},
+    category: "blogs",
+    time: "22:13",
+    theme: {"preset":"custom","font":"auto","heading":"","colors":{"lightBg":"#fcfcfb","lightText":"#b4b801","darkBg":"#000000","darkText":"#ffff80"}},
     body: `
-Lying is a psychotic behaviour of a person.
-test
 
-
-
-![](https://i.pinimg.com/736x/c7/c8/c8/c7c8c8f1626953012d2c9b88d0c79f8d.jpg)
     `
   },
 
