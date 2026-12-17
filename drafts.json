@@ -1,6 +1,32 @@
 {
   "posts": [
     {
+      "uid": "d-mxqujm906xzc7",
+      "edited": "2026-12-17T00:54:11.985Z",
+      "slug": "",
+      "title": "DEMOOOOOO",
+      "date": "2026-12-01",
+      "time": "12:34",
+      "cover": "https://ik.imagekit.io/rhs5tvh3k/bikim.png?updatedAt=1796104248477",
+      "excerpt": "",
+      "tags": "",
+      "category": "blogs",
+      "theme": {
+        "preset": "custom",
+        "font": "auto",
+        "heading": "",
+        "colors": {
+          "lightBg": "#fcfcfb",
+          "lightText": "#222222",
+          "darkBg": "#1b1b1a",
+          "darkText": "#e8e8e5"
+        }
+      },
+      "draft": false,
+      "body": "https://youtu.be/enlu4af_zEA\n\nnothing else. watch the video",
+      "dirty": true
+    },
+    {
       "uid": "d-mxqgnpc058kja",
       "edited": "2026-12-16T18:25:31.414Z",
       "slug": "",
