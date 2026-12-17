@@ -17,10 +17,10 @@
 }
 
 :root[data-theme="dark"] {
-  --bg: #1b1b1a;
-  --text: #e8e8e5;
-  --muted: #9a9a95;
-  --border: #333331;
+  --bg: #0c0c0c;
+  --text: #e4e4e1;
+  --muted: #8a8a86;
+  --border: #1f1f1e;
 }
 
 
@@ -2846,8 +2846,7 @@ body.home-video .pixel-title { text-shadow: 0 2px 0 rgba(0, 0, 0, .55), 0 0 18px
   color: var(--text);
 }
 .pr-date, .pr-time, .pr-read { font: .8rem var(--font-mono); color: var(--muted); white-space: nowrap; }
-.pr-title { font-size: 1.05rem; transition: transform .2s ease; }
-.post-row:hover .pr-title { transform: translateX(4px); }
+.pr-title { font-size: 1.05rem; }
 .post-item { margin: 0; }
 
 @media (max-width: 700px) {
@@ -3014,7 +3013,12 @@ body.home-video .hs-quote, body.home-photo .hs-quote { color: var(--text); }
 
 /* Hovered home links stay in the text colour (black on the red page). */
 .hl-grid a:hover, .hl-grid a:focus-visible, .hl-more a:hover { color: var(--text); background: none; }
-body.home-color .hl-grid a:hover, body.home-color .hl-more a:hover { color: #000; }
+body.home-color .hl-grid a, body.home-color .hl-more a,
+body.home-color .hl-grid a:hover, body.home-color .hl-more a:hover,
+body.home-color .hl-grid a:focus, body.home-color .hl-more a:focus,
+body.home-color .hl-grid a:active, body.home-color .hl-more a:active { color: var(--quote, #000); }
+.hl-grid a:focus, .hl-more a:focus { outline: none; }
+.hl-grid a:focus:not(:hover) { font-weight: 400; transform: none; }
 
 .home-wave { position: absolute; inset: 0; width: 100%; height: 100%; }
 
@@ -3028,3 +3032,10 @@ body.home-color .pond-toggle, body.home-photo .pond-toggle, body.home-video .pon
 }
 
 body.home-color .hs-quote { color: var(--quote, #000); }
+
+/* Sidebar: no divider line; the scrollbar only shows while scrolling */
+.sidebar { border-right: 0; scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.sidebar.is-scrolling { scrollbar-color: var(--border) transparent; }
+.sidebar::-webkit-scrollbar { width: 6px; }
+.sidebar::-webkit-scrollbar-thumb { background: transparent; border-radius: 3px; }
+.sidebar.is-scrolling::-webkit-scrollbar-thumb { background: var(--muted); opacity: .5; }

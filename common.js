@@ -611,8 +611,26 @@ function commentSettings() {
 
 // The banner picture under a page's title. Set in the "banners" block at the bottom of content.js.
 // A page with its own line there uses it (an empty "" means no banner). Every other page uses "default".
+//
+// To switch banners off from content.js, add one of these lines:
+//   const hideBanners = true;                    // every banner off (set false to bring them back)
+//   const hideBanners = ["about", "music"];      // banners off on just these pages
+function bannersHidden(page) {
+  if (typeof hideBanners === "undefined" || !hideBanners) {
+    return false;
+  }
+
+  if (hideBanners === true) {
+    return true;
+  }
+
+  const parent = String(page).split("/")[0];
+
+  return Array.isArray(hideBanners) && (hideBanners.indexOf(page) !== -1 || hideBanners.indexOf(parent) !== -1);
+}
+
 function pageBannerUrl(page) {
-  if (typeof banners === "undefined" || !banners || !page) {
+  if (typeof banners === "undefined" || !banners || !page || bannersHidden(page)) {
     return "";
   }
 
@@ -2294,7 +2312,7 @@ if (document.body.dataset.page === "post") {
   }
 
   // Posts have their own cover picture, so a banner is only added if "post" is set in "banners".
-  const postBanner = typeof banners !== "undefined" && banners && typeof banners.post === "string" ? banners.post.trim() : "";
+  const postBanner = !bannersHidden("post") && typeof banners !== "undefined" && banners && typeof banners.post === "string" ? banners.post.trim() : "";
 
   if (postBanner && article && !notYet) {
     const title = article.querySelector("h1");
@@ -2423,3 +2441,17 @@ if (typeof pond === "undefined" || pond !== false) {
   pondScript.defer = true;
   document.head.appendChild(pondScript);
 }
+
+// The sidebar's scrollbar only shows while it is being scrolled.
+(function () {
+  const side = document.querySelector(".sidebar");
+  let timer = 0;
+
+  if (!side) { return; }
+
+  side.addEventListener("scroll", function () {
+    side.classList.add("is-scrolling");
+    clearTimeout(timer);
+    timer = setTimeout(function () { side.classList.remove("is-scrolling"); }, 700);
+  }, { passive: true });
+})();
