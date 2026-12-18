@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-18T23:40:56+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-18T18:00:36Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-18T23:30:15+05:30",
   "message": "Save drafts"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-10T07:58:29Z",
   "message": "Update site data"
- },
- {
-  "date": "2026-12-10T13:28:16+05:30",
-  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-12-10T13:28:07+05:30",
-  "message": "remoed the summaries from the blog list"
  }
 ]
