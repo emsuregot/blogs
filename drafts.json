@@ -1,20 +1,3 @@
 {
-  "posts": [
-    {
-      "uid": "hello-world",
-      "edited": "2026-12-18T02:22:15.603Z",
-      "slug": "hello-world",
-      "title": "Hello, world",
-      "date": "2026-11-26",
-      "time": "",
-      "cover": "",
-      "excerpt": "bot post",
-      "tags": "",
-      "category": "blogs",
-      "theme": null,
-      "draft": false,
-      "body": "This is my first post. I wanted a quiet place of my own, with no feeds and no noise.\n\n## What to expect\n\nShort notes, longer essays, and the occasional project write-up. Nothing on a schedule.\n\n> A small site that you own is worth more than a big one that you rent.\n\nIf you want to see how sites like this are made, [MDN](https://developer.mozilla.org) is a good place to start.",
-      "dirty": true
-    }
-  ]
+  "posts": []
 }
