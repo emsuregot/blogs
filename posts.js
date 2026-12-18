@@ -22,6 +22,68 @@
 
 const posts = [
   {
+    slug: "firefox-theme-and-css",
+    title: "firefox theme and css",
+    date: "2026-12-18",
+    category: "blogs",
+    time: "23:10",
+    cover: "https://external-preview.redd.it/firefox-149-0-see-all-new-features-updates-and-fixes-v0-5c_ODAWKSjGIwh9N01ihZyKe0YJUAXVtfHg5QvE8qO4.png?auto=webp&s=4fa638b14ba95ac7ff62478b14c06c5eada8c1b2",
+    tags: ["programming","project","tech"],
+    body: `
+---
+demo - 
+![](https://notes.jeffnet.blog/img/mxtb1g01-firefox-project-user-theme-demo.png)
+
+
+
+## Childhood.
+Since 2024 I have been using Brave, and it pretty much works for me. 
+- a perfect ad blocker.
+- a good privacy browser.
+- nice chromium. 
+- and also usercss.
+
+Felt everything was alright, but recently somethings been off. Brave is really pushing their adblocker so harshly that it evens takes much time to load the content. (so annoying)
+And also recently I got to know about their past records with crypto and stuff which was horrifying cause the main ideology behind the internet was accessibility and privacy.
+
+## Migrating to Firefox.
+After i get to know, i switch to Firefox . 
+I remember since childhood my dad used to use the Firefox browser browser and i hate that for some reason because of how clutter its homepage was. I dont know but I was minimal since childhood. But the switching to firefox was very smooth and i didnt thought it would be so easy as i was really very comfortable with brave. 
+
+I use adblocker here too. It's the most famous one called [ublock](https://ublockorigin.com/). It just does the job perfectly. 
+
+Next, the firefox is opensource and its much more faster than brave interms of searching and loading. It loads fast because of its core which is made up of [Gecko](https://en.wikipedia.org/wiki/Gecko_(software) no chromium.
+
+## Firefox inheritance.
+But few days later I figured out about the [Zen Browser](https://zen-browser.app/), Its made up of firefox too but its more customisable and the UI is too smooth and minimal, for an instance it was like a perfect browser for me.
+
+I researched about it, and i figured out that its still in its beta form, I mean its like a child of firefox growing lol. 
+
+I found two interesting thing about zen -
+- First - It has two modes, one with the sidebar and another one known as \`compact-mode\` where the sidebar completely disappears.
+- Second - It consists of one spotlight search entirely build on browser which is search a search address bar floating. 
+too cooollll....
+
+It was like a best one till now.
+
+## Change of Zen. 
+Everything was fine until my eyes were grabbed by the ram consumption by the zen browser. I was surviving on a last few megabytes of ram.
+*oh hell nawhhh*
+
+## Father is always a father.
+I moved back to the basics, The Firefox.
+I used it until i found it dull and boring and thought of why not to add the features i like in zen to firefox? 
+
+I vibecoded it and made the \`spotlight search bar\` and \`the fully hided sidebar\`
+
+I have attach the [readme](https://notes.jeffnet.blog/wpwf7unk)
+I will keep on updating the codes anytime and send the releases, it just completes the ideal browser thing so perfectly. 
+
+## [codefiles](https://notes.jeffnet.blog/wpwf7unk).
+    `
+  },
+
+  {
     slug: "yasb-config-new",
     title: "Yasb config [new]",
     date: "2026-12-10",
