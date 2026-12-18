@@ -22,51 +22,6 @@
 
 const posts = [
   {
-    slug: "demoooooo",
-    title: "DEMOOOOOO",
-    date: "2026-12-01",
-    category: "blogs",
-    time: "12:34",
-    cover: "https://ik.imagekit.io/rhs5tvh3k/bikim.png?updatedAt=1796104248477",
-    theme: {"preset":"custom","font":"auto","heading":"","colors":{"lightBg":"#fcfcfb","lightText":"#222222","darkBg":"#1b1b1a","darkText":"#e8e8e5"}},
-    body: `
-https://youtu.be/enlu4af_zEA
-
-nothing else. watch the video
-    `
-  },
-
-  {
-    slug: "demoooooo-2",
-    title: "DEMOOOOOO",
-    date: "2026-12-01",
-    category: "blogs",
-    time: "12:34",
-    cover: "https://ik.imagekit.io/rhs5tvh3k/bikim.png?updatedAt=1796104248477",
-    theme: {"preset":"custom","font":"auto","heading":"","colors":{"lightBg":"#fcfcfb","lightText":"#222222","darkBg":"#1b1b1a","darkText":"#e8e8e5"}},
-    body: `
-https://youtu.be/enlu4af_zEA
-
-nothing else. watch the video
-    `
-  },
-
-  {
-    slug: "demoooooo-3",
-    title: "DEMOOOOOO",
-    date: "2026-12-01",
-    category: "blogs",
-    time: "12:34",
-    cover: "https://ik.imagekit.io/rhs5tvh3k/bikim.png?updatedAt=1796104248477",
-    theme: {"preset":"custom","font":"auto","heading":"","colors":{"lightBg":"#fcfcfb","lightText":"#222222","darkBg":"#1b1b1a","darkText":"#e8e8e5"}},
-    body: `
-https://youtu.be/enlu4af_zEA
-
-nothing else. watch the video
-    `
-  },
-
-  {
     slug: "yasb-config-new",
     title: "Yasb config [new]",
     date: "2026-12-10",
