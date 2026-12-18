@@ -2046,7 +2046,7 @@ function renderProjects() {
     `;
   });
 
-  show('<h1 class="view-title">Projects</h1><ul class="post-list">' + items.join("") + "</ul>");
+  show('<h1 class="view-title">Projects</h1><ul class="post-list project-list">' + items.join("") + "</ul>");
 
   setTitle("Projects");
 }

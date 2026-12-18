@@ -2273,6 +2273,54 @@ function showPostGraph(article) {
 }
 
 
+
+// A small list of the links used in a post. On wide screens it sits beside the writing; on phones and
+// narrow windows it comes after the writing. Turn it off with:  const postLinks = false;
+function addPostLinks(article) {
+  if (typeof postLinks !== "undefined" && postLinks === false) { return; }
+  if (!article || article.querySelector(".post-links")) { return; }
+
+  const seen = {};
+  const items = [];
+
+  article.querySelectorAll("a[href]").forEach(function (link) {
+    if (link.closest(".toc, .meta, h1, .post-links, .cover")) { return; }
+
+    const href = link.getAttribute("href") || "";
+
+    if (!href || href.charAt(0) === "#" || /^javascript:/i.test(href) || seen[href]) { return; }
+
+    seen[href] = true;
+
+    let host = "";
+
+    try { host = new URL(link.href, location.href).hostname.replace(/^www\./, ""); } catch (error) { host = ""; }
+
+    if (host === location.hostname) { host = ""; }
+
+    const label = (link.textContent || "").trim() || host || href;
+
+    items.push('<li><a href="' + escapeHtml(href) + '"' + (link.target ? ' target="' + escapeHtml(link.target) + '" rel="noopener"' : "") + ">" + escapeHtml(label) + "</a>" +
+      (host ? "<span>" + escapeHtml(host) + "</span>" : "") + "</li>");
+  });
+
+  if (items.length === 0) { return; }
+
+  const box = document.createElement("aside");
+
+  box.className = "post-links";
+  box.setAttribute("aria-label", "Links in this post");
+  box.innerHTML = '<p class="post-links-title">Links</p><ol>' + items.join("") + "</ol>";
+  article.appendChild(box);
+
+  // Beside the writing, level with the first paragraph (after the title, date and cover).
+  const top = article.querySelector(".cover") || article.querySelector(".meta") || article.querySelector("h1");
+
+  if (top) {
+    box.style.setProperty("--links-top", top.offsetTop + top.offsetHeight + 24 + "px");
+  }
+}
+
 /* Blog post pages */
 
 if (document.body.dataset.page === "post") {
@@ -2309,6 +2357,7 @@ if (document.body.dataset.page === "post") {
 
   if (!notYet) {
     addTableOfContents(article);
+    addPostLinks(article);
   }
 
   // Posts have their own cover picture, so a banner is only added if "post" is set in "banners".

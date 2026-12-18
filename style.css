@@ -3039,3 +3039,61 @@ body.home-color .hs-quote { color: var(--quote, #000); }
 .sidebar::-webkit-scrollbar { width: 6px; }
 .sidebar::-webkit-scrollbar-thumb { background: transparent; border-radius: 3px; }
 .sidebar.is-scrolling::-webkit-scrollbar-thumb { background: var(--muted); opacity: .5; }
+
+/* Projects: one quiet block per project, with room between them */
+.project-list .post-item { padding: 22px 0; margin: 0; border-top: 1px solid var(--border); }
+.project-list .post-item:first-child { border-top: 0; padding-top: 4px; }
+.project-list .post-item:last-child { border-bottom: 0; }
+.project-list .meta { font-size: .8rem; margin-bottom: 2px; }
+.project-list h2 { margin: 0 0 6px; }
+.project-list p { margin: 0; line-height: 1.6; }
+
+/* Links used in a post: after the writing on phones, beside it on wide screens */
+.article { position: relative; }
+.post-links { margin: 40px 0 0; padding-top: 18px; border-top: 1px solid var(--border); font-size: .9rem; line-height: 1.45; }
+.post-links-title { margin: 0 0 10px; color: var(--muted); font: .72rem var(--font-mono); letter-spacing: .08em; text-transform: uppercase; }
+.post-links ol { margin: 0; padding: 0; list-style: none; }
+.post-links li { margin: 0 0 10px; }
+.post-links a { display: block; color: var(--text); text-decoration: none; }
+.post-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.post-links a::after { display: none !important; }
+.post-links li span { display: block; color: var(--muted); font-size: .75rem; }
+@media (min-width: 1380px) {
+  .post-links { position: absolute; left: 100%; top: var(--links-top, 120px); width: 190px; margin: 0 0 0 48px; padding-top: 0; border-top: 0; }
+}
+
+/* Gentle hover and click effects (off for people who prefer less motion) */
+@media (prefers-reduced-motion: no-preference) {
+  /* Links in writing: the underline draws in from the left */
+  .article a:not(.link-out):not(:has(img)), .page a:not(:has(img)) {
+    text-decoration: none;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat, linear-gradient(var(--border), var(--border)) 0 100% / 100% 1px no-repeat;
+    transition: background-size .3s ease;
+    padding-bottom: 2px;
+  }
+  .article a:not(.link-out):not(:has(img)):hover, .page a:not(:has(img)):hover { background-size: 100% 1px, 100% 1px; }
+
+  /* Sidebar: a link eases right and the others quiet down */
+  .sidebar a { transition: transform .2s ease, opacity .2s ease, color .2s ease; }
+  .sidebar a:hover { transform: translateX(3px); }
+  .sidebar nav:has(a:hover) a:not(:hover) { opacity: .6; }
+
+  /* Writing list: the date and reading time darken with the title */
+  .post-row .pr-date, .post-row .pr-time, .post-row .pr-read { transition: color .2s ease; }
+  .post-row:hover .pr-date, .post-row:hover .pr-time, .post-row:hover .pr-read { color: var(--text); }
+  .post-row .pr-title { background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat; transition: background-size .3s ease; }
+  .post-row:hover .pr-title { background-size: 100% 1px; }
+
+  /* Buttons and tag chips: a soft press when you click */
+  button, .tag-filter button, .tag-picker button { transition: transform .12s ease, background-color .2s ease, color .2s ease, border-color .2s ease; }
+  button:active, .tag-filter button:active, .tag-picker button:active, .post-row:active { transform: scale(.97); }
+  .post-row:active { transform: scale(.995); }
+
+  /* Images in posts lift very slightly */
+  .article img { transition: transform .3s ease; }
+  .article a:hover img { transform: scale(1.01); }
+
+  /* Share links and the post links list */
+  .post-links li a { transition: transform .2s ease; }
+  .post-links li a:hover { transform: translateX(3px); text-decoration: none; }
+}

@@ -21,7 +21,7 @@ const siteName = "jeffnet";
 const homeImage = "https://ik.imagekit.io/rhs5tvh3k/videos/From%20Klickpin.com-%2018%20Stylish%20rustic%20wedding%20sign%20ideas%20that%20instantly%20upgrade%20your%20space%20style%20or%20celebration%20without%20much%20effort%20for%20anyone%20plan%20(1).mp4";
 
 
-const homePoster = "https://i.pinimg.com/736x/8b/76/fe/8b76feb327f04925b8891d93e51eaab7.jpg";
+const homePoster = "";
 
 // Add these to your content.js (any of them is optional).
 
@@ -29,8 +29,10 @@ const homePoster = "https://i.pinimg.com/736x/8b/76/fe/8b76feb327f04925b8891d93e
 //   colour  -> flat colour, text turns black or white by itself
 //   picture -> shown as it is, no effect
 //   video   -> plays with the VHS / dotted effect (and the Minimal button)
-const homeBackground = "#000000";
+const homeBackground = "#131212";
 // const homeBackground = "https://ik.imagekit.io/rhs5tvh3k/videos/From%20Klickpin.com-%2018%20Stylish%20rustic%20wedding%20sign%20ideas%20that%20instantly%20upgrade%20your%20space%20style%20or%20celebration%20without%20much%20effort%20for%20anyone%20plan%20(1).mp4";
+// const homeBackground = "https://ik.imagekit.io/rhs5tvh3k/videos/spiderman.mp4?updatedAt=1797515828232"; //spiderman
+// const homeBackground = "https://ik.imagekit.io/rhs5tvh3k/videos/cherry.mp4"; //blackhole
 
 // Your own big lines on the left. One is picked at random on each visit.
 // Use \n inside a line to break it.
