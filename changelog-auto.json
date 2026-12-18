@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-18T08:03:34+05:30",
+  "message": "I added a set of small hover and click effects. Blog posts now have a small \"Links\" list built from the links in the post."
+ },
+ {
+  "date": "2026-12-18T02:26:17Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-18T07:56:03+05:30",
   "message": "Save drafts"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-08T12:30:03+05:30",
   "message": "Update feed"
- },
- {
-  "date": "2026-12-08T12:30:00+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-08T12:29:57+05:30",
-  "message": "Publish: Losing the Art of Reading"
  }
 ]
