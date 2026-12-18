@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-18T08:11:42+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-18T02:33:56Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-18T08:03:34+05:30",
   "message": "I added a set of small hover and click effects. Blog posts now have a small \"Links\" list built from the links in the post."
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-08T12:30:08+05:30",
   "message": "Save drafts"
- },
- {
-  "date": "2026-12-08T12:30:05+05:30",
-  "message": "Update sitemap"
- },
- {
-  "date": "2026-12-08T12:30:03+05:30",
-  "message": "Update feed"
  }
 ]
