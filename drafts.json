@@ -1,8 +1,8 @@
 {
   "posts": [
     {
-      "uid": "d-mxrqu4hkyjzvh",
-      "edited": "2026-12-17T15:58:09.851Z",
+      "uid": "d-mxqgnpc058kja",
+      "edited": "2026-12-16T18:25:31.414Z",
       "slug": "",
       "title": "DEMOOOOOO",
       "date": "2026-12-01",
@@ -53,8 +53,8 @@
       "dirty": true
     },
     {
-      "uid": "d-mxqgnpc058kja",
-      "edited": "2026-12-16T18:25:31.414Z",
+      "uid": "d-mxrqu4hkyjzvh",
+      "edited": "2026-12-17T15:58:09.851Z",
       "slug": "",
       "title": "DEMOOOOOO",
       "date": "2026-12-01",
@@ -76,6 +76,22 @@
       },
       "draft": false,
       "body": "https://youtu.be/enlu4af_zEA\n\nnothing else. watch the video",
+      "dirty": true
+    },
+    {
+      "uid": "hello-world",
+      "edited": "2026-12-18T02:22:15.603Z",
+      "slug": "hello-world",
+      "title": "Hello, world",
+      "date": "2026-11-26",
+      "time": "",
+      "cover": "",
+      "excerpt": "bot post",
+      "tags": "",
+      "category": "blogs",
+      "theme": null,
+      "draft": false,
+      "body": "This is my first post. I wanted a quiet place of my own, with no feeds and no noise.\n\n## What to expect\n\nShort notes, longer essays, and the occasional project write-up. Nothing on a schedule.\n\n> A small site that you own is worth more than a big one that you rent.\n\nIf you want to see how sites like this are made, [MDN](https://developer.mozilla.org) is a good place to start.",
       "dirty": true
     }
   ]
