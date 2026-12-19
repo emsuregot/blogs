@@ -3427,6 +3427,194 @@ function continueListOnEnter(box) {
 
 
 
+
+/* Obsidian-style editing for a writing box:
+   - brackets, quotes and backticks close themselves; with text selected they wrap it; typing the closing one steps over it
+   - Backspace between an empty pair removes both
+   - Tab / Shift+Tab indent and un-indent the line (or every selected line)
+   - Ctrl+Enter ticks a task ("- [ ]" / "- [x]"), or turns the line into a task
+   - Alt+Up / Alt+Down move the line (or selected lines) up and down
+   - Alt+1, Alt+2, Alt+3 make the line a heading (again to take it off)
+   - Ctrl+E switches between writing with the preview and writing alone (notes) */
+function obsidianKeys(box, options) {
+  const PAIRS = { "(": ")", "[": "]", "{": "}", '"': '"', "`": "`", "*": "*", "_": "_", "~": "~" };
+  const WRAP_ONLY = { "*": true, "_": true, "~": true };
+
+  function lineRange() {
+    const start = box.value.lastIndexOf("\n", box.selectionStart - 1) + 1;
+    let end = box.value.indexOf("\n", box.selectionEnd);
+
+    if (end === -1) { end = box.value.length; }
+
+    return { start: start, end: end };
+  }
+
+  function replaceLines(transform, keepSelection) {
+    const range = lineRange();
+    const before = box.value.slice(range.start, range.end);
+    const after = transform(before);
+    const from = box.selectionStart;
+    const to = box.selectionEnd;
+    const shift = after.length - before.length;
+
+    boxReplace(box, range.start, range.end, after);
+
+    if (keepSelection) {
+      const lines = before.split("\n").length;
+
+      box.setSelectionRange(from + (lines === 1 ? shift : 0), to + shift);
+    }
+  }
+
+  box.addEventListener("keydown", function (event) {
+    if (event.isComposing) { return; }
+
+    const key = event.key;
+    const mod = event.ctrlKey || event.metaKey;
+
+    // Ctrl+E: writing with the preview, or writing alone.
+    if (mod && !event.altKey && key.toLowerCase() === "e" && options && options.togglePreview) {
+      event.preventDefault();
+      options.togglePreview();
+      return;
+    }
+
+    // Ctrl+Enter: tick or untick a task.
+    if (mod && key === "Enter") {
+      event.preventDefault();
+      replaceLines(function (text) {
+        return text.split("\n").map(function (line) {
+          if (/^\s*[-*+]\s+\[ \]\s/.test(line)) { return line.replace("[ ]", "[x]"); }
+          if (/^\s*[-*+]\s+\[[xX]\]\s/.test(line)) { return line.replace(/\[[xX]\]/, "[ ]"); }
+          if (/^\s*[-*+]\s+/.test(line)) { return line.replace(/^(\s*[-*+]\s+)/, "$1[ ] "); }
+
+          return line.replace(/^(\s*)/, "$1- [ ] ");
+        }).join("\n");
+      }, true);
+      return;
+    }
+
+    // Alt+Up / Alt+Down: move lines.
+    if (event.altKey && !mod && (key === "ArrowUp" || key === "ArrowDown")) {
+      const range = lineRange();
+      const lines = box.value.split("\n");
+      const first = box.value.slice(0, range.start).split("\n").length - 1;
+      const count = box.value.slice(range.start, range.end).split("\n").length;
+      const target = key === "ArrowUp" ? first - 1 : first + 1;
+
+      if (target < 0 || target + count > lines.length) { return; }
+
+      event.preventDefault();
+
+      const moved = lines.splice(first, count);
+
+      lines.splice(target, 0, ...moved);
+
+      const offset = lines.slice(0, target).join("\n").length + (target > 0 ? 1 : 0);
+      const length = moved.join("\n").length;
+      const from = box.selectionStart - range.start;
+      const to = box.selectionEnd - range.start;
+
+      box.value = lines.join("\n");
+      box.setSelectionRange(offset + Math.min(from, length), offset + Math.min(to, length));
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+      return;
+    }
+
+    // Alt+1..3: headings.
+    if (event.altKey && !mod && /^[1-3]$/.test(key)) {
+      event.preventDefault();
+
+      const marks = "#".repeat(Number(key)) + " ";
+
+      replaceLines(function (text) {
+        return text.split("\n").map(function (line) {
+          const plain = line.replace(/^#{1,6}\s+/, "");
+
+          return line.indexOf(marks) === 0 ? plain : marks + plain;
+        }).join("\n");
+      }, false);
+      return;
+    }
+
+    // Tab and Shift+Tab: indent. (A suggestion popup that is open handles Tab first.)
+    if (key === "Tab" && !mod && !event.altKey) {
+      event.preventDefault();
+
+      const range = lineRange();
+      const multi = box.selectionStart !== box.selectionEnd || event.shiftKey;
+
+      const here = box.value.slice(range.start, range.end);
+
+      // In a list item, Tab indents the whole item; elsewhere it types two spaces.
+      if (!event.shiftKey && !multi && !/^\s*(?:[-*+]|\d+[.)])\s/.test(here)) {
+        boxReplace(box, box.selectionStart, box.selectionEnd, "  ");
+        return;
+      }
+
+      replaceLines(function (text) {
+        return text.split("\n").map(function (line) {
+          return event.shiftKey ? line.replace(/^( {1,2}|\t)/, "") : "  " + line;
+        }).join("\n");
+      }, true);
+
+      return;
+    }
+
+    // Brackets, quotes, backticks.
+    if (!mod && !event.altKey && PAIRS[key] !== undefined) {
+      const from = box.selectionStart;
+      const to = box.selectionEnd;
+      const selected = box.value.slice(from, to);
+      const close = PAIRS[key];
+      const next = box.value.charAt(to);
+
+      if (selected) {
+        event.preventDefault();
+        boxReplace(box, from, to, key + selected + close);
+        box.setSelectionRange(from + 1, to + 1);
+        return;
+      }
+
+      if (WRAP_ONLY[key]) { return; }
+
+      // Typing the closing character right in front of the same one steps over it.
+      if (next === close && (key === close)) {
+        event.preventDefault();
+        box.setSelectionRange(from + 1, from + 1);
+        return;
+      }
+
+      // No pair after a letter (it is an apostrophe or a quote mark in a word).
+      if (key === '"' && /[\w]/.test(box.value.charAt(from - 1))) { return; }
+      if (key === "`" && box.value.slice(from - 2, from) === "``") { return; }
+
+      event.preventDefault();
+      boxReplace(box, from, to, key + close);
+      box.setSelectionRange(from + 1, from + 1);
+      return;
+    }
+
+    if (!mod && !event.altKey && (key === "]" || key === ")" || key === "}") && box.selectionStart === box.selectionEnd && box.value.charAt(box.selectionStart) === key) {
+      event.preventDefault();
+      box.setSelectionRange(box.selectionStart + 1, box.selectionStart + 1);
+      return;
+    }
+
+    // Backspace inside an empty pair removes both.
+    if (key === "Backspace" && !mod && box.selectionStart === box.selectionEnd) {
+      const at = box.selectionStart;
+      const left = box.value.charAt(at - 1);
+      const right = box.value.charAt(at);
+
+      if (left && PAIRS[left] === right && !WRAP_ONLY[left]) {
+        event.preventDefault();
+        boxReplace(box, at - 1, at + 1, "");
+      }
+    }
+  });
+}
+
 /* The notes writing pane: list of notes on the left (see renderEditor), writing and live preview here. */
 function setupNotesPane(env) {
   const $ = function (id) { return document.getElementById(id); };
@@ -3856,6 +4044,7 @@ function setupNotesPane(env) {
 
   const suggest = attachNoteSuggest(body, { create: true, exclude: function () { return current ? current.id : ""; }, posts: env.linkablePosts, choosePost: env.choosePost });
   continueListOnEnter(body);
+  obsidianKeys(body, { togglePreview: function () { $("n-preview-toggle").click(); } });
 
   const actions = {
     h: function () { lines(function (line) { return /^#{1,4}\s/.test(line) ? line.replace(/^#{1,4}\s/, "") : "## " + line; }); },
@@ -5561,6 +5750,7 @@ function renderEditor() {
 
   const postSuggest = attachNoteSuggest(body, { posts: linkablePosts, choosePost: choosePost });
   continueListOnEnter(body);
+  obsidianKeys(body, {});
 
   notesPane = setupNotesPane({
     linkablePosts: linkablePosts,

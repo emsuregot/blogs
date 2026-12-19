@@ -3101,3 +3101,30 @@ body.home-color .hs-quote { color: var(--quote, #000); }
 .site-graph { height: max(420px, calc(100vh - 230px)); }
 .view > .pg-note { margin: 0 0 12px; color: var(--muted); font-size: 0.9375rem; }
 .site-graph { display: block; width: 100%; border: 1px solid var(--border); border-radius: 4px; cursor: grab; touch-action: pan-y; }
+
+/* Accent colour (links) and a fine grain over every page except the home page */
+:root { --accent: #526D50; --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 2.6 -1.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E"); }
+:root[data-theme="dark"] { --accent: #8FA58B; --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2.6 -1.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E"); }
+
+body:not(.is-home)::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  opacity: 0.17;
+  background-image: var(--grain);
+  background-size: 220px 220px;
+}
+@media print { body::after { display: none !important; } }
+
+/* Links in writing and pages take the accent colour; menus and lists take it on hover and when current */
+.article a, .page a, .view > p a, .meta a, .back-link, .post-links a, .toc a, .comments a, .foot a, .share a, .newsletter a, .view-banner + p a {
+  color: var(--accent);
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.article a:hover, .page a:hover, .view > p a:hover, .back-link:hover, .post-links a:hover, .toc a:hover, .comments a:hover, .share a:hover { text-decoration-color: currentColor; }
+.side-nav a:hover, .side-nav a.is-active, .social-links a:hover, .post-row:hover .pr-title, .post-item h2 a:hover, .nav-children a:hover { color: var(--accent); }
+.post-links li a:hover { color: var(--accent); }
+:focus-visible { outline-color: var(--accent); }
+body.is-home a, body.is-home a:hover { /* the home page keeps its own colours */ }
