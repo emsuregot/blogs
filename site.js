@@ -4550,6 +4550,10 @@ function renderEditor() {
             <option value="mono">Monospace</option>
             <option value="special">Special Elite (typewriter)</option>
           </select></label>
+          <label>Layout <select id="t-layout">
+            <option value="">Standard</option>
+            <option value="doc">Project page (contents bar, accent headings, tables)</option>
+          </select></label>
           <label>Heading font <select id="t-heading">
             <option value="">Same as the text</option>
             <option value="distressed">Rubik Distressed (ink-bled)</option>
@@ -5312,6 +5316,7 @@ function renderEditor() {
     const presetBox = document.getElementById("t-preset");
     const fontBox = document.getElementById("t-font");
     const headingBox = document.getElementById("t-heading");
+    const layoutBox = document.getElementById("t-layout");
     const swatches = document.getElementById("t-swatches");
     const status = document.getElementById("t-status");
     const deleteButton = document.getElementById("t-delete");
@@ -5375,7 +5380,7 @@ function renderEditor() {
 
     function chosen() {
       const value = presetBox.value;
-      const theme = { preset: value, font: fontBox.value, heading: headingBox.value };
+      const theme = { preset: value, font: fontBox.value, heading: headingBox.value, layout: layoutBox.value };
 
       if (value === "custom" || value.indexOf("saved:") === 0) {
         theme.preset = "custom";
@@ -5388,7 +5393,7 @@ function renderEditor() {
     }
 
     function isDefault(theme) {
-      return theme.preset === "default" && theme.font === "auto" && !theme.heading;
+      return theme.preset === "default" && theme.font === "auto" && !theme.heading && !theme.layout;
     }
 
     function fillList(selected) {
@@ -5483,6 +5488,7 @@ function renderEditor() {
 
       fontBox.value = (theme && theme.font) || "auto";
       headingBox.value = (theme && theme.heading) || "";
+      layoutBox.value = (theme && theme.layout) || "";
       fillList(start);
       apply();
       loading = false;
@@ -5522,6 +5528,7 @@ function renderEditor() {
     presetBox.addEventListener("change", function () { choose(presetBox.value); });
     fontBox.addEventListener("change", function () { apply(); });
     headingBox.addEventListener("change", function () { apply(); });
+    layoutBox.addEventListener("change", function () { apply(); });
 
     function normalHex(text) {
       let t = String(text).trim().replace(/^#/, "");

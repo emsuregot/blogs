@@ -1426,6 +1426,11 @@ const SITE_THEMES = {
     light: { bg: "#fbf3f4", text: "#3a2327", muted: "#8a6b70", border: "#ecd6d9" },
     dark: { bg: "#1d1416", text: "#f0dcdf", muted: "#b2959a", border: "#3a2a2d" }
   },
+  raybear: {
+    name: "Black and green",
+    light: { bg: "#fbfbf9", text: "#1f2421", muted: "#6f7a72", border: "#dfe4df" },
+    dark: { bg: "#000000", text: "#dedfdd", muted: "#adb5b0", border: "#303a34" }
+  },
   mono: {
     name: "Black and white",
     light: { bg: "#ffffff", text: "#000000", muted: "#5c5c5c", border: "#d0d0d0" },
@@ -1482,6 +1487,40 @@ function customColors(page, text) {
   return { bg: page, text: text, muted: mixHex(page, text, 0.55), border: mixHex(page, text, 0.14) };
 }
 
+
+// "Project page" layout: a big tight title, a monospace contents bar, accent headings, code chips,
+// plain tables and accordions, and a small picture beside the intro. Chosen per post in the theme panel.
+function docLayoutCss(area) {
+  const A = area;
+  const MONO = "var(--font-mono, ui-monospace, Menlo, Consolas, monospace)";
+
+  return [
+    A + " h1{letter-spacing:-.055em;font-size:clamp(2.2rem,6vw,3.6rem);line-height:1.07;margin:6px 0 16px}",
+    A + " h2{color:var(--accent);font-size:1.6rem;letter-spacing:-.025em;line-height:1.25;margin:50px 0 14px}",
+    A + " h3{letter-spacing:-.02em}",
+    A + " strong{color:var(--text)}",
+    A + " .meta{font:14px/1.65 " + MONO + ";color:var(--muted);padding:0 0 12px;border-bottom:1px solid var(--border);margin-bottom:6px}",
+    A + " .cover{float:right;width:26%;margin:26px 0 12px 16px}",
+    A + " .cover img{width:100%;display:block;border-radius:0}",
+    A + " .toc{clear:both;border:0;border-block:1px solid var(--border);border-radius:0;padding:14px 0;margin:28px 0 8px;background:none}",
+    A + " .toc-title{display:none}",
+    A + " .toc ol{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0;padding:0;list-style:none}",
+    A + " .toc li{margin:0}",
+    A + " .toc a{font:14px/1.65 " + MONO + ";text-decoration:none}",
+    A + " code{font:.88em/1.6 " + MONO + ";color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}",
+    A + " pre{border:1px solid var(--border);background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:10px;padding:16px;overflow:auto}",
+    A + " pre code{background:none;padding:0;color:inherit}",
+    A + " table{width:100%;border-collapse:collapse;font-size:.93rem;table-layout:fixed}",
+    A + " th,td{padding:12px 7px;text-align:left;vertical-align:top;border-bottom:1px solid var(--border);overflow-wrap:anywhere}",
+    A + " th{font:13px " + MONO + ";color:var(--muted);font-weight:400}",
+    A + " details{border-top:1px solid var(--border)}",
+    A + " details:last-of-type{border-bottom:1px solid var(--border)}",
+    A + " summary{font:15px " + MONO + ";color:var(--accent);cursor:pointer;padding:15px 0}",
+    A + " summary:hover{color:var(--text)}",
+    "@media(max-width:570px){" + A + " .cover{float:none;width:140px;margin:24px auto 10px}" + A + " td," + A + " th{padding:10px 3px}}"
+  ].join("\n");
+}
+
 function siteThemeCss(theme, scope) {
   let preset = SITE_THEMES[theme && theme.preset] || SITE_THEMES.default;
 
@@ -1511,7 +1550,9 @@ function siteThemeCss(theme, scope) {
     }).join(",") + "{font-family:" + head.family + ";font-weight:400;letter-spacing:.01em;}"
     : "";
 
-  return block(target, preset.light) + block(darkTarget, preset.dark) +
+  const doc = theme && theme.layout === "doc" ? docLayoutCss(scope || "main") : "";
+
+  return block(target, preset.light) + block(darkTarget, preset.dark) + doc +
     (font ? target + "{--font-serif:" + font + ";" + (scope ? "font-family:" + font + ";" : "") + "}" : "") + headRule;
 }
 
