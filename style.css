@@ -3097,3 +3097,7 @@ body.home-color .hs-quote { color: var(--quote, #000); }
   .post-links li a { transition: transform .2s ease; }
   .post-links li a:hover { transform: translateX(3px); text-decoration: none; }
 }
+
+.site-graph { height: max(420px, calc(100vh - 230px)); }
+.view > .pg-note { margin: 0 0 12px; color: var(--muted); font-size: 0.9375rem; }
+.site-graph { display: block; width: 100%; border: 1px solid var(--border); border-radius: 4px; cursor: grab; touch-action: pan-y; }

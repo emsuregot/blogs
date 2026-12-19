@@ -1044,6 +1044,10 @@ function siteNav() {
     items.push({ label: page.title, route: page.slug });
   });
 
+  if (!(typeof graphPage !== "undefined" && graphPage === false)) {
+    items.push({ label: "Graph", route: "graph" });
+  }
+
   items.push({ label: "About", route: "about" });
 
   return items;
@@ -1053,7 +1057,7 @@ function siteNav() {
 // into it. Everything else stays a plain link. The home page still lists every page flat.
 const DEFAULT_NAV_GROUPS = [
   { label: "Gallery", routes: ["art", "photos"] },
-  { label: "Library", routes: ["media", "music", "bookmarks"] },
+  { label: "Library", routes: ["media", "music", "bookmarks", "graph"] },
   { label: "Stuff", routes: ["wishlist", "gears"] },
   { label: "Me", routes: ["now", "changelog", "about", "friends", "guestbook", "contact", "newsletter"] }
 ];

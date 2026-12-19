@@ -2025,6 +2025,105 @@ function renderAbout() {
   setTitle("About");
 }
 
+/* A public graph of the whole blog: every post, and the notes that are in a folder on the notes site.
+   Turn it off with  const graphPage = false;  in content.js. */
+function graphPageOn() {
+  return !(typeof graphPage !== "undefined" && graphPage === false);
+}
+
+function renderGraphPage() {
+  show('<h1 class="view-title">Graph</h1>' +
+    '<p class="pg-note">Posts are squares, notes are dots, lines are links between them. Drag a dot, click one to open it. Hold Ctrl and scroll to zoom.</p>' +
+    '<canvas id="site-graph" class="pg-canvas site-graph"></canvas>');
+
+  setTitle("Graph");
+
+  const posts = livePosts();
+  const nodes = [];
+  const byKey = {};
+  const edges = [];
+  const seen = {};
+
+  function connect(a, b) {
+    const id = a < b ? a + "|" + b : b + "|" + a;
+
+    if (a !== b && byKey[a] && byKey[b] && !seen[id]) {
+      seen[id] = true;
+      edges.push({ a: byKey[a], b: byKey[b] });
+      byKey[a].degree += 1;
+      byKey[b].degree += 1;
+    }
+  }
+
+  posts.forEach(function (post) {
+    const node = { key: "p:" + post.slug, kind: "post", label: (post.title || "").trim() || "Untitled", url: "posts/" + encodeURIComponent(post.slug) + ".html", degree: 1, body: post.body || "" };
+
+    nodes.push(node);
+    byKey[node.key] = node;
+  });
+
+  function link(from, target) {
+    if (/^post:/i.test(target)) {
+      connect(from.key, "p:" + target.slice(5));
+    } else {
+      connect(from.key, "n:" + target);
+    }
+  }
+
+  function links(node) {
+    const pattern = /\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/g;
+    let match;
+
+    while ((match = pattern.exec(node.body || ""))) {
+      link(node, match[1].trim());
+    }
+
+    const pages = /posts\/([a-z0-9-]+)\.html/gi;
+
+    while ((match = pages.exec(node.body || ""))) {
+      connect(node.key, "p:" + match[1]);
+    }
+  }
+
+  function draw() {
+    nodes.forEach(links);
+
+    const canvas = document.getElementById("site-graph");
+
+    if (!canvas) { return; }
+
+    createGraph({
+      canvas: canvas,
+      zoomWithKey: true,
+      open: function (node) {
+        if (node.url) {
+          if (/^https?:/i.test(node.url)) { window.open(node.url, "_blank", "noopener"); } else { window.location.href = node.url; }
+        }
+      }
+    }).setData({ nodes: nodes, edges: edges });
+  }
+
+  // Notes that sit in a folder (the notes site lists them in notes.json).
+  fetch(notesAddress() + "notes.json", { cache: "no-cache" })
+    .then(function (response) { return response.ok ? response.json() : { notes: [] }; })
+    .catch(function () { return { notes: [] }; })
+    .then(function (data) {
+      (Array.isArray(data.notes) ? data.notes : []).forEach(function (note) {
+        const node = { key: "n:" + note.id, kind: "note", label: note.title || "Untitled", url: notesAddress() + note.id, degree: 1, body: "" };
+
+        nodes.push(node);
+        byKey[node.key] = node;
+      });
+
+      (data.notes || []).forEach(function (note) {
+        (note.links || []).forEach(function (id) { connect("n:" + note.id, "n:" + id); });
+        (note.posts || []).forEach(function (slug) { connect("n:" + note.id, "p:" + slug); });
+      });
+
+      draw();
+    });
+}
+
 function renderProjects() {
   const items = projects.map(function (project) {
     const name = project.url ? linkHtml(project.name, project.url) : escapeHtml(project.name);
@@ -2956,6 +3055,10 @@ function noteParse(text) {
 function noteSerialize(note) {
   const head = ["title: " + JSON.stringify(note.title || "Untitled"), "date: " + note.date];
 
+  if (note.folder) {
+    head.push("folder: " + JSON.stringify(note.folder));
+  }
+
   if (note.time) {
     head.push('time: "' + note.time + '"');
   }
@@ -3019,6 +3122,48 @@ function noteTargets(text) {
   return found;
 }
 
+/* The notes index: notes.json lists the notes that are in a folder (with what they link to), so the
+   public index page and its graph can be drawn without GitHub. Notes with no folder stay unlisted. */
+function cleanFolder(text) {
+  return String(text || "").replace(/[\r\n"\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+}
+
+function notesIndexJson() {
+  const listed = editorNotes.filter(function (note) { return note.folder; });
+
+  return JSON.stringify({
+    notes: listed.map(function (note) {
+      const links = [];
+      const posts = [];
+
+      noteTargets(note.body).forEach(function (target) {
+        if (/^post:/i.test(target)) {
+          posts.push(target.slice(5).replace(/\|.*$/, ""));
+          return;
+        }
+
+        const found = noteResolve(target);
+
+        if (found && found.id !== note.id && links.indexOf(found.id) === -1) {
+          links.push(found.id);
+        }
+      });
+
+      return { id: note.id, title: note.title, folder: note.folder, date: note.date, links: links, posts: posts };
+    })
+  }, null, 1) + "\n";
+}
+
+async function syncNotesIndex() {
+  const settings = notesSettings();
+
+  if (!githubReady(settings)) { return false; }
+
+  await putFile(settings, "notes.json", notesIndexJson(), "Notes index");
+
+  return true;
+}
+
 async function fetchNotes() {
   const settings = notesSettings();
 
@@ -3033,7 +3178,7 @@ async function fetchNotes() {
     const full = await githubRequest(settings, "GET", file.path);
     const note = noteParse(fromBase64(full.content));
 
-    return { id: file.name.replace(/\.md$/, ""), sha: full.sha, title: note.meta.title || "Untitled", date: note.meta.date || "", time: note.meta.time || "", body: note.body };
+    return { id: file.name.replace(/\.md$/, ""), sha: full.sha, title: note.meta.title || "Untitled", folder: note.meta.folder || "", date: note.meta.date || "", time: note.meta.time || "", body: note.body };
   }));
 
   list.sort(function (a, b) { return entryStamp(b) < entryStamp(a) ? -1 : entryStamp(b) > entryStamp(a) ? 1 : 0; });
@@ -3289,6 +3434,7 @@ function setupNotesPane(env) {
   const date = $("n-date");
   const time = $("n-time");
   const slug = $("n-slug");
+  const folder = $("n-folder");
   const body = $("n-body");
   const preview = $("n-preview");
   const split = $("n-split");
@@ -3347,6 +3493,11 @@ function setupNotesPane(env) {
 
     box.innerHTML = "";
 
+    const folders = {};
+
+    editorNotes.forEach(function (note) { if (note.folder) { folders[note.folder] = true; } });
+    $("n-folders").innerHTML = Object.keys(folders).sort().map(function (name) { return '<option value="' + escapeHtml(name) + '"></option>'; }).join("");
+
     shown.forEach(function (note) {
       const button = document.createElement("button");
       const name = document.createElement("span");
@@ -3357,7 +3508,7 @@ function setupNotesPane(env) {
       name.className = "ed-post-title";
       name.textContent = note.title;
       meta.className = "ed-post-meta";
-      meta.textContent = note.date ? formatDate(note.date) : "";
+      meta.textContent = (note.folder ? note.folder + " · " : "") + (note.date ? formatDate(note.date) : "");
       button.appendChild(name);
       button.appendChild(meta);
       button.addEventListener("click", function () { openNote(note); });
@@ -3462,6 +3613,7 @@ function setupNotesPane(env) {
     title.value = "";
     body.value = "";
     slug.value = "";
+    folder.value = "";
     slug.disabled = false;
     date.value = todayLocal();
     time.value = nowTime();
@@ -3489,6 +3641,7 @@ function setupNotesPane(env) {
     body.value = note.body;
     slug.value = note.id;
     slug.disabled = true;
+    folder.value = note.folder || "";
     dirty = false;
     say("");
     showLink();
@@ -3537,12 +3690,12 @@ function setupNotesPane(env) {
     try {
       const result = await githubRequest(settings, "PUT", "n/" + id + ".md", {
         message: (current ? "Note (edit): " : "Note: ") + name,
-        content: toBase64(noteSerialize({ title: name, date: date.value || todayLocal(), time: time.value, body: fixed })),
+        content: toBase64(noteSerialize({ title: name, folder: cleanFolder(folder.value), date: date.value || todayLocal(), time: time.value, body: fixed })),
         branch: settings.branch,
         sha: current ? current.sha : undefined
       });
 
-      const entry = { id: id, sha: result.content.sha, title: name, date: date.value || todayLocal(), time: time.value, body: fixed };
+      const entry = { id: id, sha: result.content.sha, title: name, folder: cleanFolder(folder.value), date: date.value || todayLocal(), time: time.value, body: fixed };
       const at = editorNotes.findIndex(function (note) { return note.id === id; });
 
       if (at === -1) {
@@ -3561,6 +3714,7 @@ function setupNotesPane(env) {
       renderPreview();
       env.notesChanged();
       say("Saved. The link works in about a minute.");
+      syncNotesIndex().catch(function () { say("Saved, but the index could not be updated. Press Rebuild index.", true); });
     } catch (error) {
       say("Couldn't save: " + error.message, true);
     } finally {
@@ -3583,6 +3737,7 @@ function setupNotesPane(env) {
       env.notesChanged();
       blank();
       say("Deleted.");
+      syncNotesIndex().catch(function () { say("Deleted, but the index could not be updated. Press Rebuild index.", true); });
     } catch (error) {
       say("Couldn't delete: " + error.message, true);
     }
@@ -3603,7 +3758,7 @@ function setupNotesPane(env) {
         branch: settings.branch
       });
 
-      editorNotes.unshift({ id: id, sha: result.content.sha, title: name, date: day, time: "", body: "" });
+      editorNotes.unshift({ id: id, sha: result.content.sha, title: name, folder: "", date: day, time: "", body: "" });
 
       const fixed = normalizeNoteLinks(body.value);
 
@@ -3818,11 +3973,57 @@ function setupNotesPane(env) {
 
   /* ---------- Wiring ---------- */
 
-  [title, date, time, body, slug].forEach(function (field) { field.addEventListener("input", changed); });
+  [title, date, time, body, slug, folder].forEach(function (field) { field.addEventListener("input", changed); });
   saveButton.addEventListener("click", save);
   $("n-delete").addEventListener("click", remove);
   $("n-new").addEventListener("click", blank);
   $("n-filter").addEventListener("input", drawList);
+
+  // The writing at the top of the notes index (index.md in the notes repository).
+  let indexLoaded = false;
+
+  async function loadIndexText() {
+    const settings = notesSettings();
+
+    if (indexLoaded || !githubReady(settings)) { return; }
+
+    try {
+      const file = await githubRequest(settings, "GET", "index.md");
+
+      $("n-index").value = file && file.content ? fromBase64(file.content) : "";
+      indexLoaded = true;
+    } catch (error) { /* shown when saving */ }
+  }
+
+  function indexSay(text, bad) {
+    const line = $("n-index-status");
+
+    line.textContent = text;
+    line.classList.toggle("is-error", Boolean(bad));
+  }
+
+  $("n-index-save").addEventListener("click", async function () {
+    const settings = notesSettings();
+
+    if (!githubReady(settings)) { indexSay("Fill in the publishing settings first.", true); return; }
+
+    indexSay("Saving…");
+
+    try {
+      await putFile(settings, "index.md", $("n-index").value.replace(/\s+$/, "") + "\n", "Notes index text");
+      await syncNotesIndex();
+      indexSay("Saved. It shows on the index in about a minute.");
+    } catch (error) { indexSay("Couldn't save: " + error.message, true); }
+  });
+
+  $("n-index-rebuild").addEventListener("click", async function () {
+    indexSay("Rebuilding…");
+
+    try {
+      await syncNotesIndex();
+      indexSay("Index rebuilt.");
+    } catch (error) { indexSay("Couldn't rebuild: " + error.message, true); }
+  });
   $("n-copy").addEventListener("click", function () {
     if (current) {
       copyToClipboard(notesAddress() + current.id).then(function (ok) { say(ok ? "Link copied." : "Press Ctrl+C to copy: " + notesAddress() + current.id, !ok); });
@@ -3869,6 +4070,7 @@ function setupNotesPane(env) {
       }
 
       drawList();
+      loadIndexText();
 
       if (!current && !title.value && !body.value) {
         blank();
@@ -4011,6 +4213,14 @@ function renderEditor() {
             <button type="button" id="n-new" class="primary">+ New note</button>
             <input id="n-filter" class="ed-filter" type="search" placeholder="Search notes" autocomplete="off">
             <div id="n-list" class="ed-notes"></div>
+            <details class="ed-details" id="n-index-box">
+              <summary>Index page text</summary>
+              <p class="hint">The writing at the top of notes.jeffnet.blog. Under it come your folders and the notes in them.</p>
+              <textarea id="n-index" rows="7"></textarea>
+              <button type="button" id="n-index-save">Save index text</button>
+              <button type="button" id="n-index-rebuild">Rebuild index</button>
+              <p class="slug-hint" id="n-index-status"></p>
+            </details>
             <div id="n-panels"></div>
           </div>
         </aside>
@@ -4091,6 +4301,8 @@ function renderEditor() {
             <label>Time <input id="n-time" type="time"></label>
             <label>Link name (optional, set once) <input id="n-slug" type="text" autocomplete="off" placeholder="random if empty"></label>
           </div>
+          <label class="ed-folder">Folder (shows on the notes index; leave empty to keep this note unlisted) <input id="n-folder" type="text" list="n-folders" autocomplete="off" placeholder="e.g. Cameras"></label>
+          <datalist id="n-folders"></datalist>
         </details>
         <p class="slug-hint" id="n-address"></p>
         <div class="editor-grid" id="n-split">
@@ -5483,6 +5695,9 @@ function handleRoute() {
   } else if (page === "write") {
     renderEditorGate();
     setActiveLink("write");
+  } else if (page === "graph" && graphPageOn()) {
+    renderGraphPage();
+    setActiveLink("graph");
   } else if (page === "projects" && projects.length > 0) {
     renderProjects();
     setActiveLink("projects");
