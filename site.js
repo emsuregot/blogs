@@ -104,6 +104,9 @@ function renderInline(text) {
   result = result.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
   result = result.replace(/\*(.+?)\*/g, "<em>$1</em>");
   result = result.replace(/~~(.+?)~~/g, "<del>$1</del>");
+  result = result.replace(/==(red|orange|yellow|green|cyan|blue|purple|pink|grey|gray):(.+?)==/g, function (m, color, text) {
+    return '<mark class="hl-' + (color === "gray" ? "grey" : color) + '">' + text + "</mark>";
+  });
   result = result.replace(/==(.+?)==/g, "<mark>$1</mark>");
 
   return result.replace(/\u0000(\d+)\u0000/g, function (match, index) {
@@ -1470,7 +1473,7 @@ function removeHomeBackground() {
     toggle.remove();
   }
 
-  document.body.classList.remove("home-video", "home-color", "home-photo");
+  document.body.classList.remove("home-video", "home-color", "home-photo", "home-plain");
   ["--bg", "--text", "--muted", "--border", "--quote"].forEach(function (name) { document.body.style.removeProperty(name); });
 }
 
@@ -1697,7 +1700,10 @@ function renderHome() {
   const minimal = homeIsMinimal();
 
   // The background: red unless you set homeBackground to another colour, or to a picture or video link.
-  const wanted = String(typeof homeBackground === "string" && homeBackground.trim() ? homeBackground : "#ff0000").trim();
+  // homeBackground = "none" (or "") gives the plain page colour (white, or matt black in dark mode) with
+  // the picture from homeImage in the middle and the links below it.
+  const plain = typeof homeBackground === "string" && /^(|none|plain)$/i.test(homeBackground.trim());
+  const wanted = plain ? "" : String(typeof homeBackground === "string" && homeBackground.trim() ? homeBackground : "#ff0000").trim();
   const isColor = wanted !== "" && !/[\/.]/.test(wanted.replace(/^(rgba?|hsla?)\(.*\)$/i, "")) ;
   const source = wanted && !isColor ? safeUrl(wanted) : "";
   const isVideo = /\.(mp4|m4v|webm|mov|ogv)(\?|#|$)/i.test(source);
@@ -1721,7 +1727,7 @@ function renderHome() {
   const pageItems = siteNav().map(function (entry) {
     return { label: entry.label, url: entry.url || "#/" + entry.route };
   });
-  const more = socialLinks.concat(feedLinks());
+  const more = sideLinks().concat(feedLinks());
 
   function big(entry) {
     const href = safeUrl(entry.url);
@@ -1732,6 +1738,80 @@ function renderHome() {
 
   function small(entry) {
     return "<li>" + linkHtml(entry.label, entry.url) + "</li>";
+  }
+
+  if (plain) {
+    document.body.classList.add("home-plain");
+
+    const recent = newestFirst(livePosts()).slice(0, 5);
+    const zone = typeof homeTimeZone === "string" && homeTimeZone ? homeTimeZone : "";
+
+    function shortDate(post) {
+      const day = post.date ? new Date(post.date + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+
+      return (day === "Invalid Date" ? post.date : day).toLowerCase();
+    }
+
+    const postsHtml = recent.map(function (post) {
+      return '<li><a class="hp-post" href="posts/' + encodeURIComponent(post.slug) + '.html"><span class="hp-post-title">' + escapeHtml(post.title || "Untitled") +
+        '</span><span class="hp-post-date">' + escapeHtml(shortDate(post)) + "</span></a>" +
+        '<p class="hp-post-excerpt">' + escapeHtml(post.excerpt || makeExcerpt(post.body || "")) + "</p></li>";
+    }).join("");
+
+    show(`
+      <div class="home-view home-plain-view">
+        <div class="hp-wrap">
+          <aside class="hp-side">
+            ${homeImage ? '<div class="hp-media">' + homeMediaHtml() + "</div>" : ""}
+            <h2 class="hp-h">elsewhere</h2>
+            <ul class="hp-small">${more.map(small).join("")}</ul>
+            ${zone ? '<p class="hp-clock" data-zone="' + escapeHtml(zone) + '"></p>' : ""}
+          </aside>
+          <section class="hp-main">
+            <h1 class="hp-title">${escapeHtml(siteName)}</h1>
+            <nav class="hp-nav" aria-label="Site links">${pageItems.map(function (entry) {
+              const href = safeUrl(entry.url);
+              const out = /^https?:\/\//i.test(href);
+
+              return '<a href="' + escapeHtml(href) + '"' + (out ? ' target="_blank" rel="noopener noreferrer"' : "") + ">" + escapeHtml(entry.label.toLowerCase()) + "</a>";
+            }).join("")}</nav>
+            <hr class="hp-rule">
+            <p class="hp-quote">${quoteHtml}</p>
+            ${postsHtml ? '<h2 class="hp-h">latest posts</h2><ul class="hp-posts">' + postsHtml + "</ul>" : ""}
+          </section>
+        </div>
+      </div>
+    `, "home");
+
+    // An optional local-time line (set homeTimeZone, such as "Asia/Kolkata", in content.js).
+    const clock = document.querySelector(".hp-clock");
+
+    if (clock) {
+      const tick = function () {
+        if (!clock.isConnected) { return; }
+
+        try {
+          clock.textContent = "time here: " + new Date().toLocaleTimeString("en-GB", { timeZone: clock.dataset.zone, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        } catch (error) { clock.textContent = ""; return; }
+
+        setTimeout(tick, 1000);
+      };
+
+      tick();
+    }
+
+    if (waiting) {
+      loadHomeQuotes().then(function () {
+        const box = document.querySelector(".hp-quote");
+
+        if (box && !box.children.length) {
+          box.innerHTML = quoteLines().map(function (line) { return "<span>" + escapeHtml(String(line)) + "</span>"; }).join("");
+        }
+      });
+    }
+
+    setTitle("");
+    return;
   }
 
   show(`
@@ -1851,17 +1931,27 @@ function postItemHtml(post) {
     : "";
   const clock = formatTime(post.date, post.time);
   const minutes = readingTime(post.body);
+  const excerpt = post.excerpt || makeExcerpt(post.body || "");
 
   return `
     <li class="post-item">
       <a class="post-row" href="${address}">
-        <span class="pr-date">${escapeHtml(day === "Invalid Date" ? post.date : day)}</span>
-        <span class="pr-time">${escapeHtml(clock)}</span>
         <span class="pr-title">${escapeHtml(post.title)}</span>
-        <span class="pr-read">${escapeHtml(minutes)}</span>
+        <span class="pr-date">${escapeHtml((day === "Invalid Date" ? post.date : day).toLowerCase())}</span>
+        <span class="pr-excerpt">${escapeHtml(excerpt)}</span>
+        <span class="pr-meta">${escapeHtml([clock, minutes].filter(Boolean).join(" · "))}</span>
       </a>
     </li>
   `;
+}
+
+// A page title, or your own picture in its place: set  const titleArt = { writing: "link-to-picture" };  in content.js.
+function viewTitleHtml(key, text) {
+  const art = typeof titleArt !== "undefined" && titleArt && typeof titleArt[key] === "string" ? titleArt[key].trim() : "";
+
+  return art
+    ? '<h1 class="view-title view-title-art"><img src="' + escapeHtml(safeUrl(art)) + '" alt="' + escapeHtml(text) + '"></h1>'
+    : '<h1 class="view-title">' + escapeHtml(text) + "</h1>";
 }
 
 // Every post on one page, newest first, grouped by year.
@@ -1937,22 +2027,37 @@ function renderWriting(category) {
   const everything = newestFirst(livePosts());
   const source = category ? everything.filter(function (post) { return post.category === category.slug; }) : everything;
 
-  // Every tag used by a post, with how many posts use it.
+  // Every tag used by a post, with how many posts use it. And the years, with how many posts each.
   const tagCounts = {};
+  const yearCounts = {};
 
   source.forEach(function (post) {
     tagList(post).forEach(function (tag) {
       tagCounts[tag] = (tagCounts[tag] || 0) + 1;
     });
+
+    const year = String(post.date || "").slice(0, 4);
+
+    if (/^\d{4}$/.test(year)) { yearCounts[year] = (yearCounts[year] || 0) + 1; }
   });
 
   const tagNames = Object.keys(tagCounts).sort();
+  const yearNames = Object.keys(yearCounts).sort().reverse();
 
   const tagBar = tagNames.length > 0
-    ? '<div class="tag-filter" id="w-tags">' +
-        '<button type="button" data-tag="" class="is-active">All</button>' +
+    ? '<h2 class="w-label">tags</h2><div class="tag-filter" id="w-tags">' +
+        '<button type="button" data-tag="" class="is-active">all</button>' +
         tagNames.map(function (name) {
-          return '<button type="button" data-tag="' + escapeHtml(name) + '">' + escapeHtml(name) + " (" + tagCounts[name] + ")</button>";
+          return '<button type="button" data-tag="' + escapeHtml(name) + '">' + escapeHtml(name) + ' <i>' + tagCounts[name] + "</i></button>";
+        }).join("") +
+      "</div>"
+    : "";
+
+  const yearBar = yearNames.length > 1
+    ? '<h2 class="w-label">archives</h2><div class="tag-filter" id="w-years">' +
+        '<button type="button" data-year="" class="is-active">all</button>' +
+        yearNames.map(function (name) {
+          return '<button type="button" data-year="' + name + '">' + name + " <i>" + yearCounts[name] + "</i></button>";
         }).join("") +
       "</div>"
     : "";
@@ -1961,28 +2066,40 @@ function renderWriting(category) {
   const intro = category && category.intro ? '<div class="list-intro"><p>' + renderInline(category.intro) + "</p></div>" : "";
 
   show(`
-    <h1 class="view-title">${escapeHtml(heading)}</h1>
+    ${viewTitleHtml(category ? "writing-" + category.slug : "writing", heading)}
     ${intro}
 
-    <div class="filter">
-      <input id="w-search" class="search-field" type="search" placeholder="Search posts" aria-label="Search posts" autocomplete="off">
-      ${tagBar}
-    </div>
+    <div class="w-layout">
+      <div class="w-main">
+        <div class="filter">
+          <input id="w-search" class="search-field" type="search" placeholder="Search posts" aria-label="Search posts" autocomplete="off">
+        </div>
 
-    <ul class="post-list" id="w-list"></ul>
-    <p class="not-found" id="w-empty" hidden>No posts match.</p>
+        <ul class="post-list" id="w-list"></ul>
+        <p class="not-found" id="w-empty" hidden>No posts match.</p>
+      </div>
+      <aside class="w-side" aria-label="Filters">
+        ${tagBar}
+        ${yearBar}
+        ${source.length > 2 ? '<h2 class="w-label">neighbourhood</h2><canvas id="w-graph" class="w-graph"></canvas>' : ""}
+      </aside>
+    </div>
   `);
 
   const search = document.getElementById("w-search");
   const list = document.getElementById("w-list");
   const empty = document.getElementById("w-empty");
   const tags = document.getElementById("w-tags");
+  const years = document.getElementById("w-years");
 
   let query = "";
   let activeTag = "";
+  let activeYear = "";
 
   function update() {
-    const matches = filterPosts(source, query, activeTag);
+    const matches = filterPosts(source, query, activeTag).filter(function (post) {
+      return !activeYear || String(post.date || "").slice(0, 4) === activeYear;
+    });
 
     list.innerHTML = matches.map(postItemHtml).join("");
     empty.textContent = source.length === 0 ? "Nothing in here yet." : "No posts match.";
@@ -1994,23 +2111,62 @@ function renderWriting(category) {
     update();
   });
 
-  if (tags) {
-    tags.addEventListener("click", function (event) {
-      if (event.target.dataset.tag === undefined) {
-        return;
-      }
+  function choose(box, attribute, set) {
+    if (!box) { return; }
 
-      activeTag = event.target.dataset.tag;
+    box.addEventListener("click", function (event) {
+      const button = event.target.closest("button");
 
-      tags.querySelectorAll("button").forEach(function (button) {
-        button.classList.toggle("is-active", button === event.target);
-      });
+      if (!button || button.dataset[attribute] === undefined) { return; }
 
+      set(button.dataset[attribute]);
+      box.querySelectorAll("button").forEach(function (other) { other.classList.toggle("is-active", other === button); });
       update();
     });
   }
 
+  choose(tags, "tag", function (value) { activeTag = value; });
+  choose(years, "year", function (value) { activeYear = value; });
+
   update();
+
+  // A small map of how the posts link to each other.
+  const canvas = document.getElementById("w-graph");
+
+  if (canvas) {
+    const nodes = source.map(function (post) {
+      return { key: post.slug, kind: "post", label: post.title || "Untitled", url: "posts/" + encodeURIComponent(post.slug) + ".html", degree: 1, post: post };
+    });
+    const byKey = {};
+    const edges = [];
+    const seen = {};
+
+    nodes.forEach(function (node) { byKey[node.key] = node; });
+    nodes.forEach(function (node) {
+      const body = node.post.body || "";
+      const pattern = /(?:posts\/([a-z0-9-]+)\.html|\[\[post:([a-z0-9-]+))/gi;
+      let match;
+
+      while ((match = pattern.exec(body))) {
+        const other = byKey[match[1] || match[2]];
+        const id = other ? [node.key, other.key].sort().join("|") : "";
+
+        if (other && other !== node && !seen[id]) {
+          seen[id] = true;
+          edges.push({ a: node, b: other });
+          node.degree += 1;
+          other.degree += 1;
+        }
+      }
+    });
+
+    createGraph({
+      canvas: canvas,
+      zoomWithKey: true,
+      open: function (node) { if (node.url) { window.location.href = node.url; } }
+    }).setData({ nodes: nodes, edges: edges });
+  }
+
   setTitle(heading);
 }
 
@@ -2136,16 +2292,15 @@ function renderProjects() {
     const description = project.description ? "<p>" + renderInline(project.description) + "</p>" : "";
 
     return `
-      <li class="post-item">
-        ${image}
-        ${tag}
-        <h2>${name}</h2>
+      <li class="post-item proj">
+        <div class="proj-head"><h2>${name}</h2>${tag}</div>
         ${description}
+        ${image}
       </li>
     `;
   });
 
-  show('<h1 class="view-title">Projects</h1><ul class="post-list project-list">' + items.join("") + "</ul>");
+  show('<h1 class="view-title">Projects</h1><h2 class="w-label">all projects</h2><ul class="post-list project-list">' + items.join("") + "</ul>");
 
   setTitle("Projects");
 }
@@ -3436,6 +3591,28 @@ function continueListOnEnter(box) {
    - Alt+Up / Alt+Down move the line (or selected lines) up and down
    - Alt+1, Alt+2, Alt+3 make the line a heading (again to take it off)
    - Ctrl+E switches between writing with the preview and writing alone (notes) */
+// Highlight colours (the Obsidian set). Plain ==text== is yellow, ==red:text== and so on are the others.
+const HL_COLORS = ["yellow", "red", "orange", "green", "cyan", "blue", "purple", "pink", "grey"];
+
+function hlPickerHtml() {
+  return '<span class="hl-picker" role="group" aria-label="Highlight colour">' + HL_COLORS.map(function (color) {
+    return '<button type="button" data-hl="' + color + '" title="Highlight ' + color + '" aria-label="Highlight ' + color + '" style="--hl: var(--hl-' + color + ')"></button>';
+  }).join("") + "</span>";
+}
+
+function highlightSelection(box, color) {
+  const open = color === "yellow" ? "==" : "==" + color + ":";
+  const from = box.selectionStart;
+  const to = box.selectionEnd;
+  const text = box.value.slice(from, to) || "highlighted";
+  const plain = text.replace(/^==(?:(?:red|orange|yellow|green|cyan|blue|purple|pink|grey|gray):)?([\s\S]*?)==$/, "$1");
+
+  box.focus();
+  box.setRangeText(open + plain + "==", from, to, "end");
+  box.setSelectionRange(from + open.length, from + open.length + plain.length);
+  box.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
 function obsidianKeys(box, options) {
   const PAIRS = { "(": ")", "[": "]", "{": "}", '"': '"', "`": "`", "*": "*", "_": "_", "~": "~" };
   const WRAP_ONLY = { "*": true, "_": true, "~": true };
@@ -3491,6 +3668,13 @@ function obsidianKeys(box, options) {
           return line.replace(/^(\s*)/, "$1- [ ] ");
         }).join("\n");
       }, true);
+      return;
+    }
+
+    // Ctrl+Shift+H: highlight the selection (yellow).
+    if (mod && event.shiftKey && key.toLowerCase() === "h") {
+      event.preventDefault();
+      highlightSelection(box, "yellow");
       return;
     }
 
@@ -4045,6 +4229,11 @@ function setupNotesPane(env) {
   const suggest = attachNoteSuggest(body, { create: true, exclude: function () { return current ? current.id : ""; }, posts: env.linkablePosts, choosePost: env.choosePost });
   continueListOnEnter(body);
   obsidianKeys(body, { togglePreview: function () { $("n-preview-toggle").click(); } });
+  $("n-tools").addEventListener("click", function (event) {
+    const dot = event.target.closest("[data-hl]");
+
+    if (dot) { highlightSelection(body, dot.dataset.hl); }
+  });
 
   const actions = {
     h: function () { lines(function (line) { return /^#{1,4}\s/.test(line) ? line.replace(/^#{1,4}\s/, "") : "## " + line; }); },
@@ -4450,6 +4639,7 @@ function renderEditor() {
             <button type="button" data-action="quote">Quote</button>
             <button type="button" data-action="bold">Bold</button>
             <button type="button" data-action="mark">Mark</button>
+            ${hlPickerHtml()}
             <button type="button" data-action="task">Tasks</button>
             <button type="button" data-action="wiki">[[ ]]</button>
             <button type="button" data-action="code">Code</button>
@@ -4502,6 +4692,7 @@ function renderEditor() {
               <button type="button" data-act="italic">Italic</button>
               <button type="button" data-act="strike">Strike</button>
               <button type="button" data-act="mark">Mark</button>
+              ${hlPickerHtml()}
               <button type="button" data-act="code">Code</button>
               <button type="button" data-act="codeblock">Code block</button>
               <button type="button" data-act="link">Link</button>
@@ -5758,6 +5949,13 @@ function renderEditor() {
   const postSuggest = attachNoteSuggest(body, { posts: linkablePosts, choosePost: choosePost });
   continueListOnEnter(body);
   obsidianKeys(body, {});
+  body.parentElement.querySelectorAll(".hl-picker").forEach(function (picker) {
+    picker.addEventListener("click", function (event) {
+      const dot = event.target.closest("[data-hl]");
+
+      if (dot) { highlightSelection(body, dot.dataset.hl); }
+    });
+  });
 
   notesPane = setupNotesPane({
     linkablePosts: linkablePosts,

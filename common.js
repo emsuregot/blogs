@@ -1204,8 +1204,20 @@ function pageUrl(hash) {
   return siteRoot + "index.html" + hash;
 }
 
+// Your links plus one to the notes site. Turn the notes link off with:  const notesLink = false;
+function sideLinks() {
+  const list = socialLinks.slice();
+  const url = typeof notesSite === "string" && notesSite.trim() ? notesSite.trim() : "https://notes.jeffnet.blog/";
+  const off = typeof notesLink !== "undefined" && notesLink === false;
+  const has = list.some(function (item) { return /notes/i.test(item.label) || String(item.url).indexOf("notes.") !== -1; });
+
+  if (!off && !has) { list.unshift({ label: "Notes", url: url }); }
+
+  return list;
+}
+
 function chromeHtml() {
-  const links = socialLinks.concat(feedLinks()).map(function (item) {
+  const links = sideLinks().concat(feedLinks()).map(function (item) {
     return "<li>" + linkHtml(item.label, item.url) + "</li>";
   });
 
@@ -2269,6 +2281,24 @@ function createGraph(options) {
 
 /* The small graph at the end of a post: the notes and posts it connects to. */
 
+function ensurePostSide(article) {
+  let side = article.querySelector(".post-side");
+
+  if (!side) {
+    side = document.createElement("aside");
+    side.className = "post-side";
+    article.appendChild(side);
+
+    const top = article.querySelector(".cover") || article.querySelector(".meta") || article.querySelector("h1");
+
+    if (top) {
+      side.style.setProperty("--links-top", top.offsetTop + top.offsetHeight + 24 + "px");
+    }
+  }
+
+  return side;
+}
+
 function showPostGraph(article) {
   const holder = document.getElementById("post-graph");
   let data = null;
@@ -2283,9 +2313,8 @@ function showPostGraph(article) {
     return;
   }
 
-  article.insertAdjacentHTML("afterend",
-    '<section class="post-graph" aria-label="Connections"><h2>Connections</h2>' +
-    '<p class="pg-note">The notes and posts this one is linked with. Drag a dot, click one to open it. Hold Ctrl and scroll to zoom.</p>' +
+  ensurePostSide(article).insertAdjacentHTML("beforeend",
+    '<section class="post-graph" aria-label="Connections"><h2 class="side-label">neighbourhood</h2>' +
     '<canvas id="pg-canvas" class="pg-canvas"></canvas></section>');
 
   const nodes = [{ key: "here", kind: "here", label: String(data.title || "This post"), url: "", degree: data.nodes.length }];
@@ -2355,15 +2384,8 @@ function addPostLinks(article) {
 
   box.className = "post-links";
   box.setAttribute("aria-label", "Links in this post");
-  box.innerHTML = '<p class="post-links-title">Links</p><ol>' + items.join("") + "</ol>";
-  article.appendChild(box);
-
-  // Beside the writing, level with the first paragraph (after the title, date and cover).
-  const top = article.querySelector(".cover") || article.querySelector(".meta") || article.querySelector("h1");
-
-  if (top) {
-    box.style.setProperty("--links-top", top.offsetTop + top.offsetHeight + 24 + "px");
-  }
+  box.innerHTML = '<h2 class="side-label">sources</h2><ol>' + items.join("") + "</ol>";
+  ensurePostSide(article).insertBefore(box, ensurePostSide(article).firstChild);
 }
 
 /* Blog post pages */
