@@ -9,7 +9,7 @@
   --border: #e4e4e0;
 
   --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --sidebar: 260px;
   --column: 640px;
@@ -2814,7 +2814,7 @@ body.is-home main.home, body.is-home main.home .view { padding-top: 0; padding-b
 .home-image, .home-stage .home-image { border-radius: 0; }
 
 .pixel-title {
-  font-family: "Press Start 2P", ui-monospace, Menlo, Consolas, monospace;
+  font-family: "Press Start 2P", "Fira Code", ui-monospace, Menlo, Consolas, monospace;
   font-weight: 400;
   font-size: clamp(1.2rem, 3.4vw, 2rem);
   letter-spacing: .04em;
@@ -3136,11 +3136,11 @@ html:has(body.home-plain), body.home-plain { overflow: auto; }
 .home-plain-view { min-height: 100svh; padding: 9vh 24px 10vh; }
 .hp-wrap { text-align: left; display: grid; grid-template-columns: 200px minmax(0, 600px); gap: 48px; width: fit-content; max-width: 100%; margin: 0 auto; align-items: start; }
 .hp-media .home-image { display: block; width: 100%; height: auto; max-height: 260px; object-fit: cover; border-radius: 0; margin: 0 0 22px; }
-.hp-h { margin: 28px 0 8px; padding-bottom: 3px; border-bottom: 1px solid var(--text); font: 400 .8rem/1.4 var(--font-mono, ui-monospace, Menlo, Consolas, monospace); letter-spacing: .04em; color: var(--muted); text-transform: lowercase; }
+.hp-h { margin: 28px 0 8px; padding-bottom: 3px; border-bottom: 1px solid var(--text); font: 400 .8rem/1.4 var(--font-mono, "Fira Code", ui-monospace, Menlo, Consolas, monospace); letter-spacing: .04em; color: var(--muted); text-transform: lowercase; }
 .hp-side .hp-h:first-child, .hp-media + .hp-h { margin-top: 0; }
 .hp-small { list-style: none; margin: 0; padding: 0; font-size: .95rem; line-height: 1.7; }
 .hp-small a { color: var(--accent); }
-.hp-clock { margin: 20px 0 0; font: .8rem var(--font-mono, ui-monospace, Menlo, Consolas, monospace); color: var(--muted); }
+.hp-clock { margin: 20px 0 0; font: .8rem var(--font-mono, "Fira Code", ui-monospace, Menlo, Consolas, monospace); color: var(--muted); }
 .hp-title { margin: 0 0 6px; font: 600 2rem/1.15 var(--font-serif); letter-spacing: -.02em; }
 .hp-nav { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 1.05rem; line-height: 1.6; }
 .hp-nav a { color: var(--accent); text-decoration: none; }
@@ -3233,11 +3233,7 @@ html:has(body.home-plain), body.home-plain { overflow: auto; }
 }
 :root[data-theme="dark"] {
   --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='1.4 0 0 0 .1  1.4 0 0 0 .1  1.4 0 0 0 .1  0 0 0 0 .07'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-<<<<<<< HEAD
-  --card-tint: rgba(255,255,255,.015);
-=======
   --card-tint: rgba(143,175,150,.045);
->>>>>>> 931f46b80b23c896e8564040873f38691e714914
 }
 @media (min-width: 900px) {
   body:not(.is-editor):not(.is-home) main:not(.home) .view {

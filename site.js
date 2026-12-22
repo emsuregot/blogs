@@ -4571,6 +4571,7 @@ function renderEditor() {
           <button type="button" class="is-on" data-tab="write" role="tab">Write</button>
           <button type="button" data-tab="graph" role="tab">Graph</button>
           <button type="button" data-tab="stats" role="tab">Analytics</button>
+          <button type="button" id="e-theme" class="ghost" title="Switch between light and dark">Theme</button>
           ${editorLoginConfig() ? '<button type="button" id="e-logout" class="ghost">Log out</button>' : ""}
         </div>
       </div>
@@ -4664,6 +4665,7 @@ function renderEditor() {
         <button type="button" id="e-delete">Delete post</button>
         <span id="e-status" class="status" role="status"></span>
         <span id="e-autosave" class="status" role="status"></span>
+        <span id="e-count" class="status"></span>
       </div>
 
 
@@ -5897,6 +5899,30 @@ function renderEditor() {
       showEditorTab(button.dataset.tab);
     }
   });
+
+  const themeButton = document.getElementById("e-theme");
+
+  if (themeButton) {
+    const label = function () { themeButton.textContent = document.documentElement.getAttribute("data-theme") === "dark" ? "Light mode" : "Dark mode"; };
+
+    label();
+    themeButton.addEventListener("click", function () { themeToggle.click(); label(); });
+  }
+
+  // Words and characters, like Obsidian's status bar.
+  const countPost = function () {
+    const box = document.getElementById("e-body");
+    const out = document.getElementById("e-count");
+
+    if (box && out) {
+      const words = box.value.trim().split(/\s+/).filter(Boolean).length;
+
+      out.textContent = words + " words · " + box.value.length + " characters";
+    }
+  };
+
+  document.addEventListener("input", function (event) { if (event.target && event.target.id === "e-body") { countPost(); } });
+  setInterval(countPost, 1500);
 
   const logout = document.getElementById("e-logout");
 

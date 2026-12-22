@@ -25,7 +25,7 @@
     (function () {
       var version = Math.floor(Date.now() / 60000);
 
-      ["style.css", "extras.css", "pages.css", "media.css", "cube-editor.css"].forEach(function (file) {
+      ["style.css", "extras.css", "pages.css", "media.css"].forEach(function (file) {
         document.write('<link rel="stylesheet" href="' + file + '?v=' + version + '">');
       });
     })();
