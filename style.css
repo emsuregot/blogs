@@ -3,10 +3,10 @@
    ========================================================================== */
 
 :root {
-  --bg: #fcfcfb;
+  --bg: #F5F1EB;
   --text: #222222;
   --muted: #6b6b68;
-  --border: #e4e4e0;
+  --border: #dcd6cb;
 
   --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
   --font-mono: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -3058,8 +3058,8 @@ body.home-color .hs-quote { color: var(--quote, #000); }
 .post-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .post-links a::after { display: none !important; }
 .post-links li span { display: block; color: var(--muted); font-size: .75rem; }
-@media (min-width: 1380px) {
-  .post-side { position: absolute; left: 100%; top: var(--links-top, 120px); width: 190px; margin: 0 0 0 48px; }
+@media (min-width: 1260px) {
+  .post-side { position: absolute; left: 100%; top: var(--links-top, 120px); width: 170px; margin: 0 0 0 62px; }
   .post-side .post-links, .post-side .post-graph { margin-top: 0; }
   .post-side .pg-canvas { height: 190px; }
 }
@@ -3197,7 +3197,7 @@ html:has(body.home-plain), body.home-plain { overflow: auto; }
 .post-side .post-links, .post-side .post-graph { margin: 0 0 28px; padding: 0; border-top: 0; }
 .side-label { margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); color: var(--muted); font: 400 .72rem var(--font-mono); letter-spacing: .04em; text-transform: lowercase; }
 .post-side .post-graph .pg-canvas { height: 220px; }
-@media (min-width: 1380px) { .post-side .post-graph .pg-canvas { height: 190px; } }
+@media (min-width: 1260px) { .post-side .post-graph .pg-canvas { height: 170px; } }
 .article .post-side h2.side-label { margin: 0 0 10px; font: 400 .72rem var(--font-mono); letter-spacing: .04em; text-transform: lowercase; }
 .post-side .post-links a { border-bottom: 0 !important; text-decoration: none; background: none; }
 
@@ -3228,8 +3228,8 @@ html:has(body.home-plain), body.home-plain { overflow: auto; }
 
 /* Grain: only on the content card (not the home page, not the editor) */
 :root {
-  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='1.4 0 0 0 -.2  1.4 0 0 0 -.2  1.4 0 0 0 -.2  0 0 0 0 .075'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  --card-tint: rgba(120,110,90,.035);
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='1.4 0 0 0 -.2  1.4 0 0 0 -.2  1.4 0 0 0 -.2  0 0 0 0 .045'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --card-tint: #F0ECE6;
 }
 :root[data-theme="dark"] {
   --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='1.4 0 0 0 .1  1.4 0 0 0 .1  1.4 0 0 0 .1  0 0 0 0 .07'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
@@ -3245,7 +3245,9 @@ html:has(body.home-plain), body.home-plain { overflow: auto; }
   }
   body:not(.is-editor):not(.is-home) main.wide .view { max-width: calc(1080px + 76px); }
 }
-@media (min-width: 1380px) { .post-side { margin-left: 86px; } }
+/* Laptop screens: the card sits toward the left so the side column fits beside it. */
+@media (min-width: 1260px) and (max-width: 1699px) { body[data-page="post"] main .view { margin-left: 40px; margin-right: auto; } }
+@media (min-width: 1700px) { .post-side { width: 190px; margin-left: 86px; } .post-side .post-graph .pg-canvas { height: 190px; } }
 
 /* Highlights: ==text== is yellow; ==red:text== and so on use the Obsidian colours. Soft tints that work on light and dark. */
 :root { --hl-amt: 26%; --hl-red: #e5484d; --hl-orange: #f76b15; --hl-yellow: #e9b100; --hl-green: #30a46c; --hl-cyan: #05a2c2; --hl-blue: #3e63dd; --hl-purple: #8e4ec6; --hl-pink: #e93d82; --hl-grey: #8b8d98; }
@@ -3256,3 +3258,6 @@ mark.hl-cyan { --hl: var(--hl-cyan); } mark.hl-blue { --hl: var(--hl-blue); } ma
 .hl-picker { display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; }
 .hl-picker button { width: 18px; height: 18px; min-width: 0; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: color-mix(in srgb, var(--hl) 70%, transparent); cursor: pointer; }
 .hl-picker button:hover { transform: scale(1.15); border-color: var(--text); }
+
+/* Post header bar, like a digital garden: a ruled strip with the date and reading time */
+.article .meta { margin: 0 0 32px; padding: 8px 0; border-top: 1px solid var(--text); border-bottom: 1px solid var(--text); font: .78rem var(--font-mono); letter-spacing: .02em; }
