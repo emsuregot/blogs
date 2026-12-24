@@ -2,7 +2,7 @@
   "posts": [
     {
       "uid": "d-my1meqet9rbpb",
-      "edited": "2026-12-24T13:55:58.112Z",
+      "edited": "2026-12-24T14:08:08.421Z",
       "slug": "",
       "title": "doomsday",
       "date": "2026-12-24",
@@ -13,23 +13,7 @@
       "category": "",
       "theme": null,
       "draft": false,
-      "body": "https://jeffnet.blog/images/2026-12/p1020009.jpg\n![](https://jeffnet.blog/images/2026-12/p1020002.jpg)\n![](https://jeffnet.blog/images/2026-12/p1020003.jpg)\n![](https://jeffnet.blog/images/2026-12/p1020005.jpg)\n![](https://jeffnet.blog/images/2026-12/p1020007.jpg)\n![](https://jeffnet.blog/images/2026-12/p1020010.jpg)\n![](https://jeffnet.blog/images/2026-12/p1020013.jpg)\n![](https://jeffnet.blog/images/2026-12/p1020015.jpg)\n![](https://jeffnet.blog/images/2026-12/p1020017.jpg)\n\n",
-      "dirty": true
-    },
-    {
-      "uid": "d-mxwpfut6p0gnb",
-      "edited": "2026-12-21T03:19:07.496Z",
-      "slug": "",
-      "title": "Building my own productivity sphere.",
-      "date": "2026-12-21",
-      "time": "08:47",
-      "cover": "",
-      "excerpt": "",
-      "tags": "programming, tech, project",
-      "category": "blogs",
-      "theme": null,
-      "draft": false,
-      "body": "",
+      "body": "![](https://jeffnet.blog/images/2026-12/p1020009.jpg)\n![](https://jeffnet.blog/images/2026-12/p1020002.jpg)\n![](https://jeffnet.blog/images/2026-12/p1020003.jpg)\n![](https://jeffnet.blog/images/2026-12/p1020005.jpg)\n![](https://jeffnet.blog/images/2026-12/p1020007.jpg)\n![](https://jeffnet.blog/images/2026-12/p1020010.jpg)\n![](https://jeffnet.blog/images/2026-12/p1020013.jpg)\n![](https://jeffnet.blog/images/2026-12/p1020015.jpg)\n![](https://jeffnet.blog/images/2026-12/p1020017.jpg)\n\n",
       "dirty": true
     },
     {
@@ -57,6 +41,22 @@
       },
       "draft": false,
       "body": "Will be writing soon........",
+      "dirty": true
+    },
+    {
+      "uid": "d-mxwpfut6p0gnb",
+      "edited": "2026-12-21T03:19:07.496Z",
+      "slug": "",
+      "title": "Building my own productivity sphere.",
+      "date": "2026-12-21",
+      "time": "08:47",
+      "cover": "",
+      "excerpt": "",
+      "tags": "programming, tech, project",
+      "category": "blogs",
+      "theme": null,
+      "draft": false,
+      "body": "",
       "dirty": true
     }
   ]
