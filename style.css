@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@300..500&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Noto+Serif:wdth,wght@62.5..100,400..700&family=Inter:wght@300..500&display=swap");
 /* ==========================================================================
    Theme
    ========================================================================== */
@@ -3327,7 +3327,7 @@ mark.hl-cyan { --hl: var(--hl-cyan); } mark.hl-blue { --hl: var(--hl-blue); } ma
 
 /* Typography for the app layout: a display serif for headings, a quiet sans for reading */
 @media (min-width: 1100px) {
-  body.post-app { --pa-display: "IM Fell English", "Iowan Old Style", Georgia, serif; --pa-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body.post-app { --pa-display: "Noto Serif", Georgia, serif; --pa-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; }
   body.post-app main#app > .view { font-family: var(--pa-sans); font-size: 1.0625rem; line-height: 1.8; font-weight: 400; letter-spacing: -.005em; }
   body.post-app .view p, body.post-app .view li { color: color-mix(in srgb, var(--text) 90%, var(--bg)); }
   body.post-app .view h1, body.post-app .view .view-title { margin: 0 0 18px; font: 400 3.1rem/1.08 var(--pa-display); letter-spacing: -.01em; text-transform: none; color: var(--text); }
@@ -3350,4 +3350,14 @@ mark.hl-cyan { --hl: var(--hl-cyan); } mark.hl-blue { --hl: var(--hl-blue); } ma
   .pa-cited ul { margin: 0; padding: 0; list-style: none; }
   .pa-cited li a { display: block; padding: 5px 0; font-size: 1.02rem; line-height: 1.35; color: var(--text); text-decoration: none; }
   .pa-cited li a:hover { color: var(--accent); }
+}
+
+@media (min-width: 1100px) {
+  body.post-app .view h1, body.post-app .view .view-title, body.post-app .view h2:not(.w-label):not(.side-label):not(.post-links-title),
+  body.post-app .view h3, body.post-app .pa-trail, body.post-app .pa-explore summary, body.post-app .pa-explore li a, body.post-app .pa-cited li a, body.post-app .pa-tl li span { font-stretch: 75%; font-variation-settings: "wdth" 75; }
+  body.post-app .view h1, body.post-app .view .view-title { font-weight: 500; font-size: 3rem; line-height: 1.12; }
+  body.post-app .view h2:not(.w-label):not(.side-label):not(.post-links-title) { font-weight: 500; font-size: 2rem; }
+  /* Italics keep the site's own serif italic */
+  body.post-app .view h3, body.post-app .view blockquote, body.post-app .article .meta .pa-cat, body.post-app .pa-explore li.is-current a { font-family: var(--font-serif); font-stretch: 100%; font-variation-settings: normal; font-style: italic; font-weight: 400; }
+  body.post-app .view h3 { font-size: 1.5rem; }
 }
