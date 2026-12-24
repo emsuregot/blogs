@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-24T17:46:56+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-24T12:01:58Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-24T17:31:43+05:30",
   "message": "Add files via upload"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-11T19:34:28+05:30",
   "message": "added the favicons"
- },
- {
-  "date": "2026-12-11T13:05:37Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T18:35:20+05:30",
-  "message": "added graph, notes to the writings"
  }
 ]
