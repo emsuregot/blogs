@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-24T19:09:02+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-24T12:17:10Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-24T17:46:56+05:30",
   "message": "Add files via upload"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-11T14:05:10Z",
   "message": "Update site data"
- },
- {
-  "date": "2026-12-11T19:34:47+05:30",
-  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-12-11T19:34:28+05:30",
-  "message": "added the favicons"
  }
 ]
