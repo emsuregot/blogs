@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@300..500&display=swap");
 /* ==========================================================================
    Theme
    ========================================================================== */
@@ -3322,4 +3323,31 @@ mark.hl-cyan { --hl: var(--hl-cyan); } mark.hl-blue { --hl: var(--hl-blue); } ma
   body.post-app .pa-explore ul.pa-top li a { margin-left: 0; padding-left: 8px; }
   body.post-app .pa-site summary { font-size: 1rem; }
   body.post-app main#app > .view:has(.w-layout) .w-layout { grid-template-columns: minmax(0, 1fr) 170px; gap: 28px; }
+}
+
+/* Typography for the app layout: a display serif for headings, a quiet sans for reading */
+@media (min-width: 1100px) {
+  body.post-app { --pa-display: "IM Fell English", "Iowan Old Style", Georgia, serif; --pa-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body.post-app main#app > .view { font-family: var(--pa-sans); font-size: 1.0625rem; line-height: 1.8; font-weight: 400; letter-spacing: -.005em; }
+  body.post-app .view p, body.post-app .view li { color: color-mix(in srgb, var(--text) 90%, var(--bg)); }
+  body.post-app .view h1, body.post-app .view .view-title { margin: 0 0 18px; font: 400 3.1rem/1.08 var(--pa-display); letter-spacing: -.01em; text-transform: none; color: var(--text); }
+  body.post-app .view h2:not(.w-label):not(.side-label):not(.post-links-title) { margin: 56px 0 14px; padding: 0; border: 0; font: 400 2.1rem/1.2 var(--pa-display); letter-spacing: 0; text-transform: none; color: var(--text); }
+  body.post-app .view h3 { margin: 36px 0 10px; font: italic 400 1.6rem/1.25 var(--pa-display); color: var(--text); }
+  body.post-app .view .w-label { font-family: var(--font-mono); }
+  body.post-app .view blockquote { font-family: var(--pa-display); font-style: italic; }
+  body.post-app .pa-trail, body.post-app .pa-trail a, body.post-app .pa-trail span { font-family: var(--pa-display); }
+  body.post-app .pa-explore summary, body.post-app .pa-explore li a, body.post-app .pa-cited li a { font-family: var(--pa-display); }
+  body.post-app .pa-explore li a { font-size: 1.02rem; }
+  body.post-app .pa-tl li span { font-family: var(--pa-display); font-style: normal; font-size: 1.05rem; }
+
+  /* The ruled strip under the title: date | reading time | category */
+  body.post-app .article .meta { display: flex; align-items: stretch; padding: 0; border-top: 1px solid var(--text); border-bottom: 1px solid var(--text); font: .78rem var(--font-mono); }
+  body.post-app .article .meta .pa-seg { padding: 9px 14px; border-left: 1px solid var(--border); }
+  body.post-app .article .meta .pa-seg:first-child { padding-left: 2px; border-left: 0; }
+  body.post-app .article .meta .pa-cat { font: italic 1.05rem var(--pa-display); }
+
+  .pa-cited { margin: 0 0 32px; }
+  .pa-cited ul { margin: 0; padding: 0; list-style: none; }
+  .pa-cited li a { display: block; padding: 5px 0; font-size: 1.02rem; line-height: 1.35; color: var(--text); text-decoration: none; }
+  .pa-cited li a:hover { color: var(--accent); }
 }

@@ -2426,6 +2426,62 @@ function finishPostApp(article) {
       const list = text ? (new Function(text + "\n;return posts;"))() : [];
       const groups = {};
       const order = [];
+      const slug = here.replace(/\.html$/, "");
+      const me = list.filter(function (post) { return post.slug === slug; })[0];
+
+      // The date line becomes a ruled strip: date | reading time | category.
+      const meta = article.querySelector(".meta");
+
+      if (meta && !meta.querySelector(".pa-seg")) {
+        const parts = meta.textContent.split("\u00b7").map(function (part) { return part.trim(); }).filter(Boolean);
+
+        if (me && me.category) { parts.push("\u0000" + me.category); }
+
+        meta.innerHTML = parts.map(function (part) {
+          return part.charAt(0) === "\u0000" ? '<span class="pa-seg pa-cat">' + escapeHtml(part.slice(1)) + "</span>" : '<span class="pa-seg">' + escapeHtml(part) + "</span>";
+        }).join("");
+      }
+
+      const tagsOf = function (post) {
+        return (Array.isArray(post.tags) ? post.tags : String(post.tags || "").split(",")).map(function (tag) { return String(tag).trim().toLowerCase(); }).filter(Boolean);
+      };
+
+      // A post without links still gets a neighbourhood: the posts that share its category or tags.
+      if (left && me && !left.querySelector(".post-graph")) {
+        const mine = tagsOf(me);
+        let near = list.filter(function (post) {
+          return post.slug && post.slug !== slug && ((me.category && post.category === me.category) || tagsOf(post).some(function (tag) { return mine.indexOf(tag) !== -1; }));
+        }).slice(0, 10);
+
+        if (!near.length) { near = list.filter(function (post) { return post.slug && post.slug !== slug; }).slice(0, 6); }
+
+        if (near.length) {
+          left.insertAdjacentHTML("afterbegin", '<section class="post-graph" aria-label="Neighbourhood"><h2 class="side-label">neighbourhood</h2><canvas id="pa-canvas" class="pg-canvas"></canvas></section>');
+
+          const nodes = [{ key: "here", kind: "here", label: String(me.title || slug), url: "", degree: near.length }];
+          const edges = [];
+
+          near.forEach(function (post, index) {
+            const node = { key: "n" + index, kind: "post", label: String(post.title || post.slug), url: siteRoot + "posts/" + post.slug + ".html", degree: 1 };
+
+            nodes.push(node);
+            edges.push({ a: nodes[0], b: node });
+          });
+
+          createGraph({ canvas: document.getElementById("pa-canvas"), zoomWithKey: true, open: function (node) { if (node.url) { window.location.href = node.url; } } }).setData({ nodes: nodes, edges: edges });
+        }
+      }
+
+      // Cited in: the posts that link to this one.
+      const citing = list.filter(function (post) {
+        return post.slug && post.slug !== slug && ((post.body || "").indexOf("posts/" + slug + ".html") !== -1 || (post.body || "").indexOf("[[post:" + slug) !== -1);
+      });
+
+      if (citing.length) {
+        right.insertAdjacentHTML("afterbegin", '<nav class="pa-cited" aria-label="Cited in"><h2 class="side-label">cited in</h2><ul>' + citing.map(function (post) {
+          return '<li><a href="' + siteRoot + "posts/" + escapeHtml(post.slug) + '.html">' + escapeHtml(post.title || post.slug) + "</a></li>";
+        }).join("") + "</ul></nav>");
+      }
 
       list.slice().sort(function (a, b) { return String(b.date + (b.time || "")).localeCompare(String(a.date + (a.time || ""))); }).forEach(function (post) {
         if (!post.slug) { return; }
