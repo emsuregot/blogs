@@ -3332,6 +3332,11 @@ mark.hl-cyan { --hl: var(--hl-cyan); } mark.hl-blue { --hl: var(--hl-blue); } ma
   body.post-app .view p, body.post-app .view li { color: color-mix(in srgb, var(--text) 90%, var(--bg)); }
   body.post-app .view h1, body.post-app .view .view-title { margin: 0 0 18px; font: 400 3.1rem/1.08 var(--pa-display); letter-spacing: -.01em; text-transform: none; color: var(--text); }
   body.post-app .view h2:not(.w-label):not(.side-label):not(.post-links-title) { margin: 56px 0 14px; padding: 0; border: 0; font: 400 2.1rem/1.2 var(--pa-display); letter-spacing: 0; text-transform: none; color: var(--text); }
+  /* h2s that are titles of list rows (projects, friends, wishlist, gears...) stay compact */
+  body.post-app .view :is(li, [class*="-item"], [class*="-head"], [class*="-body"], .card) h2:not(.w-label):not(.side-label):not(.post-links-title) { margin: 0; font: 400 1.55rem/1.25 var(--pa-display); }
+  body.post-app .view .proj-head h2 { font-size: 1.7rem; }
+  body.post-app .view .friend-body h2 { font-size: 1.45rem; margin-bottom: 4px; }
+  body.post-app .view .project-list .post-item.proj { padding: 22px 0; }
   body.post-app .view h3 { margin: 36px 0 10px; font: italic 400 1.6rem/1.25 var(--pa-display); color: var(--text); }
   body.post-app .view .w-label { font-family: var(--font-mono); }
   body.post-app .view blockquote { font-family: var(--pa-display); font-style: italic; }
