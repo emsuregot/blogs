@@ -4267,9 +4267,14 @@ function setupNotesPane(env) {
           reader.readAsDataURL(file);
         });
 
-        await githubRequest(settings, "PUT", "img/" + name, { message: "Note picture: " + name, content: data, branch: settings.branch });
+        // Folders: img/12/2026/<note name>/picture.jpg
+        const now_ = todayLocal();
+        const noteName = slugify((current && current.id) || slug.value || title.value || "") || "no-note";
+        const where = "img/" + now_.slice(5, 7) + "/" + now_.slice(0, 4) + "/" + noteName + "/" + name;
 
-        const address = notesAddress() + "img/" + name;
+        await githubRequest(settings, "PUT", where, { message: "Note picture: " + where, content: data, branch: settings.branch });
+
+        const address = notesAddress() + where;
 
         uploaded[address] = URL.createObjectURL(file);
         block(address);
