@@ -3366,3 +3366,8 @@ mark.hl-cyan { --hl: var(--hl-cyan); } mark.hl-blue { --hl: var(--hl-blue); } ma
   body.post-app .article .meta .pa-seg { display: flex; align-items: center; min-height: 38px; padding-top: 0; padding-bottom: 0; line-height: 1.2; }
   body.post-app .article .meta .pa-cat { font-size: .95rem; font-family: var(--font-serif); }
 }
+/* Opening the menu on these pages slides it over the page instead of pushing everything sideways */
+@media (min-width: 1100px) {
+  body.post-app:not(.side-collapsed) main#app { margin-left: 0; }
+  body.post-app:not(.side-collapsed) .sidebar { z-index: 40; background: var(--bg); box-shadow: 0 0 40px rgba(0,0,0,.25); }
+}

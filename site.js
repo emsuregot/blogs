@@ -1437,6 +1437,14 @@ function applyPageApp() {
   app.appendChild(right);
   paTimeline(view, left, view);
 
+  // Some pages fill themselves in a moment later (lists, groups). Keep the timeline in step with them.
+  let pending = 0;
+
+  new MutationObserver(function () {
+    clearTimeout(pending);
+    pending = setTimeout(function () { if (view.isConnected) { paTimeline(view, left, view); } }, 250);
+  }).observe(view, { childList: true, subtree: true });
+
   const folder = function (item) {
     const open = item.children.some(function (child) { return child.route === current; });
 

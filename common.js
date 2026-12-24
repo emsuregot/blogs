@@ -2360,6 +2360,8 @@ function paTimeline(scope, left, view) {
   });
   const used = {};
 
+  Array.prototype.forEach.call(left ? left.querySelectorAll(".pa-tl") : [], function (old) { old.remove(); });
+
   if (heads.length < 2 || !left) {
     return;
   }
@@ -2394,6 +2396,9 @@ function paTimeline(scope, left, view) {
     ticks.forEach(function (tick, index) { tick.classList.toggle("is-active", index === current); });
   };
 
+  if (view.__paSpy) { view.removeEventListener("scroll", view.__paSpy); }
+
+  view.__paSpy = spy;
   view.addEventListener("scroll", spy, { passive: true });
   spy();
 
