@@ -1322,7 +1322,7 @@ async function prepareImage(file) {
 }
 
 // Sends one picture to GitHub. Returns its web address, and a local copy for the preview.
-async function uploadImage(settings, file) {
+async function uploadImage(settings, file, postName) {
   const prepared = await prepareImage(file);
   const folder = settings.folder.replace(/^\/+|\/+$/g, "");
   const prefix = folder ? folder + "/" : "";
@@ -1334,7 +1334,9 @@ async function uploadImage(settings, file) {
     stem = "image-" + Date.now().toString(36);
   }
 
-  const place = "images/" + todayLocal().slice(0, 7) + "/";
+  // Folders: images/12/2026/<post name>/picture.jpg
+  const today = todayLocal();
+  const place = "images/" + today.slice(5, 7) + "/" + today.slice(0, 4) + "/" + (slugify(postName || "") || "no-post") + "/";
   let path = place + stem + "." + prepared.extension;
   let number = 2;
 
@@ -5124,7 +5126,8 @@ function renderEditor() {
       status.textContent = "Uploading " + (i + 1) + " of " + wanted.length + "…";
 
       try {
-        const result = await uploadImage(settings, wanted[i]);
+        const current_ = state.posts[current];
+        const result = await uploadImage(settings, wanted[i], (current_ && (current_.slug || current_.title)) || "");
 
         uploaded[result.url] = result.local;
 
