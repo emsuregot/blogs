@@ -710,7 +710,7 @@ function buildPostPage(post) {
     "",
     '  <link rel="preconnect" href="https://fonts.googleapis.com">',
     '  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
-    '  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Dela+Gothic+One&display=swap" rel="stylesheet">',
+    '  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Dela+Gothic+One&family=Fira+Code:wght@400..600&display=swap" rel="stylesheet">',
     "",
     "  <!-- Loads the styles with a number that changes every minute, so updates show up by themselves. -->",
     "  <script>",
@@ -1376,7 +1376,85 @@ function show(html, mode) {
   app.innerHTML = '<div class="view">' + html + "</div>";
 
   addPageBanner();
+  applyPageApp();
 }
+
+/* Wide screens: every page is a card that scrolls by itself, with a breadcrumb bar on top,
+   a contents timeline on the left and the whole site on the right. Home and the editor stay as they are. */
+let pageAppCollapsed = false;
+
+function leavePageApp() {
+  document.body.classList.remove("post-app");
+
+  if (pageAppCollapsed) {
+    pageAppCollapsed = false;
+
+    let hidden = "0";
+
+    try { hidden = localStorage.getItem("sidebar-hidden") || "0"; } catch (error) {}
+
+    if (hidden !== "1") { document.body.classList.remove("side-collapsed"); }
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".pa-left, .pa-right"), function (node) { node.remove(); });
+}
+
+function applyPageApp() {
+  const body = document.body;
+  const view = app.querySelector(".view");
+  const wide = window.matchMedia("(min-width: 1100px)").matches;
+
+  if (!wide || !view || body.classList.contains("is-home") || body.classList.contains("is-editor")) {
+    leavePageApp();
+    return;
+  }
+
+  body.classList.add("post-app");
+
+  if (!body.classList.contains("side-collapsed")) {
+    body.classList.add("side-collapsed");
+    pageAppCollapsed = true;
+  }
+
+  const current = (window.location.hash || "#/").replace(/^#\/?/, "").split("/")[0];
+  const heading = view.querySelector("h1");
+  const trail = [{ label: "Home", href: "#/" }];
+
+  if (current === "writing" && window.location.hash.split("/")[2]) {
+    trail.push({ label: "Writing", href: "#/writing" });
+  }
+
+  trail.push({ label: heading ? heading.textContent : document.title });
+  view.insertAdjacentHTML("afterbegin", paCrumbsHtml(trail));
+  paTheme();
+
+  const left = document.createElement("aside");
+  const right = document.createElement("aside");
+
+  left.className = "pa-left";
+  right.className = "pa-right";
+  app.insertBefore(left, view);
+  app.appendChild(right);
+  paTimeline(view, left, view);
+
+  const folder = function (item) {
+    const open = item.children.some(function (child) { return child.route === current; });
+
+    return '<details class="pa-folder"' + (open ? " open" : "") + "><summary>" + escapeHtml(item.label) + "</summary><ul>" +
+      item.children.map(function (child) { return paLink(child, "li"); }).join("") + "</ul></details>";
+  };
+  const paLink = function (item, tag) {
+    const here = item.route === current;
+    const href = item.url ? item.url : "#/" + item.route;
+
+    return "<" + tag + (here ? ' class="is-current"' : "") + '><a href="' + escapeHtml(href) + '">' + escapeHtml(item.label) + "</a></" + tag + ">";
+  };
+
+  right.insertAdjacentHTML("beforeend", '<nav class="pa-explore pa-site" aria-label="Explore"><h2 class="side-label">explore</h2>' +
+    navTree().map(function (item) { return item.children ? folder(item) : '<ul class="pa-top">' + paLink(item, "li") + "</ul>"; }).join("") + "</nav>");
+}
+
+window.matchMedia("(min-width: 1100px)").addEventListener("change", function () { handleRoute(); });
 
 // The banner goes right under the page's title.
 function addPageBanner() {
@@ -6088,6 +6166,10 @@ function handleRoute() {
     removeHomeBackground();
   }
   document.body.classList.toggle("is-editor", page === "write");
+
+  if (page === "" || page === "write") {
+    leavePageApp();
+  }
 
   if (page === "") {
     renderHome();

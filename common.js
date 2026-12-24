@@ -2332,18 +2332,78 @@ function startPostApp(article) {
   const heading = article.querySelector("h1");
   const home = siteRoot + "index.html";
 
-  view.insertAdjacentHTML("afterbegin",
-    '<nav class="pa-crumbs" aria-label="Breadcrumb"><span class="pa-trail">' +
-    '<a href="' + home + '">Home</a><i>&#8250;</i><a href="' + home + '#/writing">Writing</a><i>&#8250;</i>' +
-    '<span>' + escapeHtml(heading ? heading.textContent : document.title) + "</span></span>" +
-    '<span class="pa-tools"><button type="button" id="pa-theme" title="Light or dark">&#9680;</button>' +
-    '<a href="' + home + '#/writing" title="Search posts"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg></a></span></nav>');
+  view.insertAdjacentHTML("afterbegin", paCrumbsHtml([
+    { label: "Home", href: home }, { label: "Writing", href: home + "#/writing" }, { label: heading ? heading.textContent : document.title }
+  ]));
+  paTheme();
+}
 
-  const themeButton = document.getElementById("pa-theme");
+// The breadcrumb bar at the top of the card: the trail on the left, the light/dark button on the right.
+function paCrumbsHtml(trail) {
+  return '<nav class="pa-crumbs" aria-label="Breadcrumb"><span class="pa-trail">' + trail.map(function (part) {
+    return part.href ? '<a href="' + escapeHtml(part.href) + '">' + escapeHtml(part.label) + "</a><i>&#8250;</i>" : "<span>" + escapeHtml(part.label) + "</span>";
+  }).join("") + '</span><span class="pa-tools"><button type="button" id="pa-theme" title="Light or dark">&#9680;</button></span></nav>';
+}
 
-  if (themeButton) {
-    themeButton.addEventListener("click", function () { if (themeToggle) { themeToggle.click(); } });
+function paTheme() {
+  const button = document.getElementById("pa-theme");
+
+  if (button) {
+    button.addEventListener("click", function () { if (themeToggle) { themeToggle.click(); } });
   }
+}
+
+// A timeline of the headings: a tick for each, and the one you are reading shows its name.
+function paTimeline(scope, left, view) {
+  const heads = Array.prototype.slice.call(scope.querySelectorAll("h2, h3")).filter(function (heading) {
+    return !heading.classList.contains("w-label") && !heading.classList.contains("side-label") && !heading.closest(".pa-crumbs, .w-side, .post-graph, .post-links, .comments, .newsletter");
+  });
+  const used = {};
+
+  if (heads.length < 2 || !left) {
+    return;
+  }
+
+  const items = heads.map(function (heading) {
+    if (!heading.id) {
+      const base = slugify(heading.textContent) || "section";
+      let id = base;
+      let number = 2;
+
+      while (used[id] || document.getElementById(id)) { id = base + "-" + number; number += 1; }
+
+      heading.id = id;
+    }
+
+    used[heading.id] = true;
+
+    return '<li class="lv-' + heading.tagName.toLowerCase() + '"><a href="#' + escapeHtml(heading.id) + '"><i></i><span>' + escapeHtml(heading.textContent) + "</span></a></li>";
+  });
+
+  left.insertAdjacentHTML("beforeend", '<nav class="pa-tl" aria-label="Contents"><h2 class="side-label">contents</h2><ol>' + items.join("") + "</ol></nav>");
+
+  const ticks = Array.prototype.slice.call(left.querySelectorAll(".pa-tl li"));
+  const spy = function () {
+    let current = 0;
+    const line = view.getBoundingClientRect().top + 90;
+
+    heads.forEach(function (heading, index) {
+      if (heading.getBoundingClientRect().top <= line) { current = index; }
+    });
+
+    ticks.forEach(function (tick, index) { tick.classList.toggle("is-active", index === current); });
+  };
+
+  view.addEventListener("scroll", spy, { passive: true });
+  spy();
+
+  // On other pages the links are hash routes, so scroll the card ourselves.
+  ticks.forEach(function (tick, index) {
+    tick.querySelector("a").addEventListener("click", function (event) {
+      event.preventDefault();
+      heads[index].scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+  });
 }
 
 function finishPostApp(article) {
@@ -2354,44 +2414,7 @@ function finishPostApp(article) {
   const view = article.closest(".view");
   const left = document.querySelector(".pa-left");
   const right = document.querySelector(".pa-right");
-  const heads = Array.prototype.slice.call(article.querySelectorAll("h2, h3"));
-  const used = {};
-
-  // A timeline of the headings: a tick for each, and the one you are reading shows its name.
-  if (heads.length > 1 && left) {
-    const items = heads.map(function (heading) {
-      if (!heading.id) {
-        let id = slugify(heading.textContent) || "section";
-        let number = 2;
-        const base = id;
-
-        while (used[id] || document.getElementById(id)) { id = base + "-" + number; number += 1; }
-
-        heading.id = id;
-      }
-
-      used[heading.id] = true;
-
-      return '<li class="lv-' + heading.tagName.toLowerCase() + '"><a href="#' + escapeHtml(heading.id) + '"><i></i><span>' + escapeHtml(heading.textContent) + "</span></a></li>";
-    });
-
-    left.insertAdjacentHTML("beforeend", '<nav class="pa-tl" aria-label="Contents"><h2 class="side-label">contents</h2><ol>' + items.join("") + "</ol></nav>");
-
-    const ticks = Array.prototype.slice.call(left.querySelectorAll(".pa-tl li"));
-    const spy = function () {
-      let current = 0;
-      const line = view.getBoundingClientRect().top + 90;
-
-      heads.forEach(function (heading, index) {
-        if (heading.getBoundingClientRect().top <= line) { current = index; }
-      });
-
-      ticks.forEach(function (tick, index) { tick.classList.toggle("is-active", index === current); });
-    };
-
-    view.addEventListener("scroll", spy, { passive: true });
-    spy();
-  }
+  paTimeline(article, left, view);
 
   // All posts, grouped by category, with this one marked.
   if (right) {
