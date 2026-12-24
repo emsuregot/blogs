@@ -3261,3 +3261,59 @@ mark.hl-cyan { --hl: var(--hl-cyan); } mark.hl-blue { --hl: var(--hl-blue); } ma
 
 /* Post header bar, like a digital garden: a ruled strip with the date and reading time */
 .article .meta { margin: 0 0 32px; padding: 8px 0; border-top: 1px solid var(--text); border-bottom: 1px solid var(--text); font: .78rem var(--font-mono); letter-spacing: .02em; }
+
+/* ==========================================================================
+   Post page as an app (wide screens): only the writing scrolls
+   ========================================================================== */
+@media (min-width: 1100px) {
+  body.post-app { overflow: hidden; }
+  body.post-app main#app { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 716px) minmax(190px, 1fr); column-gap: 32px; height: 100vh; padding: 0 28px; }
+  body.post-app main#app > .view { grid-column: 2; grid-row: 1; height: calc(100vh - 56px); max-width: none; margin: 28px 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: transparent transparent; scroll-behavior: smooth; }
+  body.post-app main#app > .view:hover, body.post-app main#app > .view:focus-within { scrollbar-color: var(--border) transparent; }
+  body.post-app .pa-left, body.post-app .pa-right { grid-row: 1; height: 100vh; overflow-y: auto; padding: 64px 0 40px; scrollbar-width: none; }
+  body.post-app .pa-left { grid-column: 1; justify-self: end; width: 100%; max-width: 300px; }
+  body.post-app .pa-right { grid-column: 3; justify-self: start; width: 100%; max-width: 330px; }
+  body.post-app .post-graph, body.post-app .post-links { margin: 0 0 30px; }
+  body.post-app .post-graph .pg-canvas { height: 200px; width: 100%; }
+  body.post-app .toc, body.post-app .post-side { display: none; }
+
+  /* Breadcrumb bar at the top of the card */
+  .pa-crumbs { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 28px; padding: 0 0 12px; border-bottom: 1px solid var(--text); }
+  .pa-trail { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-variant: small-caps; letter-spacing: .05em; font-size: 1.02rem; color: var(--muted); min-width: 0; }
+  .pa-trail a { color: var(--muted); text-decoration: none; }
+  .pa-trail a:hover { color: var(--text); }
+  .pa-trail i { font-style: normal; color: var(--muted); }
+  .pa-trail span { color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pa-tools { display: flex; align-items: center; gap: 4px; }
+  .pa-tools button, .pa-tools a { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--text); font-size: 1.15rem; cursor: pointer; text-decoration: none; }
+  .pa-tools a { border-color: var(--border); }
+  .pa-tools button:hover, .pa-tools a:hover { background: var(--border); }
+
+  /* Contents timeline */
+  .pa-tl ol { position: relative; margin: 6px 0 0 4px; padding: 0 0 0 0; list-style: none; border-left: 1px solid var(--muted); }
+  .pa-tl li a { display: flex; align-items: center; gap: 12px; min-height: 22px; color: var(--muted); text-decoration: none !important; border: 0 !important; }
+  .pa-tl li i { display: block; width: 9px; height: 1px; background: var(--muted); }
+  .pa-tl li.lv-h3 i { width: 5px; opacity: .7; }
+  .pa-tl li span { font: italic 1rem var(--font-serif); color: var(--text); opacity: 0; transition: opacity .15s ease; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+  .pa-tl li.is-active i { width: 16px; height: 2px; background: var(--accent); }
+  .pa-tl li.is-active span, .pa-tl li a:hover span { opacity: 1; }
+  .pa-tl li a:hover i { background: var(--text); }
+
+  /* Explore: every post, by category, with this one marked */
+  .pa-explore .pa-folder { margin: 0 0 4px; }
+  .pa-explore summary { padding: 6px 0; font: 1rem var(--font-serif); color: var(--text); cursor: pointer; list-style: none; }
+  .pa-explore summary::before { content: "\203A"; display: inline-block; width: 18px; color: var(--muted); transition: transform .15s ease; }
+  .pa-explore details[open] > summary::before { transform: rotate(90deg); }
+  .pa-explore ul { margin: 0 0 8px 6px; padding: 0 0 0 14px; list-style: none; border-left: 1px solid var(--border); }
+  .pa-explore li { margin: 0; }
+  .pa-explore li a { display: block; padding: 5px 0 5px 10px; margin-left: -15px; border-left: 2px solid transparent; font: .95rem/1.35 var(--font-serif); color: var(--muted); text-decoration: none !important; border-bottom: 0 !important; }
+  .pa-explore li a:hover { color: var(--text); }
+  .pa-explore li.is-current a { border-left-color: var(--accent); color: var(--text); font-style: italic; }
+}
+@media (min-width: 1100px) {
+  body.post-app .pa-left h2.side-label, body.post-app .pa-right h2.side-label { margin: 0 0 10px; padding: 0 0 6px; border: 0; border-bottom: 1px solid var(--border); color: var(--muted); font: 400 .72rem var(--font-mono); letter-spacing: .04em; text-transform: lowercase; }
+  body.post-app .pa-left .post-graph, body.post-app .pa-right .post-links, body.post-app .pa-tl, body.post-app .pa-explore { border-top: 0; padding-top: 0; margin-top: 0; }
+  body.post-app .pa-tl { margin-bottom: 30px; }
+  body.post-app .post-links ol { margin: 0; padding: 0; list-style: none; }
+}
+@media (min-width:1100px){ .pa-tools button { font-size: 1.5rem; line-height: 1; } }

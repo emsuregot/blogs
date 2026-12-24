@@ -1459,7 +1459,7 @@ const SITE_THEMES = {
 const SITE_FONTS = {
   serif: "",
   sans: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-  mono: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+  mono: "'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
   georgia: 'Georgia, "Times New Roman", serif',
   special: '"Special Elite", "Courier New", Courier, monospace'
 };
@@ -1504,7 +1504,7 @@ function customColors(page, text) {
 // plain tables and accordions, and a small picture beside the intro. Chosen per post in the theme panel.
 function docLayoutCss(area) {
   const A = area;
-  const MONO = "var(--font-mono, ui-monospace, Menlo, Consolas, monospace)";
+  const MONO = "var(--font-mono, 'Fira Code', ui-monospace, Menlo, Consolas, monospace)";
 
   return [
     A + " h1{letter-spacing:-.055em;font-size:clamp(2.2rem,6vw,3.6rem);line-height:1.07;margin:6px 0 16px}",
@@ -2299,6 +2299,143 @@ function ensurePostSide(article) {
   return side;
 }
 
+/* ==========================================================================
+   Post page as an app (wide screens): the page itself stays still, only the writing scrolls.
+   Left: neighbourhood graph and a contents timeline. Right: sources and an explore list of all posts.
+   ========================================================================== */
+
+function postAppColumn(side) {
+  return document.body.classList.contains("post-app") ? document.querySelector(".pa-" + side) : null;
+}
+
+function startPostApp(article) {
+  const wide = window.matchMedia("(min-width: 1100px)");
+  const app = document.getElementById("app");
+  const view = app ? app.querySelector(".view") : null;
+
+  if (!wide.matches || !view || document.body.classList.contains("post-app")) {
+    return;
+  }
+
+  document.body.classList.add("post-app", "side-collapsed");
+
+  const left = document.createElement("aside");
+  const right = document.createElement("aside");
+
+  left.className = "pa-left";
+  right.className = "pa-right";
+  app.insertBefore(left, view);
+  app.appendChild(right);
+
+  wide.addEventListener("change", function () { location.reload(); });
+
+  const heading = article.querySelector("h1");
+  const home = siteRoot + "index.html";
+
+  view.insertAdjacentHTML("afterbegin",
+    '<nav class="pa-crumbs" aria-label="Breadcrumb"><span class="pa-trail">' +
+    '<a href="' + home + '">Home</a><i>&#8250;</i><a href="' + home + '#/writing">Writing</a><i>&#8250;</i>' +
+    '<span>' + escapeHtml(heading ? heading.textContent : document.title) + "</span></span>" +
+    '<span class="pa-tools"><button type="button" id="pa-theme" title="Light or dark">&#9680;</button>' +
+    '<a href="' + home + '#/writing" title="Search posts"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg></a></span></nav>');
+
+  const themeButton = document.getElementById("pa-theme");
+
+  if (themeButton) {
+    themeButton.addEventListener("click", function () { if (themeToggle) { themeToggle.click(); } });
+  }
+}
+
+function finishPostApp(article) {
+  if (!document.body.classList.contains("post-app")) {
+    return;
+  }
+
+  const view = article.closest(".view");
+  const left = document.querySelector(".pa-left");
+  const right = document.querySelector(".pa-right");
+  const heads = Array.prototype.slice.call(article.querySelectorAll("h2, h3"));
+  const used = {};
+
+  // A timeline of the headings: a tick for each, and the one you are reading shows its name.
+  if (heads.length > 1 && left) {
+    const items = heads.map(function (heading) {
+      if (!heading.id) {
+        let id = slugify(heading.textContent) || "section";
+        let number = 2;
+        const base = id;
+
+        while (used[id] || document.getElementById(id)) { id = base + "-" + number; number += 1; }
+
+        heading.id = id;
+      }
+
+      used[heading.id] = true;
+
+      return '<li class="lv-' + heading.tagName.toLowerCase() + '"><a href="#' + escapeHtml(heading.id) + '"><i></i><span>' + escapeHtml(heading.textContent) + "</span></a></li>";
+    });
+
+    left.insertAdjacentHTML("beforeend", '<nav class="pa-tl" aria-label="Contents"><h2 class="side-label">contents</h2><ol>' + items.join("") + "</ol></nav>");
+
+    const ticks = Array.prototype.slice.call(left.querySelectorAll(".pa-tl li"));
+    const spy = function () {
+      let current = 0;
+      const line = view.getBoundingClientRect().top + 90;
+
+      heads.forEach(function (heading, index) {
+        if (heading.getBoundingClientRect().top <= line) { current = index; }
+      });
+
+      ticks.forEach(function (tick, index) { tick.classList.toggle("is-active", index === current); });
+    };
+
+    view.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
+
+  // All posts, grouped by category, with this one marked.
+  if (right) {
+    const here = location.pathname.split("/").pop();
+
+    fetch(siteRoot + "posts.js?v=" + Math.floor(Date.now() / 60000)).then(function (response) {
+      return response.ok ? response.text() : "";
+    }).then(function (text) {
+      const list = text ? (new Function(text + "\n;return posts;"))() : [];
+      const groups = {};
+      const order = [];
+
+      list.slice().sort(function (a, b) { return String(b.date + (b.time || "")).localeCompare(String(a.date + (a.time || ""))); }).forEach(function (post) {
+        if (!post.slug) { return; }
+
+        const name = post.category ? String(post.category) : "Posts";
+
+        if (!groups[name]) { groups[name] = []; order.push(name); }
+
+        groups[name].push(post);
+      });
+
+      if (!order.length) { return; }
+
+      const html = order.map(function (name) {
+        const mine = groups[name].some(function (post) { return post.slug + ".html" === here; });
+
+        return '<details class="pa-folder"' + (mine || order.length === 1 ? " open" : "") + "><summary>" + escapeHtml(name) + "</summary><ul>" +
+          groups[name].map(function (post) {
+            const current = post.slug + ".html" === here;
+
+            return '<li' + (current ? ' class="is-current"' : "") + '><a href="' + siteRoot + "posts/" + escapeHtml(post.slug) + '.html">' + escapeHtml(post.title || post.slug) + "</a></li>";
+          }).join("") + "</ul></details>";
+      }).join("");
+
+      right.insertAdjacentHTML("beforeend", '<nav class="pa-explore" aria-label="Explore"><h2 class="side-label">explore</h2>' + html + "</nav>");
+
+      const current = right.querySelector(".is-current");
+
+      if (current) { current.scrollIntoView({ block: "center" }); }
+    }).catch(function () {});
+  }
+}
+
 function showPostGraph(article) {
   const holder = document.getElementById("post-graph");
   let data = null;
@@ -2313,7 +2450,7 @@ function showPostGraph(article) {
     return;
   }
 
-  ensurePostSide(article).insertAdjacentHTML("beforeend",
+  (postAppColumn("left") || ensurePostSide(article)).insertAdjacentHTML("beforeend",
     '<section class="post-graph" aria-label="Connections"><h2 class="side-label">neighbourhood</h2>' +
     '<canvas id="pg-canvas" class="pg-canvas"></canvas></section>');
 
@@ -2385,7 +2522,9 @@ function addPostLinks(article) {
   box.className = "post-links";
   box.setAttribute("aria-label", "Links in this post");
   box.innerHTML = '<h2 class="side-label">sources</h2><ol>' + items.join("") + "</ol>";
-  ensurePostSide(article).insertBefore(box, ensurePostSide(article).firstChild);
+  const column = postAppColumn("right") || ensurePostSide(article);
+
+  column.insertBefore(box, column.firstChild);
 }
 
 /* Blog post pages */
@@ -2419,12 +2558,17 @@ if (document.body.dataset.page === "post") {
   }
 
   if (article && !notYet) {
+    startPostApp(article);
     showPostGraph(article);
   }
 
   if (!notYet) {
     addTableOfContents(article);
     addPostLinks(article);
+  }
+
+  if (article && !notYet) {
+    finishPostApp(article);
   }
 
   // Posts have their own cover picture, so a banner is only added if "post" is set in "banners".
