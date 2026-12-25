@@ -24,9 +24,9 @@ const posts = [
   {
     slug: "doomsday-damnday",
     title: "doomsday - damnday",
-    date: "2026-12-24",
+    date: "2026-12-25",
     category: "blogs",
-    time: "19:21",
+    time: "10:36",
     cover: "https://jeffnet.blog/images/12/2026/doomsday-damnday/instagramartboard-6.jpg",
     tags: ["personal","friends","school"],
     body: `
@@ -77,18 +77,6 @@ But I hope we find our way back to each other, sit in that theatre once again, a
   },
 
   {
-    slug: "suffering-from-grades",
-    title: "Suffering from grades",
-    date: "2026-12-15",
-    category: "blogs",
-    time: "22:13",
-    theme: {"preset":"custom","font":"auto","heading":"","layout":"doc","colors":{"lightBg":"#fcfcfb","lightText":"#b4b801","darkBg":"#000000","darkText":"#ffff80"}},
-    body: `
-Will be writing soon........
-    `
-  },
-
-  {
     slug: "building-my-own-productivity-sphere",
     title: "Building my own productivity sphere.",
     date: "2026-12-21",
@@ -96,7 +84,7 @@ Will be writing soon........
     time: "08:47",
     tags: ["programming","tech","project"],
     body: `
-
+will write about [[raybear|raybear]] and how i removed [[post:yasb-config-new|Yasb]]
     `
   },
 
