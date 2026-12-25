@@ -2551,7 +2551,9 @@ function dismissLightbox() {
       return;
     }
 
-    history.replaceState(null, "", "#/photos");
+    const home = lightboxItems[lightboxIndex] ? albumOfIndex(lightboxItems[lightboxIndex]._i) : null;
+
+    history.replaceState(null, "", home ? albumHash(home.key) : "#/photos");
   }
 
   closeLightbox();
@@ -2564,7 +2566,7 @@ function stepLightbox(step) {
   showLightboxPhoto();
 
   if (lightboxBase === "photos") {
-    history.replaceState(null, "", photoHash(lightboxIndex));
+    history.replaceState(null, "", photoHash(lightboxItems[lightboxIndex]._i));
   }
 }
 
@@ -2599,7 +2601,7 @@ async function copyText(text) {
 // Share sheet on phones, copied link on computers.
 async function shareLightboxPhoto(button) {
   const photo = lightboxItems[lightboxIndex];
-  const url = window.location.href.split("#")[0] + photoHash(lightboxIndex);
+  const url = window.location.href.split("#")[0] + photoHash(photo._i);
   const title = (photo.caption || "Photo") + " | " + siteName;
 
   if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
@@ -2650,12 +2652,19 @@ function openPhotoFromHash(raw) {
     return;
   }
 
-  openLightbox(index, photoList(), "photos");
+  const album = albumOfIndex(index);
+  const items = album ? album.photos : photoList().map(function (p, n) { return Object.assign({}, p, { _i: n }); });
+
+  openLightbox(Math.max(0, items.map(function (p) { return p._i; }).indexOf(index)), items, "photos");
 }
 
 function openPhotoFromGrid(index) {
   history.pushState(null, "", photoHash(index));
-  openLightbox(index, photoList(), "photos");
+
+  const album = albumOfIndex(index);
+  const items = album.photos;
+
+  openLightbox(items.map(function (p) { return p._i; }).indexOf(index), items, "photos");
   lightboxPushed = true;
 }
 
@@ -2675,31 +2684,144 @@ document.addEventListener("keydown", function (event) {
   }
 });
 
-function renderPhotos() {
-  const figures = photoList().map(function (photo, index) {
+/* Albums. A picture belongs to the album named in its "album" field in content.js. Pictures that add
+   themselves are sorted by their folder: images/12/2026/<post name>/x.jpg is the album "<post name>". */
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function prettyAlbumName(text) {
+  const clean = String(text || "").replace(/[-_]+/g, " ").trim();
+
+  return clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : "Other";
+}
+
+function photoAlbumOf(photo) {
+  if (photo.album) {
+    const title = String(photo.album).trim();
+
+    return { key: slugify(title) || "other", title: title, sub: "" };
+  }
+
+  let dir = "";
+
+  try {
+    const path = decodeURIComponent(String(photo.url)).split("?")[0];
+    const folder = typeof autoPhotoSettings === "function" && autoPhotoSettings() ? autoPhotoSettings().folder : "images";
+    const at = path.indexOf("/" + folder + "/");
+
+    if (at !== -1) {
+      dir = path.slice(at + folder.length + 2).split("/").slice(0, -1).join("/");
+    }
+  } catch (error) {
+    dir = "";
+  }
+
+  let match = dir.match(/^(\d{2})\/(\d{4})\/(.+)$/);
+
+  if (match) {
+    return { key: slugify(match[3]) || "other", title: prettyAlbumName(match[3].split("/").pop()), sub: MONTH_NAMES[Number(match[1]) - 1] + " " + match[2] };
+  }
+
+  match = dir.match(/^(\d{4})-(\d{2})(?:\/(.+))?$/);
+
+  if (match) {
+    const month = MONTH_NAMES[Number(match[2]) - 1] + " " + match[1];
+
+    return match[3]
+      ? { key: slugify(match[3]) || "other", title: prettyAlbumName(match[3].split("/").pop()), sub: month }
+      : { key: "month-" + match[1] + "-" + match[2], title: month, sub: "" };
+  }
+
+  if (dir) {
+    return { key: slugify(dir) || "other", title: prettyAlbumName(dir.split("/").pop()), sub: "" };
+  }
+
+  return { key: "other", title: "Other", sub: "" };
+}
+
+// All albums, in the order their first picture appears (newest first), "Other" last.
+function photoAlbums() {
+  const byKey = {};
+  const order = [];
+
+  photoList().forEach(function (photo, index) {
+    const info = photoAlbumOf(photo);
+
+    if (!byKey[info.key]) {
+      byKey[info.key] = { key: info.key, title: info.title, sub: info.sub, photos: [] };
+      order.push(info.key);
+    }
+
+    byKey[info.key].photos.push(Object.assign({}, photo, { _i: index }));
+  });
+
+  return order.map(function (key) { return byKey[key]; }).sort(function (a, b) {
+    return (a.key === "other") - (b.key === "other");
+  });
+}
+
+function albumHash(key) {
+  return "#/photos/album/" + encodeURIComponent(key);
+}
+
+function albumOfIndex(index) {
+  return photoAlbums().filter(function (album) {
+    return album.photos.some(function (photo) { return photo._i === index; });
+  })[0] || null;
+}
+
+function renderPhotos(albumKey) {
+  const albums = photoAlbums();
+  const album = albumKey ? albums.filter(function (a) { return a.key === albumKey; })[0] : null;
+
+  if (album) {
+    const figures = album.photos.map(function (photo, position) {
+      return (
+        '<figure class="photo">' +
+          '<a href="' + photoHash(photo._i) + '" data-index="' + photo._i + '" aria-label="Open photo ' + (position + 1) + '">' +
+            imageHtml(photo.caption || "", photo.url) +
+          "</a>" +
+        "</figure>"
+      );
+    });
+
+    show(
+      '<p class="phalbum-back"><a href="#/photos">&larr; all albums</a></p>' +
+      '<h1 class="view-title">' + escapeHtml(album.title) + "</h1>" +
+      '<p class="phalbum-sub">' + escapeHtml([album.sub, album.photos.length + (album.photos.length === 1 ? " photo" : " photos")].filter(Boolean).join(" · ")) + "</p>" +
+      '<div class="photo-grid" id="photo-grid" data-album="' + escapeHtml(album.key) + '">' + figures.join("") + "</div>", "wide");
+
+    document.getElementById("photo-grid").addEventListener("click", function (event) {
+      const link = event.target.closest("a");
+
+      // A click with Ctrl, Cmd or Shift is left alone, so "open in a new tab" still works.
+      if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+
+      event.preventDefault();
+      openPhotoFromGrid(Number(link.dataset.index));
+    });
+
+    setTitle(album.title + " | Photos");
+    return;
+  }
+
+  const cards = albums.map(function (a) {
+    const cover = a.photos[0];
+    const stack = a.photos.slice(1, 3).map(function (photo, n) {
+      return '<span class="phalbum-peek p' + (n + 1) + '"><img src="' + escapeHtml(safeUrl(photo.url)) + '" alt="" loading="lazy"></span>';
+    }).join("");
+
     return (
-      '<figure class="photo">' +
-        '<a href="' + photoHash(index) + '" data-index="' + index + '" aria-label="Open photo ' + (index + 1) + '">' +
-          imageHtml(photo.caption || "", photo.url) +
-        "</a>" +
-      "</figure>"
+      '<li class="phalbum"><a href="' + albumHash(a.key) + '">' +
+        '<span class="phalbum-cover">' + stack + '<img src="' + escapeHtml(safeUrl(cover.url)) + '" alt="' + escapeHtml(cover.caption || a.title) + '" loading="lazy"></span>' +
+        '<span class="phalbum-title">' + escapeHtml(a.title) + "</span>" +
+        '<span class="phalbum-meta">' + escapeHtml([a.sub, a.photos.length + (a.photos.length === 1 ? " photo" : " photos")].filter(Boolean).join(" · ")) + "</span>" +
+      "</a></li>"
     );
   });
 
-  show('<h1 class="view-title">Photos</h1><div class="photo-grid" id="photo-grid">' + figures.join("") + "</div>", "wide");
-
-  document.getElementById("photo-grid").addEventListener("click", function (event) {
-    const link = event.target.closest("a");
-
-    // A click with Ctrl, Cmd or Shift is left alone, so "open in a new tab" still works.
-    if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-      return;
-    }
-
-    event.preventDefault();
-    openPhotoFromGrid(Number(link.dataset.index));
-  });
-
+  show('<h1 class="view-title">Photos</h1><ul class="phalbum-grid" id="photo-albums" data-album="">' + cards.join("") + "</ul>", "wide");
   setTitle("Photos");
 }
 
@@ -6221,17 +6343,35 @@ function handleRoute() {
     renderProjects();
     setActiveLink("projects");
   } else if (page === "photos" && (photoList().length > 0 || autoPhotoSettings())) {
-    // Going between a photo and the grid leaves the grid where it is.
-    const gridShown = Boolean(document.getElementById("photo-grid"));
+    // Going between a photo and its album leaves the album where it is.
+    let wanted = "";
+    let openId = "";
 
-    if (!gridShown) {
-      renderPhotos();
+    if (parts[1] === "album") {
+      try { wanted = decodeURIComponent(parts[2] || ""); } catch (error) { wanted = ""; }
+    } else if (parts[1]) {
+      let id = parts[1];
+
+      try { id = decodeURIComponent(id); } catch (error) { /* a broken address matches nothing */ }
+
+      const found = photoKeys().indexOf(id);
+      const home = found === -1 ? null : albumOfIndex(found);
+
+      wanted = home ? home.key : "";
+      openId = parts[1];
+    }
+
+    const shown = document.getElementById("photo-grid") || document.getElementById("photo-albums");
+    const same = Boolean(shown) && shown.dataset.album === wanted;
+
+    if (!same) {
+      renderPhotos(wanted);
     }
 
     setActiveLink("photos");
-    openPhotoFromHash(parts[1]);
+    openPhotoFromHash(openId);
 
-    if (gridShown) {
+    if (same) {
       return;
     }
   } else if (mediaSettings() && mediaRoute(page)) {
@@ -6323,11 +6463,13 @@ function refreshAutoPhotos() {
       return;
     }
 
-    const grid = document.getElementById("photo-grid");
+    ["photo-grid", "photo-albums"].forEach(function (name) {
+      const grid = document.getElementById(name);
 
-    if (grid) {
-      grid.removeAttribute("id");
-    }
+      if (grid) {
+        grid.removeAttribute("id");
+      }
+    });
 
     handleRoute();
   });

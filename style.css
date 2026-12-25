@@ -3406,3 +3406,22 @@ body.imgview-open { overflow: hidden; }
 .images.gallery img { width: 100%; height: auto; aspect-ratio: auto; object-fit: initial; }
 .images.gallery figcaption { margin-top: 6px; }
 @media (max-width: 600px) { .images.gallery, .images.gallery:has(> figure:nth-child(3):last-child) { column-count: 2; column-gap: 10px; } .images.gallery figure { margin-bottom: 10px; } }
+
+/* Photo albums */
+.phalbum-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 30px 22px; margin: 40px 0 0; padding: 0; list-style: none; }
+.phalbum a { display: block; color: inherit; text-decoration: none; }
+.phalbum-cover { position: relative; display: block; aspect-ratio: 4 / 3; margin: 0 8px 14px 0; }
+.phalbum-cover > img { position: relative; z-index: 3; display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 4px; box-shadow: 0 1px 0 var(--border); transition: transform .25s ease; }
+.phalbum-peek { position: absolute; inset: 0; z-index: 1; border-radius: 4px; overflow: hidden; border: 3px solid var(--bg); transition: transform .25s ease; }
+.phalbum-peek img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.phalbum-peek.p1 { z-index: 2; transform: translate(7px, -6px) rotate(2deg); }
+.phalbum-peek.p2 { z-index: 1; transform: translate(14px, -11px) rotate(4deg); opacity: .85; }
+.phalbum:hover .phalbum-cover > img { transform: translateY(2px); }
+.phalbum:hover .phalbum-peek.p1 { transform: translate(9px, -9px) rotate(3deg); }
+.phalbum:hover .phalbum-peek.p2 { transform: translate(18px, -15px) rotate(6deg); }
+.phalbum-title { display: block; font-size: 1.15rem; line-height: 1.3; }
+.phalbum-meta { display: block; margin-top: 2px; color: var(--muted); font: .74rem var(--font-mono); text-transform: lowercase; }
+.phalbum-back { margin: 0 0 10px; font: .8rem var(--font-mono); }
+.phalbum-back a { color: var(--muted); text-decoration: none; }
+.phalbum-back a:hover { color: var(--accent); }
+.phalbum-sub { margin: -6px 0 22px; color: var(--muted); font: .8rem var(--font-mono); text-transform: lowercase; }
