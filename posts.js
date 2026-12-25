@@ -22,6 +22,85 @@
 
 const posts = [
   {
+    slug: "doomsday-damnday",
+    title: "doomsday - damnday",
+    date: "2026-12-24",
+    category: "blogs",
+    time: "19:21",
+    cover: "https://jeffnet.blog/images/12/2026/doomsday-damnday/instagramartboard-6.jpg",
+    tags: ["personal","friends","school"],
+    body: `
+## Prelude
+
+I was excited as hell about it. I'd been waiting for so long, and I really wanted to see my old superheroes back on the big screen.
+
+It was the last day of my second pre-board exams (sigh). We were all excited about the movie, but perhaps even more about spending time together and doing all sorts of crazy stuff, lol.
+
+## The last screening
+
+By the time school ended, it was already \`2:40pm\`. I'd told Mom not to cook lunch for me since I'd be eating with my mates.
+
+
+
+![Mexican shawarma](https://jeffnet.blog/images/12/2026/doomsday/img-2005.jpg)
+
+The movie was at \`3:20 PM\`, and it was the last screening in our city. It only stayed in theatres for five days because of the small audience here. A shame, honestly.
+
+The movie was an absolute rollercoaster. Everything was great except for the pacing. It felt a little too short, but never mind.
+
+## Walk and Walk
+
+Afterwards, we decided to walk to our food spot, which was about a kilometre away. We walked, talked, laughed, had shawarma, and a few more friends eventually joined us.
+
+It was a perfect night in *a perfect December*.
+
+Between all the studies, exams, and worries about the future, it was nice to have a little time to simply exist and enjoy the moment.
+
+![](https://jeffnet.blog/images/2026-12/p1020009.jpg)
+![](https://jeffnet.blog/images/2026-12/p1020002.jpg)
+![](https://jeffnet.blog/images/2026-12/p1020003.jpg)
+![](https://jeffnet.blog/images/2026-12/p1020005.jpg)
+![](https://jeffnet.blog/images/2026-12/p1020007.jpg)
+![](https://jeffnet.blog/images/12/2026/doomsday/img-2004.jpg)
+![](https://jeffnet.blog/images/2026-12/p1020010.jpg)
+![](https://jeffnet.blog/images/2026-12/p1020013.jpg)
+![](https://jeffnet.blog/images/2026-12/p1020015.jpg)
+![](https://jeffnet.blog/images/2026-12/p1020017.jpg)
+Pictures taken with my new [Panasonic DMC-LS5](https://cameradecision.com/specs/Panasonic-Lumix-DMC-LS5)
+
+## Until next December
+
+I'm now looking forward to [Secret Wars](https://www.imdb.com/title/tt21361444/) next December. I don't know where we'll all be by then, what colleges we'll be attending, or how different our lives will look.
+
+But I hope we find our way back to each other, sit in that theatre once again, and close this chapter of Marvel together, perhaps closing a little chapter of our own lives, too.
+    `
+  },
+
+  {
+    slug: "suffering-from-grades",
+    title: "Suffering from grades",
+    date: "2026-12-15",
+    category: "blogs",
+    time: "22:13",
+    theme: {"preset":"custom","font":"auto","heading":"","layout":"doc","colors":{"lightBg":"#fcfcfb","lightText":"#b4b801","darkBg":"#000000","darkText":"#ffff80"}},
+    body: `
+Will be writing soon........
+    `
+  },
+
+  {
+    slug: "building-my-own-productivity-sphere",
+    title: "Building my own productivity sphere.",
+    date: "2026-12-21",
+    category: "blogs",
+    time: "08:47",
+    tags: ["programming","tech","project"],
+    body: `
+
+    `
+  },
+
+  {
     slug: "firefox-theme-and-css",
     title: "firefox theme and css",
     date: "2026-12-18",
