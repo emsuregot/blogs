@@ -1,5 +1,37 @@
 [
  {
+  "date": "2026-12-25T10:40:04+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-25T10:40:00+05:30",
+  "message": "Delete post: suffering-from-grades"
+ },
+ {
+  "date": "2026-12-25T10:39:57+05:30",
+  "message": "Update sitemap"
+ },
+ {
+  "date": "2026-12-25T10:39:55+05:30",
+  "message": "Update feed"
+ },
+ {
+  "date": "2026-12-25T10:39:53+05:30",
+  "message": "Update posts list"
+ },
+ {
+  "date": "2026-12-25T10:39:51+05:30",
+  "message": "Publish: Building my own productivity sphere."
+ },
+ {
+  "date": "2026-12-25T10:39:50+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-25T05:07:56Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-25T10:37:40+05:30",
   "message": "Save drafts"
  },
@@ -1166,37 +1198,5 @@
  {
   "date": "2026-12-12T07:53:53+05:30",
   "message": "Publish: How I built my own blog."
- },
- {
-  "date": "2026-12-12T07:53:50+05:30",
-  "message": "Publish: Samsung smx c10"
- },
- {
-  "date": "2026-12-12T07:53:47+05:30",
-  "message": "Publish: Radiohead and cigarettes"
- },
- {
-  "date": "2026-12-12T07:53:45+05:30",
-  "message": "Publish: Yasb Config (old)"
- },
- {
-  "date": "2026-12-12T07:53:42+05:30",
-  "message": "Publish: Jeffnet - Discord [info]"
- },
- {
-  "date": "2026-12-12T07:53:39+05:30",
-  "message": "Publish: Losing the Art of Reading"
- },
- {
-  "date": "2026-12-12T07:53:36+05:30",
-  "message": "Publish: yasb config - updated"
- },
- {
-  "date": "2026-12-12T02:20:28Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-12T07:50:13+05:30",
-  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
  }
 ]
