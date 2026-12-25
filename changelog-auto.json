@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-25T10:18:05+05:30",
+  "message": "Delete images/2026-12/IMG_2005.jpg"
+ },
+ {
+  "date": "2026-12-25T04:47:32Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-25T10:17:19+05:30",
   "message": "Rename IMG_2005.HEIC to IMG_2005.jpg"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-11T20:22:35+05:30",
   "message": "Publish: How I built my own blog."
- },
- {
-  "date": "2026-12-11T14:52:32Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T20:22:28+05:30",
-  "message": "Publish: Samsung smx c10"
  }
 ]
