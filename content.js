@@ -18,6 +18,7 @@ const siteName = "jeffnet";
 // (no sound, starts by itself). Keep a video small, a few megabytes at most.
 // A video file is far smaller than the same clip as a GIF, so convert GIFs if you can.
 // Leave it as "" to hide it.
+const homeStyle = "minimal";
 const homeImage = "https://ik.imagekit.io/rhs5tvh3k/videos/From%20Klickpin.com-%2018%20Stylish%20rustic%20wedding%20sign%20ideas%20that%20instantly%20upgrade%20your%20space%20style%20or%20celebration%20without%20much%20effort%20for%20anyone%20plan%20(1).mp4";
 
 // Optional, only for a video: a picture shown while it loads, and to people who have asked
