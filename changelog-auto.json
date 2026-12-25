@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-25T14:55:50+05:30",
+  "message": "Update fmt.Println message from 'Hello' to 'Goodbye'"
+ },
+ {
+  "date": "2026-12-25T09:18:56Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-25T14:48:44+05:30",
   "message": "Update content.js"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-12T08:05:06+05:30",
   "message": "Update feed"
- },
- {
-  "date": "2026-12-12T08:05:04+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-12T08:05:02+05:30",
-  "message": "Publish: test"
  }
 ]
