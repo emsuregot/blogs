@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-25T10:17:19+05:30",
+  "message": "Rename IMG_2005.HEIC to IMG_2005.jpg"
+ },
+ {
+  "date": "2026-12-25T02:52:47Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-25T08:22:34+05:30",
   "message": "Add files via upload"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-11T20:22:28+05:30",
   "message": "Publish: Samsung smx c10"
- },
- {
-  "date": "2026-12-11T20:22:20+05:30",
-  "message": "Publish: Yasb Config (old)"
- },
- {
-  "date": "2026-12-11T14:51:56Z",
-  "message": "Update site data"
  }
 ]
