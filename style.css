@@ -3425,3 +3425,19 @@ body.imgview-open { overflow: hidden; }
 .phalbum-back a { color: var(--muted); text-decoration: none; }
 .phalbum-back a:hover { color: var(--accent); }
 .phalbum-sub { margin: -6px 0 22px; color: var(--muted); font: .8rem var(--font-mono); text-transform: lowercase; }
+
+/* The editor uses the same fonts as the blog pages: condensed Noto Serif titles, Inter text, Fira Code for the small labels */
+body.is-editor { --pa-display: "Noto Serif", Georgia, serif; --pa-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; }
+body.is-editor main#app > .view, body.is-editor .editor, body.is-editor .editor input, body.is-editor .editor select, body.is-editor .editor button, body.is-editor .editor label { font-family: var(--pa-sans); }
+body.is-editor .editor textarea { font-family: var(--pa-sans); font-size: 1rem; line-height: 1.75; }
+body.is-editor .editor input, body.is-editor .editor select { font-size: .95rem; }
+body.is-editor .editor h1, body.is-editor .view-title { font: 400 2.6rem/1.1 var(--pa-display); font-stretch: 75%; font-variation-settings: "wdth" 75; letter-spacing: -.01em; text-transform: none; }
+body.is-editor .editor h2, body.is-editor .editor h3 { font-family: var(--pa-display); font-stretch: 75%; font-variation-settings: "wdth" 75; font-weight: 400; text-transform: none; }
+body.is-editor .editor .field-label, body.is-editor .editor .hint, body.is-editor .editor .slug-hint, body.is-editor #e-count { font-family: var(--font-mono); }
+body.is-editor .preview { font-family: var(--pa-sans); font-size: 1.0625rem; line-height: 1.8; }
+body.is-editor .preview :is(h1, h2) { font-family: var(--pa-display); font-stretch: 75%; font-variation-settings: "wdth" 75; font-weight: 400; letter-spacing: 0; text-transform: none; }
+body.is-editor .preview h1 { font-size: 2.6rem; line-height: 1.1; }
+body.is-editor .preview h2 { font-size: 1.9rem; line-height: 1.2; margin: 40px 0 12px; }
+body.is-editor .preview h3 { font: italic 400 1.45rem/1.25 var(--font-serif); font-stretch: 100%; font-variation-settings: normal; }
+body.is-editor .preview blockquote { font-family: var(--font-serif); font-style: italic; }
+body.is-editor .editor .hint { font-family: var(--pa-sans); font-size: .9rem; }
