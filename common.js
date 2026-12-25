@@ -2579,7 +2579,7 @@ function addPostLinks(article) {
   const items = [];
 
   article.querySelectorAll("a[href]").forEach(function (link) {
-    if (link.closest(".toc, .meta, h1, .post-links, .cover")) { return; }
+    if (link.closest(".toc, .meta, h1, .post-links, .cover, .images")) { return; }
 
     const href = link.getAttribute("href") || "";
 
