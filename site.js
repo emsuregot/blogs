@@ -6496,8 +6496,26 @@ const SHEET_NUMBERS = { year: 1, rating: 1, progress: 1, total: 1, tmdb: 1 };
 const SHEET_KEY = "jeffnet-sheets-v1";
 let sheetOriginals = null;
 
+// One sheet is enough: give its id (the long part of its address between /d/ and /edit) and share it as
+// "Anyone with the link can view". Each tab is then found by name. A full published link for a tab,
+// if you set one, is used instead.
+const SHEET_TABS = { media: "Media", wishlist: "Wishlist", gears: "Gears", bookmarks: "Bookmarks" };
+
 function sheetLinks() {
-  return typeof sheets === "undefined" || !sheets ? {} : sheets;
+  const cfg = typeof sheets === "undefined" || !sheets ? {} : sheets;
+  const links = {};
+
+  Object.keys(SHEET_TABS).forEach(function (key) {
+    if (cfg[key]) {
+      links[key] = cfg[key];
+    } else if (cfg.id) {
+      const tab = (cfg.tabs && cfg.tabs[key]) || SHEET_TABS[key];
+
+      links[key] = "https://docs.google.com/spreadsheets/d/" + encodeURIComponent(cfg.id) + "/gviz/tq?tqx=out:csv&headers=1&sheet=" + encodeURIComponent(tab);
+    }
+  });
+
+  return links;
 }
 
 function parseCsv(text) {
