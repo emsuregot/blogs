@@ -6486,6 +6486,158 @@ function refreshAutoChangelog() {
   });
 }
 
+/* ==========================================================================
+   Google Sheets: your movies, wishlist, gears and bookmarks can live in a sheet.
+   content.js has a  sheets  block with each tab's "published CSV" link. Rows from the sheet go in front of
+   the ones written in content.js (same title = the sheet wins). The last copy is kept in this browser,
+   so the pages show at once and update a moment later.
+   ========================================================================== */
+const SHEET_NUMBERS = { year: 1, rating: 1, progress: 1, total: 1, tmdb: 1 };
+const SHEET_KEY = "jeffnet-sheets-v1";
+let sheetOriginals = null;
+
+function sheetLinks() {
+  return typeof sheets === "undefined" || !sheets ? {} : sheets;
+}
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let quoted = false;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i += 1; }
+      else if (ch === '"') { quoted = false; }
+      else { cell += ch; }
+    } else if (ch === '"') {
+      quoted = true;
+    } else if (ch === ",") {
+      row.push(cell); cell = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") { i += 1; }
+      row.push(cell); cell = "";
+      rows.push(row); row = [];
+    } else {
+      cell += ch;
+    }
+  }
+
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+
+  return rows;
+}
+
+function sheetItems(csv, key) {
+  const rows = parseCsv(String(csv || "").replace(/^\ufeff/, "")).filter(function (r) {
+    return r.some(function (c) { return c.trim() !== ""; });
+  });
+
+  if (rows.length < 2) { return []; }
+
+  const head = rows[0].map(function (h) { return h.trim().toLowerCase(); });
+
+  return rows.slice(1).map(function (r) {
+    const item = {};
+
+    head.forEach(function (name, n) {
+      const value = (r[n] || "").trim();
+
+      if (!name || value === "") { return; }
+
+      if (name === "specs") {
+        item.specs = value.split(/[;,]/).map(function (x) { return x.trim(); }).filter(Boolean);
+      } else if (SHEET_NUMBERS[name] && key === "media" && isFinite(Number(value))) {
+        item[name] = Number(value);
+      } else {
+        item[name] = value;
+      }
+    });
+
+    if (key === "media" && !item.type) { item.type = "movie"; }
+    if (key === "media" && item.type) { item.type = item.type.toLowerCase(); }
+
+    return item;
+  }).filter(function (item) { return item.title; });
+}
+
+function sheetTarget(key) {
+  if (key === "media" && typeof media !== "undefined") { return media; }
+  if (key === "bookmarks" && typeof bookmarks !== "undefined") { return bookmarks; }
+
+  return typeof lists === "undefined" ? null : lists.filter(function (l) { return l.slug === key; })[0] || null;
+}
+
+function applySheets(saved) {
+  Object.keys(sheetLinks()).forEach(function (key) {
+    const target = sheetTarget(key);
+
+    if (!target) { return; }
+
+    if (!sheetOriginals) { sheetOriginals = {}; }
+    if (!sheetOriginals[key]) { sheetOriginals[key] = (target.items || []).slice(); }
+
+    const added = sheetItems((saved || {})[key], key);
+
+    if (!added.length) { target.items = sheetOriginals[key].slice(); return; }
+
+    const same = function (a, b) {
+      return String(a.title).toLowerCase() === String(b.title).toLowerCase() && (key !== "media" || !a.type || !b.type || a.type === b.type);
+    };
+
+    target.items = added.concat(sheetOriginals[key].filter(function (old) {
+      return !added.some(function (n) { return same(n, old); });
+    }));
+  });
+}
+
+function loadSheets() {
+  const links = sheetLinks();
+  const keys = Object.keys(links).filter(function (k) { return links[k]; });
+
+  if (!keys.length) { return Promise.resolve(false); }
+
+  return Promise.all(keys.map(function (key) {
+    return fetch(links[key], { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (text) { return [key, text]; })
+      .catch(function () { return [key, ""]; });
+  })).then(function (pairs) {
+    let before = {};
+    let after = {};
+
+    try { before = JSON.parse(localStorage.getItem(SHEET_KEY) || "{}"); } catch (error) { before = {}; }
+
+    pairs.forEach(function (p) { after[p[0]] = p[1] || before[p[0]] || ""; });
+
+    const changed = JSON.stringify(before) !== JSON.stringify(after);
+
+    if (changed) {
+      try { localStorage.setItem(SHEET_KEY, JSON.stringify(after)); } catch (error) { /* storage is full or off */ }
+      applySheets(after);
+    }
+
+    return changed;
+  });
+}
+
+(function startSheets() {
+  let saved = {};
+
+  try { saved = JSON.parse(localStorage.getItem(SHEET_KEY) || "{}"); } catch (error) { saved = {}; }
+
+  applySheets(saved);
+
+  loadSheets().then(function (changed) {
+    if (changed && typeof handleRoute === "function" && !document.body.classList.contains("is-editor")) {
+      handleRoute();
+    }
+  });
+})();
+
 // A link straight to one photo needs the list first, if this browser has never seen it.
 if (autoPhotoSettings() && !hadPhotoCache && window.location.hash.indexOf("#/photos/") === 0) {
   loadAutoPhotos().then(handleRoute);
