@@ -1,12 +1,4 @@
-/* ==========================================================================
-   Media page (anime, movies, books), YouTube videos in posts, and the
-   editor's date and time row. Loads after style.css, extras.css and pages.css.
-   ========================================================================== */
 
-
-/* ==========================================================================
-   YouTube videos in posts
-   ========================================================================== */
 
 .video {
   margin: 0 0 1.6em;
@@ -35,9 +27,7 @@
 }
 
 
-/* ==========================================================================
-   Editor: date and time side by side
-   ========================================================================== */
+
 
 .field-row {
   display: grid;
@@ -46,9 +36,7 @@
 }
 
 
-/* ==========================================================================
-   Media: tabs
-   ========================================================================== */
+
 
 .media-tabs {
   display: flex;
@@ -98,9 +86,7 @@
 }
 
 
-/* ==========================================================================
-   Media: posters
-   ========================================================================== */
+
 
 .poster {
   position: relative;
@@ -118,7 +104,6 @@
   object-fit: cover;
 }
 
-/* With no picture, the title is printed on a plain card. */
 .poster.is-empty {
   display: flex;
   align-items: flex-end;
@@ -152,9 +137,7 @@
 }
 
 
-/* ==========================================================================
-   Media: the grid of finished, planned and paused things
-   ========================================================================== */
+
 
 .media-grid {
   display: grid;
@@ -165,7 +148,6 @@
   list-style: none;
 }
 
-/* Posters are grey until you point at them, like the album covers on the Music page. */
 .media-grid .poster img {
   filter: grayscale(1);
   transition: filter 0.25s ease;
@@ -198,15 +180,12 @@
   line-height: 1.35;
 }
 
-/* A plain card already shows the title, so it isn't repeated underneath. */
 .poster.is-empty + .media-info .media-title {
   display: none;
 }
 
 
-/* ==========================================================================
-   Media: what you're in the middle of
-   ========================================================================== */
+
 
 .now-list {
   display: grid;
@@ -246,7 +225,6 @@
   font-size: 0.9375rem;
 }
 
-/* A small dot that slowly fades in and out, like the moving bars on the Music page. */
 .pulse {
   display: block;
   flex: none;

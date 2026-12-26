@@ -1,7 +1,3 @@
-/* ==========================================================================
-   Extra pages & custom list layouts (Art, Newsletter, Contact, Wishlist, Books, Gears)
-   ========================================================================== */
-
 /* 1. ART PAGE */
 function renderArt() {
   const settings = artSettings();
@@ -176,7 +172,6 @@ function bookmarkDomain(url) {
   }
 }
 
-// A small site icon. If it can't load, a plain letter is shown instead.
 function bookmarkIconHtml(item) {
   const letter = escapeHtml(String(item.title).trim().charAt(0).toUpperCase());
   const domain = bookmarkDomain(item.url || "");
@@ -251,7 +246,6 @@ function renderBookmarks() {
     return item && item.title;
   });
 
-  // Folders of bookmarks, in the order they first appear.
   const categories = [];
   const counts = {};
 
@@ -339,7 +333,6 @@ function renderBookmarks() {
     });
   }
 
-  // If a site icon can't load, show the first letter of the title instead.
   body.addEventListener("error", function (event) {
     const image = event.target;
     const icon = image.closest ? image.closest(".link-icon") : null;
@@ -354,11 +347,7 @@ function renderBookmarks() {
   setTitle(heading);
 }
 
-/* 6. THREADS: the Changelog and the history on the Now page share one look */
 
-// Every entry gets a short, steady address like #/changelog/2026-12-01. It comes from the
-// entry's "id" if it has one, and from its date if not. Two entries on the same day get -2, -3
-// and so on, counted from the oldest, so a link you shared never changes when you add new entries.
 function threadKeys(entries) {
   const keys = [];
   const used = {};
@@ -380,7 +369,6 @@ function threadKeys(entries) {
   return keys;
 }
 
-// One entry of a thread. With options.fold, the text sits in a closed box that opens on click.
 function threadEntryHtml(item, base, options) {
   const entry = item.entry;
   const address = pageUrl("#/" + base + "/" + encodeURIComponent(item.key));
@@ -406,14 +394,12 @@ function threadEntryHtml(item, base, options) {
   `;
 }
 
-// items: a list of { entry, key }. base: the page address, for example "changelog".
 function threadHtml(items, base, options) {
   return '<ol class="cl-thread" id="thread-' + base + '">' +
     items.map(function (item) { return threadEntryHtml(item, base, options); }).join("") +
   "</ol>";
 }
 
-// Makes the "Copy link" buttons work.
 function bindThread(base) {
   const thread = document.getElementById("thread-" + base);
 
@@ -446,7 +432,6 @@ function bindThread(base) {
   });
 }
 
-// Scrolls to the entry in the address (#/changelog/<key>) and marks it. Returns true if it was found.
 function focusThreadEntry(raw) {
   document.querySelectorAll(".cl-entry.is-target").forEach(function (item) {
     item.classList.remove("is-target");
@@ -461,7 +446,6 @@ function focusThreadEntry(raw) {
   try {
     key = decodeURIComponent(raw);
   } catch (error) {
-    // A broken address just won't match any entry.
   }
 
   const entry = document.getElementById("t-" + key);
@@ -478,7 +462,6 @@ function focusThreadEntry(raw) {
     fold.open = true;
   }
 
-  // After the router has put the page at the top.
   requestAnimationFrame(function () {
     entry.scrollIntoView({ block: "start" });
   });
@@ -524,7 +507,6 @@ function renderChangelog() {
   setTitle(heading);
 }
 
-/* 7. NOW PAGE: the newest snapshot on top, older snapshots in a thread underneath */
 function renderNow() {
   const settings = nowSettings();
 
@@ -571,7 +553,6 @@ function renderNow() {
   setTitle(settings.title);
 }
 
-/* 8. GUESTBOOK: one giscus thread for the whole site, on its own page */
 function renderGuestbook() {
   const settings = guestbookSettings();
 
@@ -602,7 +583,6 @@ function renderGuestbook() {
   setTitle(heading);
 }
 
-/* 9. FRIENDS PAGE */
 function friendAvatarHtml(friend) {
   const letter = escapeHtml(String(friend.name).trim().charAt(0).toUpperCase());
 
@@ -665,7 +645,6 @@ function renderFriends() {
     <ul class="friend-list" id="friend-list">${settings.items.map(friendItemHtml).join("")}</ul>
   `, "wide");
 
-  // If a picture can't load, show the first letter of the name instead.
   document.getElementById("friend-list").addEventListener("error", function (event) {
     const image = event.target;
     const avatar = image.closest ? image.closest(".friend-avatar") : null;
@@ -679,7 +658,6 @@ function renderFriends() {
   setTitle(heading);
 }
 
-/* 4. CUSTOM LIST LAYOUTS (Wishlist, Books, Gears) */
 const listLayouts = {
   wishlist: function (list) {
     const intro = list.intro ? '<div class="list-intro">' + renderMarkdown(list.intro) + "</div>" : "";

@@ -1,7 +1,4 @@
-/* ==========================================================================
-   Photos and Art: Pinterest style.
-   Every picture keeps its own shape, and the columns fill from the top.
-   ========================================================================== */
+
 
 .photo-grid {
   display: block;
@@ -47,7 +44,6 @@
   opacity: 0.92;
 }
 
-/* Two columns on phones, like the Pinterest app. */
 @media (max-width: 600px) {
   .photo-grid {
     column-count: 2;
@@ -61,9 +57,7 @@
 }
 
 
-/* ==========================================================================
-   Photo viewer, Music and the rest (unchanged)
-   ========================================================================== */
+
 
 .lightbox { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.9); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 2rem; }
 .lightbox[hidden] { display: none; }
@@ -86,9 +80,7 @@
 .period button.is-active { opacity: 1; font-weight: 600; }
 
 
-/* ==========================================================================
-   Sidebar tree: pages grouped into folders that open and close.
-   ========================================================================== */
+
 
 .nav-group {
   display: flex;
@@ -130,7 +122,7 @@
   transform: rotate(45deg);
 }
 
-/* The pages inside a folder hang off a thin line, like branches of a tree. */
+
 .nav-children {
   display: flex;
   flex-direction: column;
@@ -155,9 +147,7 @@
 }
 
 
-/* ==========================================================================
-   Scrolling: thin quiet scrollbars and smooth movement, on the page and the sidebar.
-   ========================================================================== */
+
 
 html {
   scroll-behavior: smooth;
@@ -166,7 +156,6 @@ html {
   scrollbar-gutter: stable;
 }
 
-/* The sidebar's bar stays invisible until you point at the sidebar. */
 .sidebar {
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
@@ -178,7 +167,6 @@ html {
   scrollbar-color: var(--border) transparent;
 }
 
-/* Browsers that don't know the standard scrollbar settings. */
 @supports not (scrollbar-color: auto) {
   html::-webkit-scrollbar,
   .sidebar::-webkit-scrollbar {
@@ -213,9 +201,7 @@ html {
 }
 
 
-/* ==========================================================================
-   Comments under a post (GitHub Discussions, through giscus).
-   ========================================================================== */
+
 
 .comments {
   margin-top: 56px;
@@ -242,18 +228,14 @@ html {
 }
 
 
-/* ==========================================================================
-   Home: a video fits the same space as a picture does.
-   ========================================================================== */
+
 
 .home-image {
   max-width: 100%;
 }
 
 
-/* ==========================================================================
-   Page banner: a picture under the title of each page.
-   ========================================================================== */
+
 
 .view-banner {
   display: block;
@@ -264,7 +246,6 @@ html {
   object-fit: cover;
 }
 
-/* The title above a banner sits closer to it. */
 .view-title:has(+ .view-banner),
 .page h1:has(+ .view-banner),
 .article h1:has(+ .view-banner) {

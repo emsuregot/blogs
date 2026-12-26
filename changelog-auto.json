@@ -1,5 +1,1109 @@
 [
  {
+  "date": "2026-12-26T08:48:42+05:30",
+  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
+ },
+ {
+  "date": "2026-12-26T08:47:55+05:30",
+  "message": "removed newsletter box from the blog posts."
+ },
+ {
+  "date": "2026-12-26T03:14:16Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-26T08:40:56+05:30",
+  "message": "added few decorations, changed the fonts to something permanent."
+ },
+ {
+  "date": "2026-12-25T09:26:19Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T14:55:50+05:30",
+  "message": "Update fmt.Println message from 'Hello' to 'Goodbye'"
+ },
+ {
+  "date": "2026-12-25T09:18:56Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T14:48:44+05:30",
+  "message": "Update content.js"
+ },
+ {
+  "date": "2026-12-25T09:15:00Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T14:44:46+05:30",
+  "message": "Update content.js"
+ },
+ {
+  "date": "2026-12-25T08:58:14Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T14:28:00+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-25T08:46:09Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T14:15:54+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-25T08:42:43Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T14:12:29+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-25T05:11:57Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T10:41:44+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-25T05:10:18Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T10:40:04+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-25T10:40:00+05:30",
+  "message": "Delete post: suffering-from-grades"
+ },
+ {
+  "date": "2026-12-25T10:39:57+05:30",
+  "message": "Update sitemap"
+ },
+ {
+  "date": "2026-12-25T10:39:55+05:30",
+  "message": "Update feed"
+ },
+ {
+  "date": "2026-12-25T10:39:53+05:30",
+  "message": "Update posts list"
+ },
+ {
+  "date": "2026-12-25T10:39:51+05:30",
+  "message": "Publish: Building my own productivity sphere."
+ },
+ {
+  "date": "2026-12-25T10:39:50+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-25T05:07:56Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T10:37:40+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-25T10:37:38+05:30",
+  "message": "Publish: doomsday - damnday"
+ },
+ {
+  "date": "2026-12-25T05:05:31Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T10:35:17+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-25T10:35:13+05:30",
+  "message": "Update sitemap"
+ },
+ {
+  "date": "2026-12-25T10:35:11+05:30",
+  "message": "Update feed"
+ },
+ {
+  "date": "2026-12-25T10:35:08+05:30",
+  "message": "Update posts list"
+ },
+ {
+  "date": "2026-12-25T10:35:06+05:30",
+  "message": "Publish: Building my own productivity sphere."
+ },
+ {
+  "date": "2026-12-25T10:35:05+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-25T10:35:04+05:30",
+  "message": "Publish: Suffering from grades"
+ },
+ {
+  "date": "2026-12-25T10:35:02+05:30",
+  "message": "Publish: doomsday - damnday"
+ },
+ {
+  "date": "2026-12-25T05:05:01Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T10:34:48+05:30",
+  "message": "Add picture: images/12/2026/doomsday-damnday/instagramartboard-6.jpg"
+ },
+ {
+  "date": "2026-12-25T05:01:54Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T10:31:40+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-25T04:58:59Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T10:28:48+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-25T04:58:29Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T10:28:17+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-25T04:58:04Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T10:27:40+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-25T04:55:06Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T10:24:52+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-25T04:53:21Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T10:23:05+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-25T04:52:06Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T10:21:49+05:30",
+  "message": "Add picture: images/12/2026/doomsday/img-2004.jpg"
+ },
+ {
+  "date": "2026-12-25T10:21:41+05:30",
+  "message": "Add picture: images/12/2026/doomsday/img-2005.jpg"
+ },
+ {
+  "date": "2026-12-25T04:48:15Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T10:18:05+05:30",
+  "message": "Delete images/2026-12/IMG_2005.jpg"
+ },
+ {
+  "date": "2026-12-25T04:47:32Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T10:17:19+05:30",
+  "message": "Rename IMG_2005.HEIC to IMG_2005.jpg"
+ },
+ {
+  "date": "2026-12-25T02:52:47Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T08:22:34+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-25T02:12:38Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-25T07:42:24+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-24T17:07:04Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T22:36:50+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-24T16:42:45Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T22:12:27+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-24T14:08:44Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T19:38:30+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-24T13:56:29Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T19:26:14+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-24T13:54:20Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T19:24:07+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-24T13:54:01Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T19:23:48+05:30",
+  "message": "Add picture: images/2026-12/p1020017.jpg"
+ },
+ {
+  "date": "2026-12-24T19:23:43+05:30",
+  "message": "Add picture: images/2026-12/p1020015.jpg"
+ },
+ {
+  "date": "2026-12-24T19:23:38+05:30",
+  "message": "Add picture: images/2026-12/p1020013.jpg"
+ },
+ {
+  "date": "2026-12-24T19:23:32+05:30",
+  "message": "Add picture: images/2026-12/p1020010.jpg"
+ },
+ {
+  "date": "2026-12-24T19:23:27+05:30",
+  "message": "Add picture: images/2026-12/p1020007.jpg"
+ },
+ {
+  "date": "2026-12-24T19:23:23+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-24T19:23:22+05:30",
+  "message": "Add picture: images/2026-12/p1020005.jpg"
+ },
+ {
+  "date": "2026-12-24T19:23:17+05:30",
+  "message": "Add picture: images/2026-12/p1020003.jpg"
+ },
+ {
+  "date": "2026-12-24T19:23:10+05:30",
+  "message": "Add picture: images/2026-12/p1020002.jpg"
+ },
+ {
+  "date": "2026-12-24T13:53:08Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T19:22:56+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-24T13:52:18Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T19:22:06+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-24T13:49:49Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T19:19:36+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-24T13:49:21Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T19:19:08+05:30",
+  "message": "Add picture: images/2026-12/p1020009.jpg"
+ },
+ {
+  "date": "2026-12-24T13:39:16Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T19:09:02+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-24T12:17:10Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T17:46:56+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-24T12:01:58Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T17:31:43+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-24T11:49:36Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T17:19:21+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-24T11:46:12Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T17:16:00+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-24T11:38:34Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T17:08:20+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-24T11:31:22Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T17:01:07+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-24T10:35:42Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T16:05:26+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-24T05:40:44Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T11:10:29+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-24T05:32:19Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T11:02:04+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-24T04:56:10Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-24T10:04:42+05:30",
+  "message": "deleted cube.editor"
+ },
+ {
+  "date": "2026-12-22T07:22:03+05:30",
+  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
+ },
+ {
+  "date": "2026-12-22T01:41:22Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-22T07:11:16+05:30",
+  "message": "fixed editor"
+ },
+ {
+  "date": "2026-12-22T07:11:10+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-22T01:35:58Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-22T07:05:45+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-21T10:34:24Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-21T16:03:58+05:30",
+  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
+ },
+ {
+  "date": "2026-12-21T16:03:25+05:30",
+  "message": "the homepage now contains blogs."
+ },
+ {
+  "date": "2026-12-21T10:27:37Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-21T15:57:11+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-21T03:19:39Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-21T08:49:24+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-19T17:23:56Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-19T22:53:38+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-19T17:20:20Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-19T22:50:02+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-19T14:58:06Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-19T20:27:52+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-19T14:50:38Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-19T20:20:23+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-19T14:02:25Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-19T19:32:10+05:30",
+  "message": "Add files via upload"
+ },
+ {
+  "date": "2026-12-18T18:15:34Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-18T23:45:03+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-18T23:44:59+05:30",
+  "message": "Update sitemap"
+ },
+ {
+  "date": "2026-12-18T23:44:56+05:30",
+  "message": "Update feed"
+ },
+ {
+  "date": "2026-12-18T18:14:42Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-18T23:44:27+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-18T23:44:25+05:30",
+  "message": "Update posts list"
+ },
+ {
+  "date": "2026-12-18T23:44:23+05:30",
+  "message": "Publish: firefox theme and css"
+ },
+ {
+  "date": "2026-12-18T18:12:41Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-18T23:42:25+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-18T18:11:11Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-18T23:40:56+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-18T18:00:36Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-18T23:30:15+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-18T17:54:28Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-18T23:24:17+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-18T17:48:16Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-18T23:17:58+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-18T17:46:55Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-18T23:16:42+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-18T08:38:44Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-18T14:08:19+05:30",
+  "message": "Integrate Cube editor theme"
+ },
+ {
+  "date": "2026-12-18T02:41:49Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-18T08:11:42+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-18T02:33:56Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-18T08:03:34+05:30",
+  "message": "I added a set of small hover and click effects. Blog posts now have a small \"Links\" list built from the links in the post."
+ },
+ {
+  "date": "2026-12-18T02:26:17Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-18T07:56:03+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-18T07:56:01+05:30",
+  "message": "Delete post: demoooooo"
+ },
+ {
+  "date": "2026-12-18T07:55:58+05:30",
+  "message": "Update sitemap"
+ },
+ {
+  "date": "2026-12-18T07:55:56+05:30",
+  "message": "Update feed"
+ },
+ {
+  "date": "2026-12-18T07:55:53+05:30",
+  "message": "Update posts list"
+ },
+ {
+  "date": "2026-12-18T02:25:45Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-18T07:55:38+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-18T02:25:16Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-18T07:55:02+05:30",
+  "message": "Update sitemap"
+ },
+ {
+  "date": "2026-12-18T07:54:59+05:30",
+  "message": "Update feed"
+ },
+ {
+  "date": "2026-12-18T07:54:57+05:30",
+  "message": "Update posts list"
+ },
+ {
+  "date": "2026-12-18T07:54:55+05:30",
+  "message": "Publish: Hello, world"
+ },
+ {
+  "date": "2026-12-18T07:54:52+05:30",
+  "message": "Publish: DEMOOOOOO"
+ },
+ {
+  "date": "2026-12-18T07:54:50+05:30",
+  "message": "Publish: DEMOOOOOO"
+ },
+ {
+  "date": "2026-12-18T07:54:48+05:30",
+  "message": "Publish: DEMOOOOOO"
+ },
+ {
+  "date": "2026-12-17T15:58:37Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-17T21:28:17+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-17T13:32:09Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-17T19:01:34+05:30",
+  "message": "removed the clutter."
+ },
+ {
+  "date": "2026-12-17T00:54:27Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-17T06:24:18+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-16T18:26:04Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-16T23:55:49+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-16T13:31:31Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-16T19:01:20+05:30",
+  "message": "Delete post: suffering-from-grades"
+ },
+ {
+  "date": "2026-12-16T19:01:17+05:30",
+  "message": "Update sitemap"
+ },
+ {
+  "date": "2026-12-16T19:01:14+05:30",
+  "message": "Update feed"
+ },
+ {
+  "date": "2026-12-16T19:01:11+05:30",
+  "message": "Update posts list"
+ },
+ {
+  "date": "2026-12-16T13:24:59Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-16T18:54:49+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-16T18:54:45+05:30",
+  "message": "Delete post: the-philosophy-of-lying"
+ },
+ {
+  "date": "2026-12-16T18:54:42+05:30",
+  "message": "Update sitemap"
+ },
+ {
+  "date": "2026-12-16T18:54:39+05:30",
+  "message": "Update feed"
+ },
+ {
+  "date": "2026-12-16T18:54:37+05:30",
+  "message": "Update posts list"
+ },
+ {
+  "date": "2026-12-16T18:54:35+05:30",
+  "message": "Publish: Suffering from grades"
+ },
+ {
+  "date": "2026-12-15T16:48:23Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T22:18:06+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-15T16:47:22Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T22:17:05+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-15T16:45:46Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T22:15:36+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-15T13:54:02Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T19:23:30+05:30",
+  "message": "changed the homepage"
+ },
+ {
+  "date": "2026-12-15T11:11:10Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T16:40:57+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-15T16:40:53+05:30",
+  "message": "Update sitemap"
+ },
+ {
+  "date": "2026-12-15T16:40:49+05:30",
+  "message": "Update feed"
+ },
+ {
+  "date": "2026-12-15T16:40:47+05:30",
+  "message": "Update posts list"
+ },
+ {
+  "date": "2026-12-15T16:40:45+05:30",
+  "message": "Publish: Losing the Art of Reading"
+ },
+ {
+  "date": "2026-12-15T11:10:36Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T16:40:21+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-15T04:08:46Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T09:38:37+05:30",
+  "message": "Update sitemap"
+ },
+ {
+  "date": "2026-12-15T09:38:35+05:30",
+  "message": "Update feed"
+ },
+ {
+  "date": "2026-12-15T09:38:32+05:30",
+  "message": "Update posts list"
+ },
+ {
+  "date": "2026-12-15T03:53:53Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T09:22:36+05:30",
+  "message": "added theme to the blogs."
+ },
+ {
+  "date": "2026-12-15T03:44:30Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T09:14:20+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-15T09:14:16+05:30",
+  "message": "Update sitemap"
+ },
+ {
+  "date": "2026-12-15T09:14:13+05:30",
+  "message": "Update feed"
+ },
+ {
+  "date": "2026-12-15T09:14:11+05:30",
+  "message": "Update posts list"
+ },
+ {
+  "date": "2026-12-15T09:14:09+05:30",
+  "message": "Publish: Yasb config [new]"
+ },
+ {
+  "date": "2026-12-15T09:14:07+05:30",
+  "message": "Publish: The philosophy of Lying"
+ },
+ {
+  "date": "2026-12-15T09:14:03+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-15T03:43:37Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T09:13:21+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-15T03:35:26Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T09:05:18+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-15T09:05:16+05:30",
+  "message": "Publish: The philosophy of Lying"
+ },
+ {
+  "date": "2026-12-15T03:35:09Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T09:05:00+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-15T03:20:34Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T08:50:18+05:30",
+  "message": "Change site theme"
+ },
+ {
+  "date": "2026-12-15T03:08:15Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T08:38:05+05:30",
+  "message": "Change site theme"
+ },
+ {
+  "date": "2026-12-15T03:02:17Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T08:32:09+05:30",
+  "message": "Change site theme"
+ },
+ {
+  "date": "2026-12-15T02:55:35Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T08:25:27+05:30",
+  "message": "Change site theme"
+ },
+ {
+  "date": "2026-12-15T02:53:42Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T08:23:33+05:30",
+  "message": "Change site theme"
+ },
+ {
+  "date": "2026-12-15T02:52:24Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T08:22:16+05:30",
+  "message": "Change site theme"
+ },
+ {
+  "date": "2026-12-15T02:45:07Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T08:14:50+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-15T08:14:46+05:30",
+  "message": "Update sitemap"
+ },
+ {
+  "date": "2026-12-15T08:14:44+05:30",
+  "message": "Update feed"
+ },
+ {
+  "date": "2026-12-15T08:14:42+05:30",
+  "message": "Update posts list"
+ },
+ {
+  "date": "2026-12-15T08:14:35+05:30",
+  "message": "Publish: Yasb Config (old)"
+ },
+ {
+  "date": "2026-12-15T08:14:31+05:30",
+  "message": "Publish: Yasb config [new]"
+ },
+ {
+  "date": "2026-12-15T08:14:28+05:30",
+  "message": "Publish: The philosophy of Lying"
+ },
+ {
+  "date": "2026-12-15T02:43:19Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T08:13:10+05:30",
+  "message": "Change site theme"
+ },
+ {
+  "date": "2026-12-15T02:42:37Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T08:12:26+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-15T02:42:01Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T08:11:44+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-15T02:40:18Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T08:10:10+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-15T02:39:19Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T08:09:10+05:30",
+  "message": "Change site theme: Custom"
+ },
+ {
+  "date": "2026-12-15T02:31:52Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T08:01:37+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-14T19:16:22Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-15T00:46:06+05:30",
+  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
+ },
+ {
+  "date": "2026-12-15T00:45:54+05:30",
+  "message": "cleaned the code."
+ },
+ {
+  "date": "2026-12-14T18:29:04Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-14T23:58:55+05:30",
+  "message": "Save drafts"
+ },
+ {
+  "date": "2026-12-14T17:06:42Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2026-12-14T22:36:24+05:30",
+  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
+ },
+ {
+  "date": "2026-12-14T22:35:10+05:30",
+  "message": "- changed the appearance of the homepage - added fishes lol it looks cool now, - changed the view of the blog post - the links now have a hover animations and the social links are now below the main links. - added another mode in the homepage the video now have a vhs type effect and added a gaussian blur, you can change the layout tho by clicking the button. - I have added a full note here : https://notes.jeffnet.blog/ubuvhc6y"
+ },
+ {
+  "date": "2026-12-12T08:43:14Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-12T14:12:52+05:30",
   "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
  },
@@ -94,1109 +1198,5 @@
  {
   "date": "2026-12-12T08:09:17+05:30",
   "message": "Save drafts"
- },
- {
-  "date": "2026-12-12T02:35:31Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-12T08:05:17+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-12T08:05:11+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-12T08:05:08+05:30",
-  "message": "Update sitemap"
- },
- {
-  "date": "2026-12-12T08:05:06+05:30",
-  "message": "Update feed"
- },
- {
-  "date": "2026-12-12T08:05:04+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-12T08:05:02+05:30",
-  "message": "Publish: test"
- },
- {
-  "date": "2026-12-12T02:34:39Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-12T08:04:31+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-12T02:31:51Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-12T08:01:39+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-12T02:28:02Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-12T07:57:54+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-12T02:24:13Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-12T07:54:04+05:30",
-  "message": "Publish: Hello, world"
- },
- {
-  "date": "2026-12-12T07:54:02+05:30",
-  "message": "Publish: Yashica Electro 35 CC"
- },
- {
-  "date": "2026-12-12T07:53:59+05:30",
-  "message": "Publish: DEMOOOOOO"
- },
- {
-  "date": "2026-12-12T07:53:56+05:30",
-  "message": "Publish: I made my own Mp3 player"
- },
- {
-  "date": "2026-12-12T07:53:53+05:30",
-  "message": "Publish: How I built my own blog."
- },
- {
-  "date": "2026-12-12T07:53:50+05:30",
-  "message": "Publish: Samsung smx c10"
- },
- {
-  "date": "2026-12-12T07:53:47+05:30",
-  "message": "Publish: Radiohead and cigarettes"
- },
- {
-  "date": "2026-12-12T07:53:45+05:30",
-  "message": "Publish: Yasb Config (old)"
- },
- {
-  "date": "2026-12-12T07:53:42+05:30",
-  "message": "Publish: Jeffnet - Discord [info]"
- },
- {
-  "date": "2026-12-12T07:53:39+05:30",
-  "message": "Publish: Losing the Art of Reading"
- },
- {
-  "date": "2026-12-12T07:53:36+05:30",
-  "message": "Publish: yasb config - updated"
- },
- {
-  "date": "2026-12-12T02:20:28Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-12T07:50:13+05:30",
-  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-12-12T07:50:06+05:30",
-  "message": "added a small Connections graph at the end of every post."
- },
- {
-  "date": "2026-12-11T18:41:17Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-12T00:10:58+05:30",
-  "message": "added a manual changelog to include the link of the favicons: https://notes.jeffnet.blog/biu443yh"
- },
- {
-  "date": "2026-12-11T17:52:34Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T23:22:20+05:30",
-  "message": "Publish: Hello, world"
- },
- {
-  "date": "2026-12-11T23:22:17+05:30",
-  "message": "Publish: Yashica Electro 35 CC"
- },
- {
-  "date": "2026-12-11T23:22:14+05:30",
-  "message": "Publish: DEMOOOOOO"
- },
- {
-  "date": "2026-12-11T23:22:12+05:30",
-  "message": "Publish: I made my own Mp3 player"
- },
- {
-  "date": "2026-12-11T23:22:09+05:30",
-  "message": "Publish: How I built my own blog."
- },
- {
-  "date": "2026-12-11T23:22:06+05:30",
-  "message": "Publish: Samsung smx c10"
- },
- {
-  "date": "2026-12-11T23:22:03+05:30",
-  "message": "Publish: Radiohead and cigarettes"
- },
- {
-  "date": "2026-12-11T23:22:00+05:30",
-  "message": "Publish: Yasb Config (old)"
- },
- {
-  "date": "2026-12-11T23:21:58+05:30",
-  "message": "Publish: Jeffnet - Discord [info]"
- },
- {
-  "date": "2026-12-11T23:21:55+05:30",
-  "message": "Publish: Losing the Art of Reading"
- },
- {
-  "date": "2026-12-11T17:48:19Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T23:18:08+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-11T23:18:06+05:30",
-  "message": "Publish: yasb config - updated"
- },
- {
-  "date": "2026-12-11T16:53:01Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T22:22:52+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-11T14:53:35Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T20:23:24+05:30",
-  "message": "Delete post: yasb-config-new"
- },
- {
-  "date": "2026-12-11T14:53:22Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T20:23:08+05:30",
-  "message": "Update sitemap"
- },
- {
-  "date": "2026-12-11T20:23:02+05:30",
-  "message": "Update feed"
- },
- {
-  "date": "2026-12-11T20:22:56+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-11T20:22:54+05:30",
-  "message": "Publish: Hello, world"
- },
- {
-  "date": "2026-12-11T14:52:45Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T20:22:43+05:30",
-  "message": "Publish: I made my own Mp3 player"
- },
- {
-  "date": "2026-12-11T20:22:35+05:30",
-  "message": "Publish: How I built my own blog."
- },
- {
-  "date": "2026-12-11T14:52:32Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T20:22:28+05:30",
-  "message": "Publish: Samsung smx c10"
- },
- {
-  "date": "2026-12-11T20:22:20+05:30",
-  "message": "Publish: Yasb Config (old)"
- },
- {
-  "date": "2026-12-11T14:51:56Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T20:21:47+05:30",
-  "message": "Publish: yasb config - updated"
- },
- {
-  "date": "2026-12-11T14:48:34Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T20:18:26+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-11T14:47:44Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T20:17:34+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-11T14:47:03Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T20:16:53+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-11T14:44:36Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T20:14:26+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-11T14:43:11Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T20:13:02+05:30",
-  "message": "Add picture: images/2026-12/image-mxj3i1kt.png"
- },
- {
-  "date": "2026-12-11T14:42:03Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T20:11:55+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-11T14:40:56Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T20:10:45+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-11T14:39:56Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T20:09:42+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-11T14:39:31Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T20:09:22+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-11T14:35:25Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T20:05:08+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-11T14:34:12Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T20:04:05+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-11T14:32:43Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T20:02:28+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-11T14:28:35Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T19:58:24+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-11T14:27:11Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T19:57:02+05:30",
-  "message": "Add picture: images/2026-12/screenshot-2026-12-11-194957.png"
- },
- {
-  "date": "2026-12-11T14:06:53Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T19:36:45+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-11T14:05:10Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T19:34:47+05:30",
-  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-12-11T19:34:28+05:30",
-  "message": "added the favicons"
- },
- {
-  "date": "2026-12-11T13:05:37Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T18:35:20+05:30",
-  "message": "added graph, notes to the writings"
- },
- {
-  "date": "2026-12-11T18:30:23+05:30",
-  "message": "added notes to the writing section"
- },
- {
-  "date": "2026-12-11T12:58:31Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T18:28:16+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-11T18:28:07+05:30",
-  "message": "Publish: DEMOOOOOO"
- },
- {
-  "date": "2026-12-11T12:07:31Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T17:37:21+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-11T12:06:48Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T17:36:39+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-11T12:06:13Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T17:36:04+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-11T10:04:14Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T15:33:55+05:30",
-  "message": "fixed the site.js"
- },
- {
-  "date": "2026-12-11T08:10:05Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T13:39:28+05:30",
-  "message": "integrated notes to the writings"
- },
- {
-  "date": "2026-12-11T03:16:30Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T08:46:22+05:30",
-  "message": "Delete post: demoooooo"
- },
- {
-  "date": "2026-12-11T08:46:18+05:30",
-  "message": "Update sitemap"
- },
- {
-  "date": "2026-12-11T08:46:16+05:30",
-  "message": "Update feed"
- },
- {
-  "date": "2026-12-11T08:46:13+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-11T02:38:40Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-11T08:07:26+05:30",
-  "message": "added notes, fixed the blog lists and made the workflow easier."
- },
- {
-  "date": "2026-12-10T13:17:22Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-10T13:17:12Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-10T18:47:09+05:30",
-  "message": "Publish: How I built my own blog."
- },
- {
-  "date": "2026-12-10T18:47:02+05:30",
-  "message": "Publish: Yasb Config (old)"
- },
- {
-  "date": "2026-12-10T13:16:59Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-10T18:46:56+05:30",
-  "message": "Publish: Jeffnet - Discord [info]"
- },
- {
-  "date": "2026-12-10T18:46:50+05:30",
-  "message": "Publish: Yasb config [new]"
- },
- {
-  "date": "2026-12-10T13:02:07Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-10T18:31:44+05:30",
-  "message": "added the arrows right after the links"
- },
- {
-  "date": "2026-12-10T12:09:34Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-10T12:09:18Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-10T17:39:14+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-10T17:39:09+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-10T17:39:06+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-10T17:39:04+05:30",
-  "message": "Publish: Yasb config [new]"
- },
- {
-  "date": "2026-12-10T12:05:15Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-10T12:05:06Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-10T17:35:04+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-10T17:34:58+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-10T17:34:56+05:30",
-  "message": "Publish: Yasb config [new]"
- },
- {
-  "date": "2026-12-10T12:04:28Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-10T17:34:13+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-10T12:03:49Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-10T17:33:40+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-10T11:57:23Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-10T17:27:14+05:30",
-  "message": "Update sitemap"
- },
- {
-  "date": "2026-12-10T17:27:11+05:30",
-  "message": "Update feed"
- },
- {
-  "date": "2026-12-10T17:27:09+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-10T17:27:06+05:30",
-  "message": "Publish: Yasb config [new]"
- },
- {
-  "date": "2026-12-10T07:58:29Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-10T13:28:16+05:30",
-  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-12-10T13:28:07+05:30",
-  "message": "remoed the summaries from the blog list"
- },
- {
-  "date": "2026-12-10T04:50:08Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-10T10:19:58+05:30",
-  "message": "Update sitemap"
- },
- {
-  "date": "2026-12-10T10:19:56+05:30",
-  "message": "Update feed"
- },
- {
-  "date": "2026-12-10T10:19:53+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-09T14:41:39Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-09T19:43:06+05:30",
-  "message": "updated the neocites and wiby"
- },
- {
-  "date": "2026-12-08T07:00:34Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-08T12:30:26+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-08T07:00:16Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-08T12:30:08+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-08T12:30:05+05:30",
-  "message": "Update sitemap"
- },
- {
-  "date": "2026-12-08T12:30:03+05:30",
-  "message": "Update feed"
- },
- {
-  "date": "2026-12-08T12:30:00+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-08T12:29:57+05:30",
-  "message": "Publish: Losing the Art of Reading"
- },
- {
-  "date": "2026-12-08T06:13:26Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-08T11:43:17+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-08T06:12:23Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-08T11:42:14+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-08T06:07:19Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-08T11:37:12+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-08T06:05:59Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-08T11:35:50+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-08T05:27:44Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-08T10:57:30+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-08T05:21:59Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-08T10:51:51+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-08T03:17:43Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-08T08:47:29+05:30",
-  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-12-08T08:26:31+05:30",
-  "message": "added superbad to the movie list"
- },
- {
-  "date": "2026-12-07T17:13:30Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-07T22:43:06+05:30",
-  "message": "sex drive movie completely watched"
- },
- {
-  "date": "2026-12-07T13:53:38Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-07T19:23:26+05:30",
-  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-12-07T18:36:44+05:30",
-  "message": "fixed the poster logic"
- },
- {
-  "date": "2026-12-07T12:39:26Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-07T18:09:11+05:30",
-  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-12-07T18:07:49+05:30",
-  "message": "updating the movie list and watching"
- },
- {
-  "date": "2026-12-07T12:17:34Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-07T17:47:27+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-06T18:12:11Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T23:42:02+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-06T23:42:00+05:30",
-  "message": "Publish: Jeffnet - Discord [info]"
- },
- {
-  "date": "2026-12-06T17:11:25Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T22:41:03+05:30",
-  "message": "addded individual subdomain to the now page."
- },
- {
-  "date": "2026-12-06T05:19:04Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T10:48:52+05:30",
-  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-12-06T10:48:47+05:30",
-  "message": "added the community link to the about me page too."
- },
- {
-  "date": "2026-12-06T10:47:07+05:30",
-  "message": "added the discord server link to the sidebar"
- },
- {
-  "date": "2026-12-06T04:51:43Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T10:21:32+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-06T10:21:28+05:30",
-  "message": "Update sitemap"
- },
- {
-  "date": "2026-12-06T10:21:25+05:30",
-  "message": "Update feed"
- },
- {
-  "date": "2026-12-06T10:21:22+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-06T10:21:19+05:30",
-  "message": "Publish: Jeffnet - Discord [info]"
- },
- {
-  "date": "2026-12-06T04:49:46Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T10:19:34+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-06T04:49:01Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T10:18:52+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-06T04:47:16Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T10:17:09+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-06T04:46:55Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T10:16:44+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-06T04:46:19Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T10:16:11+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-06T04:44:40Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T04:44:23Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T10:14:18+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-06T10:14:10+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-06T04:43:14Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T10:12:57+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-06T04:37:52Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T10:07:43+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-05T20:18:37Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T01:48:26+05:30",
-  "message": "Delete post: i-have-a-discord-server"
- },
- {
-  "date": "2026-12-06T01:48:22+05:30",
-  "message": "Update sitemap"
- },
- {
-  "date": "2026-12-06T01:48:20+05:30",
-  "message": "Update feed"
- },
- {
-  "date": "2026-12-06T01:48:17+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-05T20:14:43Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T01:44:30+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-06T01:44:21+05:30",
-  "message": "Delete post: join-my-discord-server"
- },
- {
-  "date": "2026-12-06T01:44:18+05:30",
-  "message": "Update sitemap"
- },
- {
-  "date": "2026-12-06T01:44:15+05:30",
-  "message": "Update feed"
- },
- {
-  "date": "2026-12-06T01:44:12+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-06T01:44:10+05:30",
-  "message": "Publish: I have a discord server!"
- },
- {
-  "date": "2026-12-05T20:13:17Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T01:43:08+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-05T19:42:46Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T01:12:36+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-06T01:12:33+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-06T01:12:32+05:30",
-  "message": "Delete post: hello-discord"
- },
- {
-  "date": "2026-12-06T01:12:29+05:30",
-  "message": "Update sitemap"
- },
- {
-  "date": "2026-12-06T01:12:26+05:30",
-  "message": "Update feed"
- },
- {
-  "date": "2026-12-06T01:12:24+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-06T01:12:21+05:30",
-  "message": "Publish: Join my Discord server."
- },
- {
-  "date": "2026-12-05T19:20:25Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T00:50:12+05:30",
-  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-12-06T00:50:06+05:30",
-  "message": "fixed the issue of auto commitments"
- },
- {
-  "date": "2026-12-05T19:16:08Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T00:46:01+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-06T00:45:54+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-06T00:45:52+05:30",
-  "message": "Delete post: test"
- },
- {
-  "date": "2026-12-06T00:45:49+05:30",
-  "message": "Update sitemap"
- },
- {
-  "date": "2026-12-06T00:45:47+05:30",
-  "message": "Update feed"
- },
- {
-  "date": "2026-12-06T00:45:44+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-06T00:45:42+05:30",
-  "message": "Publish: Hello discord!"
- },
- {
-  "date": "2026-12-05T19:15:17Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T00:45:08+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-05T18:50:59Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-06T00:20:51+05:30",
-  "message": "Update sitemap"
- },
- {
-  "date": "2026-12-06T00:20:48+05:30",
-  "message": "Update feed"
- },
- {
-  "date": "2026-12-06T00:20:46+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-06T00:20:44+05:30",
-  "message": "Publish: test"
- },
- {
-  "date": "2026-12-05T13:19:59Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-05T18:49:28+05:30",
-  "message": "added few folders"
- },
- {
-  "date": "2026-12-05T18:21:08+05:30",
-  "message": "auto commitments and fixed the photos logic"
- },
- {
-  "date": "2026-12-05T17:56:14+05:30",
-  "message": "Update sitemap"
- },
- {
-  "date": "2026-12-05T17:56:11+05:30",
-  "message": "Update feed"
- },
- {
-  "date": "2026-12-05T17:56:09+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-05T17:56:07+05:30",
-  "message": "Publish: Yasb Config (old)"
- },
- {
-  "date": "2026-12-05T12:57:55+05:30",
-  "message": "Delete post: test"
- },
- {
-  "date": "2026-12-05T12:57:52+05:30",
-  "message": "Update sitemap"
- },
- {
-  "date": "2026-12-05T12:57:50+05:30",
-  "message": "Update feed"
- },
- {
-  "date": "2026-12-05T12:57:47+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-05T12:51:13+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-05T12:51:07+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-05T12:51:04+05:30",
-  "message": "Update sitemap"
- },
- {
-  "date": "2026-12-05T12:51:02+05:30",
-  "message": "Update feed"
  }
 ]

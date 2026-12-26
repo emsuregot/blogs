@@ -16,8 +16,7 @@
   <link rel="canonical" href="https://jeffnet.blog/posts/hello-world.html">
   <meta property="og:url" content="https://jeffnet.blog/posts/hello-world.html">
   <meta property="article:published_time" content="2026-11-26">
-  <meta property="article:tag" content="test">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Hello, world","description":"bot post","datePublished":"2026-11-26","dateModified":"2026-11-26","mainEntityOfPage":{"@type":"WebPage","@id":"https://jeffnet.blog/posts/hello-world.html"},"author":{"@type":"Person","name":"Juman"},"keywords":"test"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Hello, world","description":"bot post","datePublished":"2026-11-26","dateModified":"2026-11-26","mainEntityOfPage":{"@type":"WebPage","@id":"https://jeffnet.blog/posts/hello-world.html"},"author":{"@type":"Person","name":"Juman"}}</script>
 
   <!-- Sets the colour theme before the page paints, so it doesn't flash. -->
   <script>
@@ -35,8 +34,9 @@
 
   <!-- Loads the styles with a number that changes every minute, so updates show up by themselves. -->
   <script>
-    document.write('<link rel="stylesheet" href="../style.css?v=' + Math.floor(Date.now() / 60000) + '">');
+    document.write('<link rel="stylesheet" href="../style.css?v=' + Math.floor(Date.now() / 600000) + '">');
   </script>
+
 </head>
 <body data-root="../" data-page="post" data-publish="2026-11-26 00:00">
 
@@ -44,7 +44,7 @@
     <div class="view">
       <article class="article">
         <h1>Hello, world</h1>
-        <span class="meta">26 November 2026 · 1 min read · test</span>
+        <span class="meta">26 November 2026 · 1 min read</span>
         <p>This is my first post. I wanted a quiet place of my own, with no feeds and no noise.</p>
         <h2>What to expect</h2>
         <p>Short notes, longer essays, and the occasional project write-up. Nothing on a schedule.</p>
@@ -58,7 +58,7 @@
 
   <script>
     (function () {
-      var version = Math.floor(Date.now() / 60000);
+      var version = Math.floor(Date.now() / 600000);
       ["content.js", "common.js"].forEach(function (file) {
         document.write('<script src="../' + file + '?v=' + version + '"><\/script>');
       });

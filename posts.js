@@ -22,103 +22,152 @@
 
 const posts = [
   {
-    slug: "yasb-config-updated",
-    title: "yasb config - updated",
-    date: "2026-12-11",
-    category: "articles",
-    time: "20:18",
-    cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToDhoD7CMPMjX2eg4aLWiy4rF08ipg_fNEXbtmnUy_UA&s=10",
-    tags: ["programming","project"],
+    slug: "doomsday-damnday",
+    title: "doomsday - damnday",
+    date: "2026-12-25",
+    category: "blogs",
+    time: "10:36",
+    cover: "https://jeffnet.blog/images/12/2026/doomsday-damnday/instagramartboard-6.jpg",
+    tags: ["personal","friends","school"],
     body: `
-# What's new? (11 December 2026)
+## Prelude
 
-I spent some time redesigning my YASB setup, taking inspiration from the macOS menu bar. The idea was to make it more minimal, consistent and functional without sacrificing the features from my previous configuration.
+I was excited as hell about it. I'd been waiting for so long, and I really wanted to see my old superheroes back on the big screen.
 
-find the latest update here: [[a6uxqcjh|latest]]
+It was the last day of my second pre-board exams (sigh). We were all excited about the movie, but perhaps even more about spending time together and doing all sorts of crazy stuff, lol.
 
+## The last screening
 
-
-![old one](https://raw.githubusercontent.com/emsuregot/blogs/refs/heads/main/images/2026-12/screenshot-2026-12-11-194957.png)
-
-
-
-![new one](https://jeffnet.blog/images/2026-12/image-mxj3i1kt.png)
+By the time school ended, it was already \`2:40pm\`. I'd told Mom not to cook lunch for me since I'd be eating with my mates.
 
 
 
-*(because of the system font the new font is the consolas font but in general its the apple default font the sans one.)*
+![Mexican shawarma](https://jeffnet.blog/images/12/2026/doomsday/img-2005.jpg)
 
-*Here is a [[a6uxqcjh|yasb comparision]] to save your time.*
+The movie was at \`3:20 PM\`, and it was the last screening in our city. It only stayed in theatres for five days because of the small audience here. A shame, honestly.
 
-## 01. Visual overhaul
+The movie was an absolute rollercoaster. Everything was great except for the pacing. It felt a little too short, but never mind.
 
-- Replaced the floating, rounded status bar with a full-width, edge-to-edge menu bar.
-- Increased the bar height from 26px to 34px.
-- Removed unnecessary outer padding and rounded corners.
-- Switched from colourful Catppuccin accents to a predominantly monochromatic appearance.
-- Introduced Inter and Segoe UI for cleaner typography while retaining JetBrains Mono Nerd Font for icons.
-- Redesigned the active application indicator with a subtle translucent background.
-- Changed the audio visualizer from a purple-blue gradient to a monochromatic colour.
+## Walk and Walk
 
-## 02. Custom Panda Menu
+Afterwards, we decided to walk to our food spot, which was about a kilometre away. We walked, talked, laughed, had shawarma, and a few more friends eventually joined us.
 
-Instead of using the traditional Apple or Windows logo, I added a custom panda icon on the far left of the menu bar.
+It was a perfect night in *a perfect December*.
 
-It acts as a home menu, featuring a translucent background, blue hover effects and minimal typography.
+Between all the studies, exams, and worries about the future, it was nice to have a little time to simply exist and enjoy the moment.
 
-## 03. Control Center
+![](https://jeffnet.blog/images/2026-12/p1020009.jpg)
+![](https://jeffnet.blog/images/2026-12/p1020002.jpg)
+![](https://jeffnet.blog/images/2026-12/p1020003.jpg)
+![](https://jeffnet.blog/images/2026-12/p1020005.jpg)
+![](https://jeffnet.blog/images/2026-12/p1020007.jpg)
+![](https://jeffnet.blog/images/12/2026/doomsday/img-2004.jpg)
+![](https://jeffnet.blog/images/2026-12/p1020010.jpg)
+![](https://jeffnet.blog/images/2026-12/p1020013.jpg)
+![](https://jeffnet.blog/images/2026-12/p1020015.jpg)
+![](https://jeffnet.blog/images/2026-12/p1020017.jpg)
+Pictures taken with my new [Panasonic DMC-LS5](https://cameradecision.com/specs/Panasonic-Lumix-DMC-LS5)
 
-One of the biggest additions to this configuration is a macOS-inspired Control Center. It brings several system controls into a single popup.
+## Until next December
 
-- Network and Bluetooth settings
-- Focus mode
-- Microphone and audio mute
-- Light/dark theme switching
-- Screenshot shortcut
-- Brightness adjustment
-- Volume and microphone sliders
-- Audio input and output selection
-- Power and media sections
+I'm now looking forward to [Secret Wars](https://www.imdb.com/title/tt21361444/) next December. I don't know where we'll all be by then, what colleges we'll be attending, or how different our lives will look.
 
-The Control Center also includes rounded buttons, translucent backgrounds and blue indicators for active controls.
+But I hope we find our way back to each other, sit in that theatre once again, and close this chapter of Marvel together, perhaps closing a little chapter of our own lives, too.
+    `
+  },
 
-## 04. Built-in Pomodoro Timer
+  {
+    slug: "building-my-own-productivity-sphere",
+    title: "Building my own productivity sphere.",
+    date: "2026-12-21",
+    category: "blogs",
+    time: "08:47",
+    tags: ["programming","tech","project"],
+    body: `
+will write about [[raybear|raybear]] and how i removed [[post:yasb-config-new|Yasb]]
+    `
+  },
 
-I added a Pomodoro timer directly to the menu bar for productivity and study sessions.
+  {
+    slug: "firefox-theme-and-css",
+    title: "firefox theme and css",
+    date: "2026-12-18",
+    category: "blogs",
+    time: "23:10",
+    cover: "https://external-preview.redd.it/firefox-149-0-see-all-new-features-updates-and-fixes-v0-5c_ODAWKSjGIwh9N01ihZyKe0YJUAXVtfHg5QvE8qO4.png?auto=webp&s=4fa638b14ba95ac7ff62478b14c06c5eada8c1b2",
+    tags: ["programming","project","tech"],
+    body: `
+---
+demo - 
+![](https://notes.jeffnet.blog/img/mxtb1g01-firefox-project-user-theme-demo.png)
 
-The timer includes:
 
-- 25-minute focus sessions
-- 5-minute short breaks
-- 15-minute long breaks after four sessions
-- Circular progress indicator
-- Automatic break sessions
-- Sound and desktop notifications
-- Colour-coded working, resting and paused states
 
-Pressing \`Alt + P\` allows me to start or pause the timer without opening its menu.
+## Childhood.
+Since 2024 I have been using Brave, and it pretty much works for me. 
+- a perfect ad blocker.
+- a good privacy browser.
+- nice chromium. 
+- and also usercss.
 
-## 05. Microphone Controls
+Felt everything was alright, but recently somethings been off. Brave is really pushing their adblocker so harshly that it evens takes much time to load the content. (so annoying)
+And also recently I got to know about their past records with crypto and stuff which was horrifying cause the main ideology behind the internet was accessibility and privacy.
 
-The new microphone widget allows me to mute or unmute my microphone directly from the menu bar.
+## Migrating to Firefox.
+After i get to know, i switch to Firefox . 
+I remember since childhood my dad used to use the Firefox browser browser and i hate that for some reason because of how clutter its homepage was. I dont know but I was minimal since childhood. But the switching to firefox was very smooth and i didnt thought it would be so easy as i was really very comfortable with brave. 
 
-It also includes an input-device selection menu, microphone level display and a red indicator when the microphone is muted.
+I use adblocker here too. It's the most famous one called [ublock](https://ublockorigin.com/). It just does the job perfectly. 
 
-The global shortcut \`Ctrl + Alt + M\` makes it accessible from anywhere.
+Next, the firefox is opensource and its much more faster than brave interms of searching and loading. It loads fast because of its core which is made up of [Gecko](https://en.wikipedia.org/wiki/Gecko_(software) no chromium.
 
-## 06. Battery Indicator
+## Firefox inheritance.
+But few days later I figured out about the [Zen Browser](https://zen-browser.app/), Its made up of firefox too but its more customisable and the UI is too smooth and minimal, for an instance it was like a perfect browser for me.
 
-The battery widget is now visible on the menu bar, displaying the current battery percentage, charging status and estimated remaining time through its alternate label.
+I researched about it, and i figured out that its still in its beta form, I mean its like a child of firefox growing lol. 
 
-It is configured to automatically hide itself on devices without a supported battery, making the configuration suitable for both laptops and desktops.
+I found two interesting thing about zen -
+- First - It has two modes, one with the sidebar and another one known as \`compact-mode\` where the sidebar completely disappears.
+- Second - It consists of one spotlight search entirely build on browser which is search a search address bar floating. 
+too cooollll....
 
-## 07. Clock and Active Window Improvements
+It was like a best one till now.
 
-I replaced the previous seconds-based clock with a cleaner date and time format.
+## Change of Zen. 
+Everything was fine until my eyes were grabbed by the ram consumption by the zen browser. I was surviving on a last few megabytes of ram.
+*oh hell nawhhh*
 
-The active window widget has also been simplified to display application names where possible instead of unnecessarily long window titles. When no application is active, it displays "Desktop".
+## Father is always a father.
+I moved back to the basics, The Firefox.
+I used it until i found it dull and boring and thought of why not to add the features i like in zen to firefox? 
 
-## [[a6uxqcjh|What remains unchanged?]]
+I vibecoded it and made the \`spotlight search bar\` and \`the fully hided sidebar\`
+
+I have attach the [readme](https://notes.jeffnet.blog/wpwf7unk)
+I will keep on updating the codes anytime and send the releases, it just completes the ideal browser thing so perfectly. 
+
+## [codefiles](https://notes.jeffnet.blog/wpwf7unk).
+    `
+  },
+
+  {
+    slug: "yasb-config-new",
+    title: "Yasb config [new]",
+    date: "2026-12-10",
+    category: "articles",
+    time: "17:10",
+    cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToDhoD7CMPMjX2eg4aLWiy4rF08ipg_fNEXbtmnUy_UA&s=10",
+    tags: ["programming","tech"],
+    theme: {"preset":"custom","font":"mono","heading":"","colors":{"lightBg":"#cdeffc","lightText":"#222222","darkBg":"#000000","darkText":"#e8e8e5"}},
+    body: `
+## Old yasb
+Here is my [old yasb config blog]("https://jeffnet.blog/posts/yasb-config-old.html"). 
+
+The new thing added is - 
+
+- There is now *Google search* in quick search; my key is \`Alt+Space\`, and you can change it to DuckDuckGo too.
+
+View the project on **[GitHub](https://github.com/emsuregot/yasbconfig)**.
     `
   },
 
@@ -129,6 +178,7 @@ The active window widget has also been simplified to display application names w
     category: "blogs",
     time: "12:30",
     cover: "https://i.pinimg.com/736x/4b/2c/f7/4b2cf785a109ad5833384bcad6e5b426.jpg",
+    theme: {"preset":"custom","font":"special","heading":"","colors":{"lightBg":"#fbf0a4","lightText":"#000000","darkBg":"#1b1b1a","darkText":"#e8e8e5"},"customId":"tmxo3jw1e"},
     body: `
 I think I’m slowly losing my ability to read. Not in the literal sense. I can still see the words, understand the sentences, and get through an article if I really need to. But something has changed. Reading used to feel natural to me. I could pick up something long and just disappear into it. A paragraph would lead to another, and before I knew it, an hour had passed. I didn't have to force myself to concentrate. I didn't have to constantly fight the urge to check my phone. I was simply there, reading. Now, even a few paragraphs can feel like work.
 
@@ -602,21 +652,6 @@ You can view the repo (It's fully open-source)
   },
 
   {
-    slug: "demoooooo",
-    title: "DEMOOOOOO",
-    date: "2026-12-01",
-    category: "blogs",
-    time: "12:34",
-    cover: "https://ik.imagekit.io/rhs5tvh3k/bikim.png?updatedAt=1796104248477",
-    tags: ["test"],
-    body: `
-https://youtu.be/enlu4af_zEA
-
-nothing else. watch the video
-    `
-  },
-
-  {
     slug: "yashica-electro-35-cc",
     title: "Yashica Electro 35 CC",
     date: "2026-11-28",
@@ -648,7 +683,6 @@ i will continue.
     date: "2026-11-26",
     category: "blogs",
     excerpt: "bot post",
-    tags: ["test"],
     body: `
 This is my first post. I wanted a quiet place of my own, with no feeds and no noise.
 

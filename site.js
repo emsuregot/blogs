@@ -54,6 +54,9 @@ function noteLinkHtml(target, label) {
 }
 
 // Handles links, images, bold, italic, code and bare web addresses inside a line.
+// Footnotes: [^1] in the text, and a line "[^1]: the note" anywhere in the post.
+let footnotes = { defs: {}, order: [] };
+
 function renderInline(text) {
   const saved = [];
 
@@ -64,6 +67,19 @@ function renderInline(text) {
   }
 
   let result = text;
+
+  // [^1]: a footnote mark that points to the References list
+  result = result.replace(/\[\^([^\]\s]+)\]/g, function (match, name) {
+    if (!Object.prototype.hasOwnProperty.call(footnotes.defs, name)) { return match; }
+
+    let n = footnotes.order.indexOf(name) + 1;
+
+    if (!n) { footnotes.order.push(name); n = footnotes.order.length; }
+
+    const id = slugify(name) || String(n);
+
+    return keep('<sup class="fn"><a class="fn-ref" id="fnref-' + id + '" href="#fn-' + id + '" aria-label="Note ' + n + '">[' + n + "]</a></sup>");
+  });
 
   // ![caption](link)
   result = result.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (match, alt, url) {
@@ -104,6 +120,9 @@ function renderInline(text) {
   result = result.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
   result = result.replace(/\*(.+?)\*/g, "<em>$1</em>");
   result = result.replace(/~~(.+?)~~/g, "<del>$1</del>");
+  result = result.replace(/==(red|orange|yellow|green|cyan|blue|purple|pink|grey|gray):(.+?)==/g, function (m, color, text) {
+    return '<mark class="hl-' + (color === "gray" ? "grey" : color) + '">' + text + "</mark>";
+  });
   result = result.replace(/==(.+?)==/g, "<mark>$1</mark>");
 
   return result.replace(/\u0000(\d+)\u0000/g, function (match, index) {
@@ -306,7 +325,15 @@ function renderTable(lines) {
 }
 
 function renderMarkdown(source) {
-  const lines = String(source).replace(/\r\n?/g, "\n").trim().split("\n");
+  footnotes = { defs: {}, order: [] };
+
+  // Take the footnote lines out first, so the marks in the text know their notes.
+  const body = String(source).replace(/\r\n?/g, "\n").replace(/^\[\^([^\]\s]+)\]:[ \t]*(.*(?:\n(?:[ \t]+\S.*))*)$/gm, function (match, name, text) {
+    footnotes.defs[name] = text.replace(/\n[ \t]+/g, " ").trim();
+
+    return "";
+  });
+  const lines = body.trim().split("\n");
   const out = [];
   let i = 0;
 
@@ -428,7 +455,18 @@ function renderMarkdown(source) {
       i += 1;
     }
 
-    out.push("<p>" + paragraph.map(renderInline).join("<br>") + "</p>");
+    const whole = paragraph.join(" ");
+    const isAside = /^\([^()]*\)$/.test(whole) || /^\(\([\s\S]+\)\)$/.test(whole);
+
+    out.push((isAside ? '<p class="aside">' : "<p>") + paragraph.map(function (line) { return renderInline(isAside ? line.replace(/^\(\(([\s\S]*)\)\)$/, "($1)") : line); }).join("<br>") + "</p>");
+  }
+
+  if (footnotes.order.length) {
+    out.push('<section class="footnotes"><h2>References</h2><ol>' + footnotes.order.map(function (name) {
+      const id = slugify(name) || "";
+
+      return '<li id="fn-' + id + '">' + renderInline(footnotes.defs[name]) + ' <a class="fn-back" href="#fnref-' + id + '" aria-label="Back to the text">\u21a9</a></li>';
+    }).join("") + "</ol></section>");
   }
 
   return out.join("\n");
@@ -661,6 +699,18 @@ function postGraphNodes(post) {
   return nodes;
 }
 
+// A post can have its own colours and fonts. They are written into its page, so the page looks right at once.
+function postThemeHead(post) {
+  if (!post.theme) {
+    return "";
+  }
+
+  const css = siteThemeCss(post.theme).replace(/:root/g, "html:root").replace(/</g, "\\3c ");
+  const fonts = themeFontHref(post.theme);
+
+  return (fonts ? '  <link rel="stylesheet" href="' + escapeHtml(fonts) + '">\n' : "") + (css ? '  <style id="post-theme">' + css + "</style>" : "");
+}
+
 function buildPostPage(post) {
   const title = post.title || "Untitled";
   const description = post.excerpt || makeExcerpt(post.body || "");
@@ -695,12 +745,13 @@ function buildPostPage(post) {
     "",
     '  <link rel="preconnect" href="https://fonts.googleapis.com">',
     '  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
-    '  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Dela+Gothic+One&display=swap" rel="stylesheet">',
+    '  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Dela+Gothic+One&family=Fira+Code:wght@400..600&display=swap" rel="stylesheet">',
     "",
     "  <!-- Loads the styles with a number that changes every minute, so updates show up by themselves. -->",
     "  <script>",
-    "    document.write('<link rel=\"stylesheet\" href=\"../style.css?v=' + Math.floor(Date.now() / 60000) + '\">');",
+    "    document.write('<link rel=\"stylesheet\" href=\"../style.css?v=' + Math.floor(Date.now() / 600000) + '\">');",
     "  </script>",
+    postThemeHead(post),
     "</head>",
     '<body data-root="../" data-page="post" data-publish="' + escapeHtml(entryStamp(post)) + '">',
     "",
@@ -720,7 +771,7 @@ function buildPostPage(post) {
     "",
     "  <script>",
     "    (function () {",
-    "      var version = Math.floor(Date.now() / 60000);",
+    "      var version = Math.floor(Date.now() / 600000);",
     '      ["content.js", "common.js"].forEach(function (file) {',
     "        document.write('<script src=\"../' + file + '?v=' + version + '\"><\\/script>');",
     "      });",
@@ -828,6 +879,10 @@ function buildPostCode(post) {
 
   if (tags.length > 0) {
     lines.push("    tags: " + JSON.stringify(tags) + ",");
+  }
+
+  if (post.theme) {
+    lines.push("    theme: " + JSON.stringify(post.theme) + ",");
   }
 
   lines.push("    body: `");
@@ -1302,7 +1357,7 @@ async function prepareImage(file) {
 }
 
 // Sends one picture to GitHub. Returns its web address, and a local copy for the preview.
-async function uploadImage(settings, file) {
+async function uploadImage(settings, file, postName) {
   const prepared = await prepareImage(file);
   const folder = settings.folder.replace(/^\/+|\/+$/g, "");
   const prefix = folder ? folder + "/" : "";
@@ -1314,7 +1369,9 @@ async function uploadImage(settings, file) {
     stem = "image-" + Date.now().toString(36);
   }
 
-  const place = "images/" + todayLocal().slice(0, 7) + "/";
+  // Folders: images/12/2026/<post name>/picture.jpg
+  const today = todayLocal();
+  const place = "images/" + today.slice(5, 7) + "/" + today.slice(0, 4) + "/" + (slugify(postName || "") || "no-post") + "/";
   let path = place + stem + "." + prepared.extension;
   let number = 2;
 
@@ -1354,8 +1411,95 @@ let bannerPage = "";
 function show(html, mode) {
   app.className = mode || "";
   app.innerHTML = '<div class="view">' + html + "</div>";
+
   addPageBanner();
+  applyPageApp();
 }
+
+/* Wide screens: every page is a card that scrolls by itself, with a breadcrumb bar on top,
+   a contents timeline on the left and the whole site on the right. Home and the editor stay as they are. */
+let pageAppCollapsed = false;
+
+function leavePageApp() {
+  document.body.classList.remove("post-app");
+
+  if (pageAppCollapsed) {
+    pageAppCollapsed = false;
+
+    let hidden = "0";
+
+    try { hidden = localStorage.getItem("sidebar-hidden") || "0"; } catch (error) {}
+
+    if (hidden !== "1") { document.body.classList.remove("side-collapsed"); }
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".pa-left, .pa-right"), function (node) { node.remove(); });
+}
+
+function applyPageApp() {
+  const body = document.body;
+  const view = app.querySelector(".view");
+  const wide = window.matchMedia("(min-width: 1100px)").matches;
+
+  if (!wide || !view || body.classList.contains("is-home") || body.classList.contains("is-editor")) {
+    leavePageApp();
+    return;
+  }
+
+  body.classList.add("post-app");
+
+  if (!body.classList.contains("side-collapsed")) {
+    body.classList.add("side-collapsed");
+    pageAppCollapsed = true;
+  }
+
+  const current = (window.location.hash || "#/").replace(/^#\/?/, "").split("/")[0];
+  const heading = view.querySelector("h1");
+  const trail = [{ label: "Home", href: "#/" }];
+
+  if (current === "writing" && window.location.hash.split("/")[2]) {
+    trail.push({ label: "Writing", href: "#/writing" });
+  }
+
+  trail.push({ label: heading ? heading.textContent : document.title });
+  view.insertAdjacentHTML("afterbegin", paCrumbsHtml(trail));
+  paTheme();
+
+  const left = document.createElement("aside");
+  const right = document.createElement("aside");
+
+  left.className = "pa-left";
+  right.className = "pa-right";
+  app.insertBefore(left, view);
+  app.appendChild(right);
+  paTimeline(view, left, view);
+
+  // Some pages fill themselves in a moment later (lists, groups). Keep the timeline in step with them.
+  let pending = 0;
+
+  new MutationObserver(function () {
+    clearTimeout(pending);
+    pending = setTimeout(function () { if (view.isConnected) { paTimeline(view, left, view); } }, 250);
+  }).observe(view, { childList: true, subtree: true });
+
+  const folder = function (item) {
+    const open = item.children.some(function (child) { return child.route === current; });
+
+    return '<details class="pa-folder"' + (open ? " open" : "") + "><summary>" + escapeHtml(item.label) + "</summary><ul>" +
+      item.children.map(function (child) { return paLink(child, "li"); }).join("") + "</ul></details>";
+  };
+  const paLink = function (item, tag) {
+    const here = item.route === current;
+    const href = item.url ? item.url : "#/" + item.route;
+
+    return "<" + tag + (here ? ' class="is-current"' : "") + '><a href="' + escapeHtml(href) + '">' + escapeHtml(item.label) + "</a></" + tag + ">";
+  };
+
+  right.insertAdjacentHTML("beforeend", '<nav class="pa-explore pa-site" aria-label="Explore"><h2 class="side-label">explore</h2>' +
+    navTree().map(function (item) { return item.children ? folder(item) : '<ul class="pa-top">' + paLink(item, "li") + "</ul>"; }).join("") + "</nav>");
+}
+
+window.matchMedia("(min-width: 1100px)").addEventListener("change", function () { handleRoute(); });
 
 // The banner goes right under the page's title.
 function addPageBanner() {
@@ -1398,44 +1542,506 @@ function homeMediaHtml() {
     ' aria-label="' + escapeHtml(siteName) + '"></video>';
 }
 
+// Lines for the big text on the home page, from home-quotes.json (one is picked at random on every visit).
+let homeQuoteFile = null;
+let homeQuoteLoad = null;
+
+function loadHomeQuotes() {
+  if (!homeQuoteLoad) {
+    homeQuoteLoad = fetch(siteRoot + "home-quotes.json?v=" + siteVersion)
+      .then(function (response) { return response.ok ? response.json() : []; })
+      .then(function (list) {
+        homeQuoteFile = Array.isArray(list) ? list.filter(function (line) { return typeof line === "string" && line.trim(); }) : [];
+      })
+      .catch(function () { homeQuoteFile = []; });
+  }
+
+  return homeQuoteLoad;
+}
+
+loadHomeQuotes();
+
+// A random line, never the same one twice in a row.
+function pickQuote(list) {
+  let last = -1;
+
+  try { last = Number(localStorage.getItem("home-quote-last")); } catch (error) { last = -1; }
+
+  let index = Math.floor(Math.random() * list.length);
+
+  if (list.length > 1 && index === last) { index = (index + 1) % list.length; }
+
+  try { localStorage.setItem("home-quote-last", String(index)); } catch (error) { /* ignore */ }
+
+  return list[index];
+}
+
+let stopHomeWave = null;
+
+function removeHomeBackground() {
+  if (stopHomeWave) {
+    stopHomeWave();
+    stopHomeWave = null;
+  }
+
+  const old = document.querySelector(".home-bg");
+
+  if (old) {
+    old.remove();
+  }
+
+  const toggle = document.querySelector(".home-mode");
+
+  if (toggle) {
+    toggle.remove();
+  }
+
+  document.body.classList.remove("home-video", "home-color", "home-photo", "home-plain");
+  ["--bg", "--text", "--muted", "--border", "--quote"].forEach(function (name) { document.body.style.removeProperty(name); });
+}
+
+// A colour written any way (name, hex, rgb) as #rrggbb.
+function colorToHex(color) {
+  const probe = document.createElement("canvas").getContext("2d");
+
+  probe.fillStyle = "#000";
+  probe.fillStyle = color;
+
+  return probe.fillStyle;
+}
+
+// Water on one side of the page, with a living, wavy edge. Its colours are made from the page colour.
+function startHomeWave(layer, base) {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const deep = mixHex(base, "#000000", 0.2);
+  const mid = mixHex(base, "#000000", 0.11);
+  const foam = mixHex(base, "#ffffff", 0.28);
+  const SCALE = 0.5;
+  let running = true;
+  let timer = 0;
+  let last = 0;
+  let w = 0;
+  let h = 0;
+
+  canvas.className = "home-wave";
+  layer.appendChild(canvas);
+
+  function size() {
+    w = Math.max(2, Math.round(window.innerWidth * SCALE));
+    h = Math.max(2, Math.round(window.innerHeight * SCALE));
+    canvas.width = w;
+    canvas.height = h;
+  }
+
+  // Where the water ends: a wavy line down the page (across the page on a phone).
+  function edge(t, along, span, phase, depth) {
+    const u = along / span;
+
+    return depth +
+      Math.sin(u * 6.2 + t * 0.9 + phase) * 0.022 * depth * 6 +
+      Math.sin(u * 13.5 - t * 1.3 + phase * 2) * 0.009 * depth * 6 +
+      Math.sin(u * 3.1 + t * 0.5) * 0.03 * depth * 4;
+  }
+
+  function draw(now) {
+    const t = now / 1000;
+    const phone = window.innerWidth < 760;
+
+    ctx.clearRect(0, 0, w, h);
+
+    [[mid, 1.7, 1.0, 0.36], [deep, 0.0, 0.9, 0.33]].forEach(function (layerInfo, index) {
+      const colour = layerInfo[0];
+      const phase = layerInfo[1];
+      const reach = layerInfo[2];
+
+      ctx.beginPath();
+
+      if (phone) {
+        const depth = h * layerInfo[3] * reach;
+
+        ctx.moveTo(0, 0);
+
+        for (let x = 0; x <= w; x += 4) { ctx.lineTo(x, edge(t, x, w, phase, depth)); }
+
+        ctx.lineTo(w, 0);
+      } else {
+        const depth = w * layerInfo[3] * reach;
+
+        ctx.moveTo(0, 0);
+
+        for (let y = 0; y <= h; y += 4) { ctx.lineTo(edge(t, y, h, phase, depth), y); }
+
+        ctx.lineTo(0, h);
+      }
+
+      ctx.closePath();
+      ctx.fillStyle = colour;
+      ctx.globalAlpha = index === 1 ? 0.85 : 1;
+      ctx.fill();
+    });
+
+    // A thin bright line along the front wave.
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = foam;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+
+    if (phone) {
+      const depth = h * 0.36;
+
+      for (let x = 0; x <= w; x += 4) { const y = edge(t, x, w, 1.7, depth); if (x === 0) { ctx.moveTo(x, y); } else { ctx.lineTo(x, y); } }
+    } else {
+      const depth = w * 0.36;
+
+      for (let y = 0; y <= h; y += 4) { const x = edge(t, y, h, 1.7, depth); if (y === 0) { ctx.moveTo(x, y); } else { ctx.lineTo(x, y); } }
+    }
+
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  function frame(now) {
+    if (!running) { return; }
+
+    timer = requestAnimationFrame(frame);
+
+    if (document.hidden || now - last < 33) { return; }
+
+    last = now;
+    draw(now);
+  }
+
+  size();
+  window.addEventListener("resize", size);
+  draw(0);
+
+  if (!calm) { timer = requestAnimationFrame(frame); }
+
+  stopHomeWave = function () {
+    running = false;
+    cancelAnimationFrame(timer);
+    window.removeEventListener("resize", size);
+  };
+}
+
+// Black or white text, whichever reads better on a colour.
+function readableOn(color) {
+  const probe = document.createElement("canvas").getContext("2d");
+
+  probe.fillStyle = "#000";
+  probe.fillStyle = color;
+
+  const hex = probe.fillStyle;
+  const rgb = [1, 3, 5].map(function (i) { return parseInt(hex.slice(i, i + 2), 16) / 255; }).map(function (v) {
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  const lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+
+  return (lum + 0.05) / 0.05 > 1.05 / (lum + 0.05) ? "#111111" : "#ffffff";
+}
+
+// Long lines get a smaller size so the big text always fits the screen.
+function fitHomeQuote() {
+  const quote = document.querySelector(".hs-quote");
+
+  if (!quote) {
+    return;
+  }
+
+  const phone = window.innerWidth < 760;
+  let size = phone ? Math.min(48, window.innerWidth * 0.09) : Math.min(74, window.innerWidth * 0.052);
+  const limit = window.innerHeight * (phone ? 0.28 : 0.68);
+
+  quote.style.fontSize = size + "px";
+
+  while (size > 18 && quote.scrollHeight > limit) {
+    size -= 2;
+    quote.style.fontSize = size + "px";
+  }
+}
+
+// The links shrink together until they all fit their box, so the layout stays the same however many you add.
+function fitHomeLinks() {
+  const grid = document.querySelector(".hl-grid");
+
+  if (!grid) {
+    return;
+  }
+
+  const widest = Math.min(36, Math.max(22, window.innerWidth / 38));
+  let size = widest;
+
+  grid.style.height = "";
+  grid.style.fontSize = size + "px";
+
+  while (size > 9 && (grid.scrollHeight > grid.clientHeight + 1 || grid.scrollWidth > grid.clientWidth + 1)) {
+    size -= 0.5;
+    grid.style.fontSize = size + "px";
+  }
+}
+
+window.addEventListener("resize", function () {
+  if (document.body.classList.contains("is-home")) {
+    fitHomeLinks();
+    fitHomeQuote();
+  }
+});
+
+function homeIsMinimal() {
+  let saved = "";
+
+  try {
+    saved = localStorage.getItem("home-minimal") || "";
+  } catch (error) {
+    saved = "";
+  }
+
+  if (saved === "1") {
+    return true;
+  }
+
+  if (saved === "0") {
+    return false;
+  }
+
+  // People on data saver, or a slow connection, get the light page unless they chose otherwise.
+  const link = navigator.connection;
+
+  if (link && (link.saveData || /(^|-)2g$/.test(link.effectiveType || ""))) {
+    return true;
+  }
+
+  return typeof homeStyle === "string" && homeStyle === "minimal";
+}
+
 function renderHome() {
-  const image = homeMediaHtml();
+  removeHomeBackground();
 
-  const lines = homeLines.map(function (line) {
-    return "<p>" + renderInline(line) + "</p>";
-  });
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const minimal = homeIsMinimal();
 
-  // Every page of the site, followed by your own links.
-  const pageLinks = siteNav().map(function (item) {
-    return { label: item.label, url: item.url || "#/" + item.route };
-  });
+  // The background: red unless you set homeBackground to another colour, or to a picture or video link.
+  // homeBackground = "none" (or "") gives the plain page colour (white, or matt black in dark mode) with
+  // the picture from homeImage in the middle and the links below it.
+  const plain = typeof homeBackground === "string" && /^(|none|plain)$/i.test(homeBackground.trim());
+  const wanted = plain ? "" : String(typeof homeBackground === "string" && homeBackground.trim() ? homeBackground : "#ff0000").trim();
+  const isColor = wanted !== "" && !/[\/.]/.test(wanted.replace(/^(rgba?|hsla?)\(.*\)$/i, "")) ;
+  const source = wanted && !isColor ? safeUrl(wanted) : "";
+  const isVideo = /\.(mp4|m4v|webm|mov|ogv)(\?|#|$)/i.test(source);
+  const kind = isColor ? "color" : isVideo ? "video" : source ? "photo" : "none";
+  const effects = kind === "video" && !minimal && !reduced;
 
-  const links = pageLinks.concat(socialLinks, feedLinks()).map(function (item) {
-    return "<li>" + linkHtml(item.label, item.url) + "</li>";
+  // The quote: your own homeQuotes if you wrote some, else a random line from home-quotes.json, else your greeting.
+  const own = typeof homeQuotes !== "undefined" && Array.isArray(homeQuotes) ? homeQuotes.filter(Boolean) : [];
+  const waiting = !own.length && homeQuoteFile === null;
+
+  function quoteLines() {
+    if (own.length) { return String(pickQuote(own)).split("\n"); }
+
+    if (homeQuoteFile && homeQuoteFile.length) { return String(pickQuote(homeQuoteFile)).split("\n"); }
+
+    return homeLines;
+  }
+
+  const quoteHtml = waiting ? "" : quoteLines().map(function (line) { return "<span>" + escapeHtml(String(line)) + "</span>"; }).join("");
+
+  const pageItems = siteNav().map(function (entry) {
+    return { label: entry.label, url: entry.url || "#/" + entry.route };
   });
+  const more = sideLinks().concat(feedLinks());
+
+  function big(entry) {
+    const href = safeUrl(entry.url);
+    const out = /^https?:\/\//i.test(href);
+
+    return '<li><a href="' + escapeHtml(href) + '" data-t="' + escapeHtml(entry.label) + '"' + (out ? ' target="_blank" rel="noopener noreferrer"' : "") + ">" + escapeHtml(entry.label) + "</a></li>";
+  }
+
+  function small(entry) {
+    return "<li>" + linkHtml(entry.label, entry.url) + "</li>";
+  }
+
+  if (plain) {
+    document.body.classList.add("home-plain");
+
+    const recent = newestFirst(livePosts()).slice(0, 5);
+    const zone = typeof homeTimeZone === "string" && homeTimeZone ? homeTimeZone : "";
+
+    function shortDate(post) {
+      const day = post.date ? new Date(post.date + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+
+      return (day === "Invalid Date" ? post.date : day).toLowerCase();
+    }
+
+    const postsHtml = recent.map(function (post) {
+      return '<li><a class="hp-post" href="posts/' + encodeURIComponent(post.slug) + '.html"><span class="hp-post-title">' + escapeHtml(post.title || "Untitled") +
+        '</span><span class="hp-post-date">' + escapeHtml(shortDate(post)) + "</span></a>" +
+        '<p class="hp-post-excerpt">' + escapeHtml(post.excerpt || makeExcerpt(post.body || "")) + "</p></li>";
+    }).join("");
+
+    show(`
+      <div class="home-view home-plain-view">
+        <div class="hp-wrap">
+          <aside class="hp-side">
+            ${homeImage ? '<div class="hp-media">' + homeMediaHtml() + "</div>" : ""}
+            <h2 class="hp-h">elsewhere</h2>
+            <ul class="hp-small">${more.map(small).join("")}</ul>
+            ${zone ? '<p class="hp-clock" data-zone="' + escapeHtml(zone) + '"></p>' : ""}
+          </aside>
+          <section class="hp-main">
+            <h1 class="hp-title">${escapeHtml(siteName)}</h1>
+            <nav class="hp-nav" aria-label="Site links">${pageItems.map(function (entry) {
+              const href = safeUrl(entry.url);
+              const out = /^https?:\/\//i.test(href);
+
+              return '<a href="' + escapeHtml(href) + '"' + (out ? ' target="_blank" rel="noopener noreferrer"' : "") + ">" + escapeHtml(entry.label.toLowerCase()) + "</a>";
+            }).join("")}</nav>
+            <hr class="hp-rule">
+            <p class="hp-quote">${quoteHtml}</p>
+            ${postsHtml ? '<h2 class="hp-h">latest posts</h2><ul class="hp-posts">' + postsHtml + "</ul>" : ""}
+          </section>
+        </div>
+      </div>
+    `, "home");
+
+    // An optional local-time line (set homeTimeZone, such as "Asia/Kolkata", in content.js).
+    const clock = document.querySelector(".hp-clock");
+
+    if (clock) {
+      const tick = function () {
+        if (!clock.isConnected) { return; }
+
+        try {
+          clock.textContent = "time here: " + new Date().toLocaleTimeString("en-GB", { timeZone: clock.dataset.zone, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        } catch (error) { clock.textContent = ""; return; }
+
+        setTimeout(tick, 1000);
+      };
+
+      tick();
+    }
+
+    if (waiting) {
+      loadHomeQuotes().then(function () {
+        const box = document.querySelector(".hp-quote");
+
+        if (box && !box.children.length) {
+          box.innerHTML = quoteLines().map(function (line) { return "<span>" + escapeHtml(String(line)) + "</span>"; }).join("");
+        }
+      });
+    }
+
+    setTitle("");
+    return;
+  }
 
   show(`
-    <div class="home-view">
-      ${image}
-      <div class="home-lines">${lines.join("")}</div>
-      <ul class="home-links">${links.join("")}</ul>
+    <div class="home-view home-split">
+      <h1 class="hs-quote">${quoteHtml}</h1>
+      <nav class="hs-links" aria-label="Site links">
+        <ul class="hl-grid" style="--rows:${Math.ceil(pageItems.length / 2)}">${pageItems.map(big).join("")}</ul>
+        <ul class="hl-more">${more.map(small).join("")}</ul>
+      </nav>
     </div>
   `, "home");
 
-  const video = document.querySelector(".home-image");
+  const layer = document.createElement("div");
 
-  if (video && video.tagName === "VIDEO") {
+  layer.className = "home-bg";
+  layer.setAttribute("aria-hidden", "true");
+
+  if (kind === "color") {
+    layer.style.background = wanted;
+    document.body.appendChild(layer);
+    document.body.classList.add("home-color");
+    startHomeWave(layer, colorToHex(wanted));
+
+    const ink = readableOn(wanted);
+
+    document.body.style.setProperty("--bg", wanted);
+    document.body.style.setProperty("--quote", ink === "#ffffff" ? "#ffffff" : "#000000");
+    document.body.style.setProperty("--text", ink);
+    document.body.style.setProperty("--muted", ink);
+    document.body.style.setProperty("--border", ink);
+  } else if (kind === "photo") {
+    layer.innerHTML = '<img class="home-bg-photo" src="' + escapeHtml(source) + '" alt="">';
+    document.body.appendChild(layer);
+    document.body.classList.add("home-photo");
+  } else if (effects) {
+    const poster = typeof homePoster !== "undefined" && homePoster
+      ? ' poster="' + escapeHtml(safeUrl(homePoster)) + '"'
+      : "";
+
+    layer.innerHTML = '<video class="home-bg-video" src="' + escapeHtml(source) + '"' + poster +
+      ' muted loop playsinline autoplay disablepictureinpicture preload="auto"></video><div class="home-bg-grid"></div>';
+    document.body.appendChild(layer);
+    document.body.classList.add("home-video");
+  }
+
+  if (kind === "video" && !reduced) {
+    const toggle = document.createElement("button");
+
+    toggle.type = "button";
+    toggle.className = "home-mode";
+    toggle.textContent = minimal ? "Effects" : "Minimal";
+    toggle.title = minimal ? "Show the video background" : "Switch to the minimal page";
+    toggle.addEventListener("click", function () {
+      try {
+        localStorage.setItem("home-minimal", minimal ? "0" : "1");
+      } catch (error) {
+        // The choice just won't be remembered.
+      }
+
+      renderHome();
+    });
+    document.body.appendChild(toggle);
+  }
+
+  const video = document.querySelector(".home-bg-video");
+
+  if (video) {
+    // A background video that nobody can see shouldn't keep playing.
+    document.addEventListener("visibilitychange", function () {
+      if (!video.isConnected) { return; }
+
+      if (document.hidden) {
+        video.pause();
+      } else {
+        const resumed = video.play();
+
+        if (resumed && resumed.catch) { resumed.catch(function () {}); }
+      }
+    });
+
     video.muted = true;
 
-    if (video.hasAttribute("autoplay")) {
-      const started = video.play();
+    const started = video.play();
 
-      if (started && started.catch) {
-        started.catch(function () {
-          // The browser refused to autoplay. The picture stays on its first frame.
-        });
-      }
+    if (started && started.catch) {
+      started.catch(function () {
+        // The browser refused to autoplay. The picture stays on its first frame.
+      });
     }
+  }
+
+  if (waiting) {
+    loadHomeQuotes().then(function () {
+      const box = document.querySelector(".hs-quote");
+
+      if (box && !box.children.length) {
+        box.innerHTML = quoteLines().map(function (line) { return "<span>" + escapeHtml(String(line)) + "</span>"; }).join("");
+        fitHomeQuote();
+      }
+    });
+  }
+
+  fitHomeLinks();
+  fitHomeQuote();
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { fitHomeLinks(); fitHomeQuote(); });
   }
 
   setTitle("");
@@ -1443,22 +2049,32 @@ function renderHome() {
 
 function postItemHtml(post) {
   const address = "posts/" + encodeURIComponent(post.slug) + ".html";
-
-  // One card: the thumbnail fills it, a black fade rises from the bottom,
-  // and the title and details sit on the fade.
-  const picture = post.cover ? imageHtml(post.title, post.cover) : "";
+  const day = post.date
+    ? new Date(post.date + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+    : "";
+  const clock = formatTime(post.date, post.time);
+  const minutes = readingTime(post.body);
+  const excerpt = post.excerpt || makeExcerpt(post.body || "");
 
   return `
     <li class="post-item">
-      <a class="post-card${post.cover ? "" : " no-cover"}" href="${address}">
-        ${picture}
-        <span class="post-card-text">
-          <span class="post-card-title">${escapeHtml(post.title)}</span>
-          ${metaHtml(post.date, [readingTime(post.body)], post.time)}
-        </span>
+      <a class="post-row" href="${address}">
+        <span class="pr-title">${escapeHtml(post.title)}</span>
+        <span class="pr-date">${escapeHtml((day === "Invalid Date" ? post.date : day).toLowerCase())}</span>
+        <span class="pr-excerpt">${escapeHtml(excerpt)}</span>
+        <span class="pr-meta">${escapeHtml([clock, minutes].filter(Boolean).join(" · "))}</span>
       </a>
     </li>
   `;
+}
+
+// A page title, or your own picture in its place: set  const titleArt = { writing: "link-to-picture" };  in content.js.
+function viewTitleHtml(key, text) {
+  const art = typeof titleArt !== "undefined" && titleArt && typeof titleArt[key] === "string" ? titleArt[key].trim() : "";
+
+  return art
+    ? '<h1 class="view-title view-title-art"><img src="' + escapeHtml(safeUrl(art)) + '" alt="' + escapeHtml(text) + '"></h1>'
+    : '<h1 class="view-title">' + escapeHtml(text) + "</h1>";
 }
 
 // Every post on one page, newest first, grouped by year.
@@ -1534,22 +2150,37 @@ function renderWriting(category) {
   const everything = newestFirst(livePosts());
   const source = category ? everything.filter(function (post) { return post.category === category.slug; }) : everything;
 
-  // Every tag used by a post, with how many posts use it.
+  // Every tag used by a post, with how many posts use it. And the years, with how many posts each.
   const tagCounts = {};
+  const yearCounts = {};
 
   source.forEach(function (post) {
     tagList(post).forEach(function (tag) {
       tagCounts[tag] = (tagCounts[tag] || 0) + 1;
     });
+
+    const year = String(post.date || "").slice(0, 4);
+
+    if (/^\d{4}$/.test(year)) { yearCounts[year] = (yearCounts[year] || 0) + 1; }
   });
 
   const tagNames = Object.keys(tagCounts).sort();
+  const yearNames = Object.keys(yearCounts).sort().reverse();
 
   const tagBar = tagNames.length > 0
-    ? '<div class="tag-filter" id="w-tags">' +
-        '<button type="button" data-tag="" class="is-active">All</button>' +
+    ? '<h2 class="w-label">tags</h2><div class="tag-filter" id="w-tags">' +
+        '<button type="button" data-tag="" class="is-active">all</button>' +
         tagNames.map(function (name) {
-          return '<button type="button" data-tag="' + escapeHtml(name) + '">' + escapeHtml(name) + " (" + tagCounts[name] + ")</button>";
+          return '<button type="button" data-tag="' + escapeHtml(name) + '">' + escapeHtml(name) + ' <i>' + tagCounts[name] + "</i></button>";
+        }).join("") +
+      "</div>"
+    : "";
+
+  const yearBar = yearNames.length > 1
+    ? '<h2 class="w-label">archives</h2><div class="tag-filter" id="w-years">' +
+        '<button type="button" data-year="" class="is-active">all</button>' +
+        yearNames.map(function (name) {
+          return '<button type="button" data-year="' + name + '">' + name + " <i>" + yearCounts[name] + "</i></button>";
         }).join("") +
       "</div>"
     : "";
@@ -1558,28 +2189,40 @@ function renderWriting(category) {
   const intro = category && category.intro ? '<div class="list-intro"><p>' + renderInline(category.intro) + "</p></div>" : "";
 
   show(`
-    <h1 class="view-title">${escapeHtml(heading)}</h1>
+    ${viewTitleHtml(category ? "writing-" + category.slug : "writing", heading)}
     ${intro}
 
-    <div class="filter">
-      <input id="w-search" class="search-field" type="search" placeholder="Search posts" aria-label="Search posts" autocomplete="off">
-      ${tagBar}
-    </div>
+    <div class="w-layout">
+      <div class="w-main">
+        <div class="filter">
+          <input id="w-search" class="search-field" type="search" placeholder="Search posts" aria-label="Search posts" autocomplete="off">
+        </div>
 
-    <ul class="post-list" id="w-list"></ul>
-    <p class="not-found" id="w-empty" hidden>No posts match.</p>
+        <ul class="post-list" id="w-list"></ul>
+        <p class="not-found" id="w-empty" hidden>No posts match.</p>
+      </div>
+      <aside class="w-side" aria-label="Filters">
+        ${tagBar}
+        ${yearBar}
+        ${source.length > 2 ? '<h2 class="w-label">neighbourhood</h2><canvas id="w-graph" class="w-graph"></canvas>' : ""}
+      </aside>
+    </div>
   `);
 
   const search = document.getElementById("w-search");
   const list = document.getElementById("w-list");
   const empty = document.getElementById("w-empty");
   const tags = document.getElementById("w-tags");
+  const years = document.getElementById("w-years");
 
   let query = "";
   let activeTag = "";
+  let activeYear = "";
 
   function update() {
-    const matches = filterPosts(source, query, activeTag);
+    const matches = filterPosts(source, query, activeTag).filter(function (post) {
+      return !activeYear || String(post.date || "").slice(0, 4) === activeYear;
+    });
 
     list.innerHTML = matches.map(postItemHtml).join("");
     empty.textContent = source.length === 0 ? "Nothing in here yet." : "No posts match.";
@@ -1591,23 +2234,62 @@ function renderWriting(category) {
     update();
   });
 
-  if (tags) {
-    tags.addEventListener("click", function (event) {
-      if (event.target.dataset.tag === undefined) {
-        return;
-      }
+  function choose(box, attribute, set) {
+    if (!box) { return; }
 
-      activeTag = event.target.dataset.tag;
+    box.addEventListener("click", function (event) {
+      const button = event.target.closest("button");
 
-      tags.querySelectorAll("button").forEach(function (button) {
-        button.classList.toggle("is-active", button === event.target);
-      });
+      if (!button || button.dataset[attribute] === undefined) { return; }
 
+      set(button.dataset[attribute]);
+      box.querySelectorAll("button").forEach(function (other) { other.classList.toggle("is-active", other === button); });
       update();
     });
   }
 
+  choose(tags, "tag", function (value) { activeTag = value; });
+  choose(years, "year", function (value) { activeYear = value; });
+
   update();
+
+  // A small map of how the posts link to each other.
+  const canvas = document.getElementById("w-graph");
+
+  if (canvas) {
+    const nodes = source.map(function (post) {
+      return { key: post.slug, kind: "post", label: post.title || "Untitled", url: "posts/" + encodeURIComponent(post.slug) + ".html", degree: 1, post: post };
+    });
+    const byKey = {};
+    const edges = [];
+    const seen = {};
+
+    nodes.forEach(function (node) { byKey[node.key] = node; });
+    nodes.forEach(function (node) {
+      const body = node.post.body || "";
+      const pattern = /(?:posts\/([a-z0-9-]+)\.html|\[\[post:([a-z0-9-]+))/gi;
+      let match;
+
+      while ((match = pattern.exec(body))) {
+        const other = byKey[match[1] || match[2]];
+        const id = other ? [node.key, other.key].sort().join("|") : "";
+
+        if (other && other !== node && !seen[id]) {
+          seen[id] = true;
+          edges.push({ a: node, b: other });
+          node.degree += 1;
+          other.degree += 1;
+        }
+      }
+    });
+
+    createGraph({
+      canvas: canvas,
+      zoomWithKey: true,
+      open: function (node) { if (node.url) { window.location.href = node.url; } }
+    }).setData({ nodes: nodes, edges: edges });
+  }
+
   setTitle(heading);
 }
 
@@ -1622,6 +2304,105 @@ function renderAbout() {
   setTitle("About");
 }
 
+/* A public graph of the whole blog: every post, and the notes that are in a folder on the notes site.
+   Turn it off with  const graphPage = false;  in content.js. */
+function graphPageOn() {
+  return !(typeof graphPage !== "undefined" && graphPage === false);
+}
+
+function renderGraphPage() {
+  show('<h1 class="view-title">Graph</h1>' +
+    '<p class="pg-note">Posts are squares, notes are dots, lines are links between them. Drag a dot, click one to open it. Hold Ctrl and scroll to zoom.</p>' +
+    '<canvas id="site-graph" class="pg-canvas site-graph"></canvas>');
+
+  setTitle("Graph");
+
+  const posts = livePosts();
+  const nodes = [];
+  const byKey = {};
+  const edges = [];
+  const seen = {};
+
+  function connect(a, b) {
+    const id = a < b ? a + "|" + b : b + "|" + a;
+
+    if (a !== b && byKey[a] && byKey[b] && !seen[id]) {
+      seen[id] = true;
+      edges.push({ a: byKey[a], b: byKey[b] });
+      byKey[a].degree += 1;
+      byKey[b].degree += 1;
+    }
+  }
+
+  posts.forEach(function (post) {
+    const node = { key: "p:" + post.slug, kind: "post", label: (post.title || "").trim() || "Untitled", url: "posts/" + encodeURIComponent(post.slug) + ".html", degree: 1, body: post.body || "" };
+
+    nodes.push(node);
+    byKey[node.key] = node;
+  });
+
+  function link(from, target) {
+    if (/^post:/i.test(target)) {
+      connect(from.key, "p:" + target.slice(5));
+    } else {
+      connect(from.key, "n:" + target);
+    }
+  }
+
+  function links(node) {
+    const pattern = /\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/g;
+    let match;
+
+    while ((match = pattern.exec(node.body || ""))) {
+      link(node, match[1].trim());
+    }
+
+    const pages = /posts\/([a-z0-9-]+)\.html/gi;
+
+    while ((match = pages.exec(node.body || ""))) {
+      connect(node.key, "p:" + match[1]);
+    }
+  }
+
+  function draw() {
+    nodes.forEach(links);
+
+    const canvas = document.getElementById("site-graph");
+
+    if (!canvas) { return; }
+
+    createGraph({
+      canvas: canvas,
+      zoomWithKey: true,
+      open: function (node) {
+        if (node.url) {
+          if (/^https?:/i.test(node.url)) { window.open(node.url, "_blank", "noopener"); } else { window.location.href = node.url; }
+        }
+      }
+    }).setData({ nodes: nodes, edges: edges });
+  }
+
+  // Notes that sit in a folder (the notes site lists them in notes.json).
+  fetch(notesAddress() + "notes.json", { cache: "no-cache" })
+    .then(function (response) { return response.ok ? response.json() : { notes: [] }; })
+    .catch(function () { return { notes: [] }; })
+    .then(function (data) {
+      (Array.isArray(data.notes) ? data.notes : []).forEach(function (note) {
+        const node = { key: "n:" + note.id, kind: "note", label: note.title || "Untitled", url: notesAddress() + note.id, degree: 1, body: "" };
+
+        nodes.push(node);
+        byKey[node.key] = node;
+      });
+
+      (data.notes || []).forEach(function (note) {
+        (note.links || []).forEach(function (id) { connect("n:" + note.id, "n:" + id); });
+        (note.posts || []).forEach(function (slug) { connect("n:" + note.id, "p:" + slug); });
+      });
+
+      draw();
+    });
+}
+
 function renderProjects() {
   const items = projects.map(function (project) {
     const name = project.url ? linkHtml(project.name, project.url) : escapeHtml(project.name);
@@ -1634,16 +2415,15 @@ function renderProjects() {
     const description = project.description ? "<p>" + renderInline(project.description) + "</p>" : "";
 
     return `
-      <li class="post-item">
-        ${image}
-        ${tag}
-        <h2>${name}</h2>
+      <li class="post-item proj">
+        <div class="proj-head"><h2>${name}</h2>${tag}</div>
         ${description}
+        ${image}
       </li>
     `;
   });
 
-  show('<h1 class="view-title">Projects</h1><ul class="post-list">' + items.join("") + "</ul>");
+  show('<h1 class="view-title">Projects</h1><h2 class="w-label">all projects</h2><ul class="post-list project-list">' + items.join("") + "</ul>");
 
   setTitle("Projects");
 }
@@ -1806,7 +2586,9 @@ function dismissLightbox() {
       return;
     }
 
-    history.replaceState(null, "", "#/photos");
+    const home = lightboxItems[lightboxIndex] ? albumOfIndex(lightboxItems[lightboxIndex]._i) : null;
+
+    history.replaceState(null, "", home ? albumHash(home.key) : "#/photos");
   }
 
   closeLightbox();
@@ -1819,7 +2601,7 @@ function stepLightbox(step) {
   showLightboxPhoto();
 
   if (lightboxBase === "photos") {
-    history.replaceState(null, "", photoHash(lightboxIndex));
+    history.replaceState(null, "", photoHash(lightboxItems[lightboxIndex]._i));
   }
 }
 
@@ -1854,7 +2636,7 @@ async function copyText(text) {
 // Share sheet on phones, copied link on computers.
 async function shareLightboxPhoto(button) {
   const photo = lightboxItems[lightboxIndex];
-  const url = window.location.href.split("#")[0] + photoHash(lightboxIndex);
+  const url = window.location.href.split("#")[0] + photoHash(photo._i);
   const title = (photo.caption || "Photo") + " | " + siteName;
 
   if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
@@ -1905,12 +2687,19 @@ function openPhotoFromHash(raw) {
     return;
   }
 
-  openLightbox(index, photoList(), "photos");
+  const album = albumOfIndex(index);
+  const items = album ? album.photos : photoList().map(function (p, n) { return Object.assign({}, p, { _i: n }); });
+
+  openLightbox(Math.max(0, items.map(function (p) { return p._i; }).indexOf(index)), items, "photos");
 }
 
 function openPhotoFromGrid(index) {
   history.pushState(null, "", photoHash(index));
-  openLightbox(index, photoList(), "photos");
+
+  const album = albumOfIndex(index);
+  const items = album.photos;
+
+  openLightbox(items.map(function (p) { return p._i; }).indexOf(index), items, "photos");
   lightboxPushed = true;
 }
 
@@ -1930,31 +2719,144 @@ document.addEventListener("keydown", function (event) {
   }
 });
 
-function renderPhotos() {
-  const figures = photoList().map(function (photo, index) {
+/* Albums. A picture belongs to the album named in its "album" field in content.js. Pictures that add
+   themselves are sorted by their folder: images/12/2026/<post name>/x.jpg is the album "<post name>". */
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function prettyAlbumName(text) {
+  const clean = String(text || "").replace(/[-_]+/g, " ").trim();
+
+  return clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : "Other";
+}
+
+function photoAlbumOf(photo) {
+  if (photo.album) {
+    const title = String(photo.album).trim();
+
+    return { key: slugify(title) || "other", title: title, sub: "" };
+  }
+
+  let dir = "";
+
+  try {
+    const path = decodeURIComponent(String(photo.url)).split("?")[0];
+    const folder = typeof autoPhotoSettings === "function" && autoPhotoSettings() ? autoPhotoSettings().folder : "images";
+    const at = path.indexOf("/" + folder + "/");
+
+    if (at !== -1) {
+      dir = path.slice(at + folder.length + 2).split("/").slice(0, -1).join("/");
+    }
+  } catch (error) {
+    dir = "";
+  }
+
+  let match = dir.match(/^(\d{2})\/(\d{4})\/(.+)$/);
+
+  if (match) {
+    return { key: slugify(match[3]) || "other", title: prettyAlbumName(match[3].split("/").pop()), sub: MONTH_NAMES[Number(match[1]) - 1] + " " + match[2] };
+  }
+
+  match = dir.match(/^(\d{4})-(\d{2})(?:\/(.+))?$/);
+
+  if (match) {
+    const month = MONTH_NAMES[Number(match[2]) - 1] + " " + match[1];
+
+    return match[3]
+      ? { key: slugify(match[3]) || "other", title: prettyAlbumName(match[3].split("/").pop()), sub: month }
+      : { key: "month-" + match[1] + "-" + match[2], title: month, sub: "" };
+  }
+
+  if (dir) {
+    return { key: slugify(dir) || "other", title: prettyAlbumName(dir.split("/").pop()), sub: "" };
+  }
+
+  return { key: "other", title: "Other", sub: "" };
+}
+
+// All albums, in the order their first picture appears (newest first), "Other" last.
+function photoAlbums() {
+  const byKey = {};
+  const order = [];
+
+  photoList().forEach(function (photo, index) {
+    const info = photoAlbumOf(photo);
+
+    if (!byKey[info.key]) {
+      byKey[info.key] = { key: info.key, title: info.title, sub: info.sub, photos: [] };
+      order.push(info.key);
+    }
+
+    byKey[info.key].photos.push(Object.assign({}, photo, { _i: index }));
+  });
+
+  return order.map(function (key) { return byKey[key]; }).sort(function (a, b) {
+    return (a.key === "other") - (b.key === "other");
+  });
+}
+
+function albumHash(key) {
+  return "#/photos/album/" + encodeURIComponent(key);
+}
+
+function albumOfIndex(index) {
+  return photoAlbums().filter(function (album) {
+    return album.photos.some(function (photo) { return photo._i === index; });
+  })[0] || null;
+}
+
+function renderPhotos(albumKey) {
+  const albums = photoAlbums();
+  const album = albumKey ? albums.filter(function (a) { return a.key === albumKey; })[0] : null;
+
+  if (album) {
+    const figures = album.photos.map(function (photo, position) {
+      return (
+        '<figure class="photo">' +
+          '<a href="' + photoHash(photo._i) + '" data-index="' + photo._i + '" aria-label="Open photo ' + (position + 1) + '">' +
+            imageHtml(photo.caption || "", photo.url) +
+          "</a>" +
+        "</figure>"
+      );
+    });
+
+    show(
+      '<p class="phalbum-back"><a href="#/photos">&larr; all albums</a></p>' +
+      '<h1 class="view-title">' + escapeHtml(album.title) + "</h1>" +
+      '<p class="phalbum-sub">' + escapeHtml([album.sub, album.photos.length + (album.photos.length === 1 ? " photo" : " photos")].filter(Boolean).join(" · ")) + "</p>" +
+      '<div class="photo-grid" id="photo-grid" data-album="' + escapeHtml(album.key) + '">' + figures.join("") + "</div>", "wide");
+
+    document.getElementById("photo-grid").addEventListener("click", function (event) {
+      const link = event.target.closest("a");
+
+      // A click with Ctrl, Cmd or Shift is left alone, so "open in a new tab" still works.
+      if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+
+      event.preventDefault();
+      openPhotoFromGrid(Number(link.dataset.index));
+    });
+
+    setTitle(album.title + " | Photos");
+    return;
+  }
+
+  const cards = albums.map(function (a) {
+    const cover = a.photos[0];
+    const stack = a.photos.slice(1, 3).map(function (photo, n) {
+      return '<span class="phalbum-peek p' + (n + 1) + '"><img src="' + escapeHtml(safeUrl(photo.url)) + '" alt="" loading="lazy"></span>';
+    }).join("");
+
     return (
-      '<figure class="photo">' +
-        '<a href="' + photoHash(index) + '" data-index="' + index + '" aria-label="Open photo ' + (index + 1) + '">' +
-          imageHtml(photo.caption || "", photo.url) +
-        "</a>" +
-      "</figure>"
+      '<li class="phalbum"><a href="' + albumHash(a.key) + '">' +
+        '<span class="phalbum-cover">' + stack + '<img src="' + escapeHtml(safeUrl(cover.url)) + '" alt="' + escapeHtml(cover.caption || a.title) + '" loading="lazy"></span>' +
+        '<span class="phalbum-title">' + escapeHtml(a.title) + "</span>" +
+        '<span class="phalbum-meta">' + escapeHtml([a.sub, a.photos.length + (a.photos.length === 1 ? " photo" : " photos")].filter(Boolean).join(" · ")) + "</span>" +
+      "</a></li>"
     );
   });
 
-  show('<h1 class="view-title">Photos</h1><div class="photo-grid" id="photo-grid">' + figures.join("") + "</div>", "wide");
-
-  document.getElementById("photo-grid").addEventListener("click", function (event) {
-    const link = event.target.closest("a");
-
-    // A click with Ctrl, Cmd or Shift is left alone, so "open in a new tab" still works.
-    if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-      return;
-    }
-
-    event.preventDefault();
-    openPhotoFromGrid(Number(link.dataset.index));
-  });
-
+  show('<h1 class="view-title">Photos</h1><ul class="phalbum-grid" id="photo-albums" data-album="">' + cards.join("") + "</ul>", "wide");
   setTitle("Photos");
 }
 
@@ -2253,7 +3155,7 @@ function newUid() {
 }
 
 function blankPost() {
-  return { uid: newUid(), edited: new Date().toISOString(), slug: "", title: "", date: todayLocal(), time: nowTime(), cover: "", excerpt: "", tags: "", category: "", draft: false, body: "", dirty: true };
+  return { uid: newUid(), edited: new Date().toISOString(), slug: "", title: "", date: todayLocal(), time: nowTime(), cover: "", excerpt: "", tags: "", category: "", theme: null, draft: false, body: "", dirty: true };
 }
 
 function freshState() {
@@ -2271,6 +3173,7 @@ function freshState() {
         excerpt: post.excerpt || "",
         tags: tagList(post).join(", "),
         category: post.category || "",
+        theme: post.theme || null,
         draft: false,
         body: (post.body || "").trim(),
         dirty: false
@@ -2552,6 +3455,10 @@ function noteParse(text) {
 function noteSerialize(note) {
   const head = ["title: " + JSON.stringify(note.title || "Untitled"), "date: " + note.date];
 
+  if (note.folder) {
+    head.push("folder: " + JSON.stringify(note.folder));
+  }
+
   if (note.time) {
     head.push('time: "' + note.time + '"');
   }
@@ -2615,6 +3522,48 @@ function noteTargets(text) {
   return found;
 }
 
+/* The notes index: notes.json lists the notes that are in a folder (with what they link to), so the
+   public index page and its graph can be drawn without GitHub. Notes with no folder stay unlisted. */
+function cleanFolder(text) {
+  return String(text || "").replace(/[\r\n"\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+}
+
+function notesIndexJson() {
+  const listed = editorNotes.filter(function (note) { return note.folder; });
+
+  return JSON.stringify({
+    notes: listed.map(function (note) {
+      const links = [];
+      const posts = [];
+
+      noteTargets(note.body).forEach(function (target) {
+        if (/^post:/i.test(target)) {
+          posts.push(target.slice(5).replace(/\|.*$/, ""));
+          return;
+        }
+
+        const found = noteResolve(target);
+
+        if (found && found.id !== note.id && links.indexOf(found.id) === -1) {
+          links.push(found.id);
+        }
+      });
+
+      return { id: note.id, title: note.title, folder: note.folder, date: note.date, links: links, posts: posts };
+    })
+  }, null, 1) + "\n";
+}
+
+async function syncNotesIndex() {
+  const settings = notesSettings();
+
+  if (!githubReady(settings)) { return false; }
+
+  await putFile(settings, "notes.json", notesIndexJson(), "Notes index");
+
+  return true;
+}
+
 async function fetchNotes() {
   const settings = notesSettings();
 
@@ -2629,7 +3578,7 @@ async function fetchNotes() {
     const full = await githubRequest(settings, "GET", file.path);
     const note = noteParse(fromBase64(full.content));
 
-    return { id: file.name.replace(/\.md$/, ""), sha: full.sha, title: note.meta.title || "Untitled", date: note.meta.date || "", time: note.meta.time || "", body: note.body };
+    return { id: file.name.replace(/\.md$/, ""), sha: full.sha, title: note.meta.title || "Untitled", folder: note.meta.folder || "", date: note.meta.date || "", time: note.meta.time || "", body: note.body };
   }));
 
   list.sort(function (a, b) { return entryStamp(b) < entryStamp(a) ? -1 : entryStamp(b) > entryStamp(a) ? 1 : 0; });
@@ -2878,6 +3827,223 @@ function continueListOnEnter(box) {
 
 
 
+
+/* Obsidian-style editing for a writing box:
+   - brackets, quotes and backticks close themselves; with text selected they wrap it; typing the closing one steps over it
+   - Backspace between an empty pair removes both
+   - Tab / Shift+Tab indent and un-indent the line (or every selected line)
+   - Ctrl+Enter ticks a task ("- [ ]" / "- [x]"), or turns the line into a task
+   - Alt+Up / Alt+Down move the line (or selected lines) up and down
+   - Alt+1, Alt+2, Alt+3 make the line a heading (again to take it off)
+   - Ctrl+E switches between writing with the preview and writing alone (notes) */
+// Highlight colours (the Obsidian set). Plain ==text== is yellow, ==red:text== and so on are the others.
+const HL_COLORS = ["yellow", "red", "orange", "green", "cyan", "blue", "purple", "pink", "grey"];
+
+function hlPickerHtml() {
+  return '<span class="hl-picker" role="group" aria-label="Highlight colour">' + HL_COLORS.map(function (color) {
+    return '<button type="button" data-hl="' + color + '" title="Highlight ' + color + '" aria-label="Highlight ' + color + '" style="--hl: var(--hl-' + color + ')"></button>';
+  }).join("") + "</span>";
+}
+
+function highlightSelection(box, color) {
+  const open = color === "yellow" ? "==" : "==" + color + ":";
+  const from = box.selectionStart;
+  const to = box.selectionEnd;
+  const text = box.value.slice(from, to) || "highlighted";
+  const plain = text.replace(/^==(?:(?:red|orange|yellow|green|cyan|blue|purple|pink|grey|gray):)?([\s\S]*?)==$/, "$1");
+
+  box.focus();
+  box.setRangeText(open + plain + "==", from, to, "end");
+  box.setSelectionRange(from + open.length, from + open.length + plain.length);
+  box.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+function obsidianKeys(box, options) {
+  const PAIRS = { "(": ")", "[": "]", "{": "}", '"': '"', "`": "`", "*": "*", "_": "_", "~": "~" };
+  const WRAP_ONLY = { "*": true, "_": true, "~": true };
+
+  function lineRange() {
+    const start = box.value.lastIndexOf("\n", box.selectionStart - 1) + 1;
+    let end = box.value.indexOf("\n", box.selectionEnd);
+
+    if (end === -1) { end = box.value.length; }
+
+    return { start: start, end: end };
+  }
+
+  function replaceLines(transform, keepSelection) {
+    const range = lineRange();
+    const before = box.value.slice(range.start, range.end);
+    const after = transform(before);
+    const from = box.selectionStart;
+    const to = box.selectionEnd;
+    const shift = after.length - before.length;
+
+    boxReplace(box, range.start, range.end, after);
+
+    if (keepSelection) {
+      const lines = before.split("\n").length;
+
+      box.setSelectionRange(from + (lines === 1 ? shift : 0), to + shift);
+    }
+  }
+
+  box.addEventListener("keydown", function (event) {
+    if (event.isComposing) { return; }
+
+    const key = event.key;
+    const mod = event.ctrlKey || event.metaKey;
+
+    // Ctrl+E: writing with the preview, or writing alone.
+    if (mod && !event.altKey && key.toLowerCase() === "e" && options && options.togglePreview) {
+      event.preventDefault();
+      options.togglePreview();
+      return;
+    }
+
+    // Ctrl+Enter: tick or untick a task.
+    if (mod && key === "Enter") {
+      event.preventDefault();
+      replaceLines(function (text) {
+        return text.split("\n").map(function (line) {
+          if (/^\s*[-*+]\s+\[ \]\s/.test(line)) { return line.replace("[ ]", "[x]"); }
+          if (/^\s*[-*+]\s+\[[xX]\]\s/.test(line)) { return line.replace(/\[[xX]\]/, "[ ]"); }
+          if (/^\s*[-*+]\s+/.test(line)) { return line.replace(/^(\s*[-*+]\s+)/, "$1[ ] "); }
+
+          return line.replace(/^(\s*)/, "$1- [ ] ");
+        }).join("\n");
+      }, true);
+      return;
+    }
+
+    // Ctrl+Shift+H: highlight the selection (yellow).
+    if (mod && event.shiftKey && key.toLowerCase() === "h") {
+      event.preventDefault();
+      highlightSelection(box, "yellow");
+      return;
+    }
+
+    // Alt+Up / Alt+Down: move lines.
+    if (event.altKey && !mod && (key === "ArrowUp" || key === "ArrowDown")) {
+      const range = lineRange();
+      const lines = box.value.split("\n");
+      const first = box.value.slice(0, range.start).split("\n").length - 1;
+      const count = box.value.slice(range.start, range.end).split("\n").length;
+      const target = key === "ArrowUp" ? first - 1 : first + 1;
+
+      if (target < 0 || target + count > lines.length) { return; }
+
+      event.preventDefault();
+
+      const moved = lines.splice(first, count);
+
+      lines.splice(target, 0, ...moved);
+
+      const offset = lines.slice(0, target).join("\n").length + (target > 0 ? 1 : 0);
+      const length = moved.join("\n").length;
+      const from = box.selectionStart - range.start;
+      const to = box.selectionEnd - range.start;
+
+      box.value = lines.join("\n");
+      box.setSelectionRange(offset + Math.min(from, length), offset + Math.min(to, length));
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+      return;
+    }
+
+    // Alt+1..3: headings.
+    if (event.altKey && !mod && /^[1-3]$/.test(key)) {
+      event.preventDefault();
+
+      const marks = "#".repeat(Number(key)) + " ";
+
+      replaceLines(function (text) {
+        return text.split("\n").map(function (line) {
+          const plain = line.replace(/^#{1,6}\s+/, "");
+
+          return line.indexOf(marks) === 0 ? plain : marks + plain;
+        }).join("\n");
+      }, false);
+      return;
+    }
+
+    // Tab and Shift+Tab: indent. (A suggestion popup that is open handles Tab first.)
+    if (key === "Tab" && !mod && !event.altKey) {
+      event.preventDefault();
+
+      const range = lineRange();
+      const multi = box.selectionStart !== box.selectionEnd || event.shiftKey;
+
+      const here = box.value.slice(range.start, range.end);
+
+      // In a list item, Tab indents the whole item; elsewhere it types two spaces.
+      if (!event.shiftKey && !multi && !/^\s*(?:[-*+]|\d+[.)])\s/.test(here)) {
+        boxReplace(box, box.selectionStart, box.selectionEnd, "  ");
+        return;
+      }
+
+      replaceLines(function (text) {
+        return text.split("\n").map(function (line) {
+          return event.shiftKey ? line.replace(/^( {1,2}|\t)/, "") : "  " + line;
+        }).join("\n");
+      }, true);
+
+      return;
+    }
+
+    // Brackets, quotes, backticks.
+    if (!mod && !event.altKey && PAIRS[key] !== undefined) {
+      const from = box.selectionStart;
+      const to = box.selectionEnd;
+      const selected = box.value.slice(from, to);
+      const close = PAIRS[key];
+      const next = box.value.charAt(to);
+
+      if (selected) {
+        event.preventDefault();
+        boxReplace(box, from, to, key + selected + close);
+        box.setSelectionRange(from + 1, to + 1);
+        return;
+      }
+
+      if (WRAP_ONLY[key]) { return; }
+
+      // Typing the closing character right in front of the same one steps over it.
+      if (next === close && (key === close)) {
+        event.preventDefault();
+        box.setSelectionRange(from + 1, from + 1);
+        return;
+      }
+
+      // No pair after a letter (it is an apostrophe or a quote mark in a word).
+      if (key === '"' && /[\w]/.test(box.value.charAt(from - 1))) { return; }
+      if (key === "`" && box.value.slice(from - 2, from) === "``") { return; }
+
+      event.preventDefault();
+      boxReplace(box, from, to, key + close);
+      box.setSelectionRange(from + 1, from + 1);
+      return;
+    }
+
+    if (!mod && !event.altKey && (key === "]" || key === ")" || key === "}") && box.selectionStart === box.selectionEnd && box.value.charAt(box.selectionStart) === key) {
+      event.preventDefault();
+      box.setSelectionRange(box.selectionStart + 1, box.selectionStart + 1);
+      return;
+    }
+
+    // Backspace inside an empty pair removes both.
+    if (key === "Backspace" && !mod && box.selectionStart === box.selectionEnd) {
+      const at = box.selectionStart;
+      const left = box.value.charAt(at - 1);
+      const right = box.value.charAt(at);
+
+      if (left && PAIRS[left] === right && !WRAP_ONLY[left]) {
+        event.preventDefault();
+        boxReplace(box, at - 1, at + 1, "");
+      }
+    }
+  });
+}
+
 /* The notes writing pane: list of notes on the left (see renderEditor), writing and live preview here. */
 function setupNotesPane(env) {
   const $ = function (id) { return document.getElementById(id); };
@@ -2885,6 +4051,7 @@ function setupNotesPane(env) {
   const date = $("n-date");
   const time = $("n-time");
   const slug = $("n-slug");
+  const folder = $("n-folder");
   const body = $("n-body");
   const preview = $("n-preview");
   const split = $("n-split");
@@ -2943,6 +4110,11 @@ function setupNotesPane(env) {
 
     box.innerHTML = "";
 
+    const folders = {};
+
+    editorNotes.forEach(function (note) { if (note.folder) { folders[note.folder] = true; } });
+    $("n-folders").innerHTML = Object.keys(folders).sort().map(function (name) { return '<option value="' + escapeHtml(name) + '"></option>'; }).join("");
+
     shown.forEach(function (note) {
       const button = document.createElement("button");
       const name = document.createElement("span");
@@ -2953,7 +4125,7 @@ function setupNotesPane(env) {
       name.className = "ed-post-title";
       name.textContent = note.title;
       meta.className = "ed-post-meta";
-      meta.textContent = note.date ? formatDate(note.date) : "";
+      meta.textContent = (note.folder ? note.folder + " · " : "") + (note.date ? formatDate(note.date) : "");
       button.appendChild(name);
       button.appendChild(meta);
       button.addEventListener("click", function () { openNote(note); });
@@ -3058,6 +4230,7 @@ function setupNotesPane(env) {
     title.value = "";
     body.value = "";
     slug.value = "";
+    folder.value = "";
     slug.disabled = false;
     date.value = todayLocal();
     time.value = nowTime();
@@ -3085,6 +4258,7 @@ function setupNotesPane(env) {
     body.value = note.body;
     slug.value = note.id;
     slug.disabled = true;
+    folder.value = note.folder || "";
     dirty = false;
     say("");
     showLink();
@@ -3133,12 +4307,12 @@ function setupNotesPane(env) {
     try {
       const result = await githubRequest(settings, "PUT", "n/" + id + ".md", {
         message: (current ? "Note (edit): " : "Note: ") + name,
-        content: toBase64(noteSerialize({ title: name, date: date.value || todayLocal(), time: time.value, body: fixed })),
+        content: toBase64(noteSerialize({ title: name, folder: cleanFolder(folder.value), date: date.value || todayLocal(), time: time.value, body: fixed })),
         branch: settings.branch,
         sha: current ? current.sha : undefined
       });
 
-      const entry = { id: id, sha: result.content.sha, title: name, date: date.value || todayLocal(), time: time.value, body: fixed };
+      const entry = { id: id, sha: result.content.sha, title: name, folder: cleanFolder(folder.value), date: date.value || todayLocal(), time: time.value, body: fixed };
       const at = editorNotes.findIndex(function (note) { return note.id === id; });
 
       if (at === -1) {
@@ -3157,6 +4331,7 @@ function setupNotesPane(env) {
       renderPreview();
       env.notesChanged();
       say("Saved. The link works in about a minute.");
+      syncNotesIndex().catch(function () { say("Saved, but the index could not be updated. Press Rebuild index.", true); });
     } catch (error) {
       say("Couldn't save: " + error.message, true);
     } finally {
@@ -3179,6 +4354,7 @@ function setupNotesPane(env) {
       env.notesChanged();
       blank();
       say("Deleted.");
+      syncNotesIndex().catch(function () { say("Deleted, but the index could not be updated. Press Rebuild index.", true); });
     } catch (error) {
       say("Couldn't delete: " + error.message, true);
     }
@@ -3199,7 +4375,7 @@ function setupNotesPane(env) {
         branch: settings.branch
       });
 
-      editorNotes.unshift({ id: id, sha: result.content.sha, title: name, date: day, time: "", body: "" });
+      editorNotes.unshift({ id: id, sha: result.content.sha, title: name, folder: "", date: day, time: "", body: "" });
 
       const fixed = normalizeNoteLinks(body.value);
 
@@ -3248,9 +4424,14 @@ function setupNotesPane(env) {
           reader.readAsDataURL(file);
         });
 
-        await githubRequest(settings, "PUT", "img/" + name, { message: "Note picture: " + name, content: data, branch: settings.branch });
+        // Folders: img/12/2026/<note name>/picture.jpg
+        const now_ = todayLocal();
+        const noteName = slugify((current && current.id) || slug.value || title.value || "") || "no-note";
+        const where = "img/" + now_.slice(5, 7) + "/" + now_.slice(0, 4) + "/" + noteName + "/" + name;
 
-        const address = notesAddress() + "img/" + name;
+        await githubRequest(settings, "PUT", where, { message: "Note picture: " + where, content: data, branch: settings.branch });
+
+        const address = notesAddress() + where;
 
         uploaded[address] = URL.createObjectURL(file);
         block(address);
@@ -3297,6 +4478,12 @@ function setupNotesPane(env) {
 
   const suggest = attachNoteSuggest(body, { create: true, exclude: function () { return current ? current.id : ""; }, posts: env.linkablePosts, choosePost: env.choosePost });
   continueListOnEnter(body);
+  obsidianKeys(body, { togglePreview: function () { $("n-preview-toggle").click(); } });
+  $("n-tools").addEventListener("click", function (event) {
+    const dot = event.target.closest("[data-hl]");
+
+    if (dot) { highlightSelection(body, dot.dataset.hl); }
+  });
 
   const actions = {
     h: function () { lines(function (line) { return /^#{1,4}\s/.test(line) ? line.replace(/^#{1,4}\s/, "") : "## " + line; }); },
@@ -3414,11 +4601,57 @@ function setupNotesPane(env) {
 
   /* ---------- Wiring ---------- */
 
-  [title, date, time, body, slug].forEach(function (field) { field.addEventListener("input", changed); });
+  [title, date, time, body, slug, folder].forEach(function (field) { field.addEventListener("input", changed); });
   saveButton.addEventListener("click", save);
   $("n-delete").addEventListener("click", remove);
   $("n-new").addEventListener("click", blank);
   $("n-filter").addEventListener("input", drawList);
+
+  // The writing at the top of the notes index (index.md in the notes repository).
+  let indexLoaded = false;
+
+  async function loadIndexText() {
+    const settings = notesSettings();
+
+    if (indexLoaded || !githubReady(settings)) { return; }
+
+    try {
+      const file = await githubRequest(settings, "GET", "index.md");
+
+      $("n-index").value = file && file.content ? fromBase64(file.content) : "";
+      indexLoaded = true;
+    } catch (error) { /* shown when saving */ }
+  }
+
+  function indexSay(text, bad) {
+    const line = $("n-index-status");
+
+    line.textContent = text;
+    line.classList.toggle("is-error", Boolean(bad));
+  }
+
+  $("n-index-save").addEventListener("click", async function () {
+    const settings = notesSettings();
+
+    if (!githubReady(settings)) { indexSay("Fill in the publishing settings first.", true); return; }
+
+    indexSay("Saving…");
+
+    try {
+      await putFile(settings, "index.md", $("n-index").value.replace(/\s+$/, "") + "\n", "Notes index text");
+      await syncNotesIndex();
+      indexSay("Saved. It shows on the index in about a minute.");
+    } catch (error) { indexSay("Couldn't save: " + error.message, true); }
+  });
+
+  $("n-index-rebuild").addEventListener("click", async function () {
+    indexSay("Rebuilding…");
+
+    try {
+      await syncNotesIndex();
+      indexSay("Index rebuilt.");
+    } catch (error) { indexSay("Couldn't rebuild: " + error.message, true); }
+  });
   $("n-copy").addEventListener("click", function () {
     if (current) {
       copyToClipboard(notesAddress() + current.id).then(function (ok) { say(ok ? "Link copied." : "Press Ctrl+C to copy: " + notesAddress() + current.id, !ok); });
@@ -3465,6 +4698,7 @@ function setupNotesPane(env) {
       }
 
       drawList();
+      loadIndexText();
 
       if (!current && !title.value && !body.value) {
         blank();
@@ -3587,6 +4821,7 @@ function renderEditor() {
           <button type="button" class="is-on" data-tab="write" role="tab">Write</button>
           <button type="button" data-tab="graph" role="tab">Graph</button>
           <button type="button" data-tab="stats" role="tab">Analytics</button>
+          <button type="button" id="e-theme" class="ghost" title="Switch between light and dark">Theme</button>
           ${editorLoginConfig() ? '<button type="button" id="e-logout" class="ghost">Log out</button>' : ""}
         </div>
       </div>
@@ -3607,6 +4842,14 @@ function renderEditor() {
             <button type="button" id="n-new" class="primary">+ New note</button>
             <input id="n-filter" class="ed-filter" type="search" placeholder="Search notes" autocomplete="off">
             <div id="n-list" class="ed-notes"></div>
+            <details class="ed-details" id="n-index-box">
+              <summary>Index page text</summary>
+              <p class="hint">The writing at the top of notes.jeffnet.blog. Under it come your folders and the notes in them.</p>
+              <textarea id="n-index" rows="7"></textarea>
+              <button type="button" id="n-index-save">Save index text</button>
+              <button type="button" id="n-index-rebuild">Rebuild index</button>
+              <p class="slug-hint" id="n-index-status"></p>
+            </details>
             <div id="n-panels"></div>
           </div>
         </aside>
@@ -3647,6 +4890,7 @@ function renderEditor() {
             <button type="button" data-action="quote">Quote</button>
             <button type="button" data-action="bold">Bold</button>
             <button type="button" data-action="mark">Mark</button>
+            ${hlPickerHtml()}
             <button type="button" data-action="task">Tasks</button>
             <button type="button" data-action="wiki">[[ ]]</button>
             <button type="button" data-action="code">Code</button>
@@ -3671,6 +4915,7 @@ function renderEditor() {
         <button type="button" id="e-delete">Delete post</button>
         <span id="e-status" class="status" role="status"></span>
         <span id="e-autosave" class="status" role="status"></span>
+        <span id="e-count" class="status"></span>
       </div>
 
 
@@ -3687,6 +4932,8 @@ function renderEditor() {
             <label>Time <input id="n-time" type="time"></label>
             <label>Link name (optional, set once) <input id="n-slug" type="text" autocomplete="off" placeholder="random if empty"></label>
           </div>
+          <label class="ed-folder">Folder (shows on the notes index; leave empty to keep this note unlisted) <input id="n-folder" type="text" list="n-folders" autocomplete="off" placeholder="e.g. Cameras"></label>
+          <datalist id="n-folders"></datalist>
         </details>
         <p class="slug-hint" id="n-address"></p>
         <div class="editor-grid" id="n-split">
@@ -3697,6 +4944,7 @@ function renderEditor() {
               <button type="button" data-act="italic">Italic</button>
               <button type="button" data-act="strike">Strike</button>
               <button type="button" data-act="mark">Mark</button>
+              ${hlPickerHtml()}
               <button type="button" data-act="code">Code</button>
               <button type="button" data-act="codeblock">Code block</button>
               <button type="button" data-act="link">Link</button>
@@ -3732,6 +4980,45 @@ function renderEditor() {
       </div>
 
       <div id="settings-wrap">
+      <details class="settings" id="e-theme-box">
+        <summary>Theme for this post</summary>
+        <p class="note">This changes only the post you have open: its colours and fonts. Posts you don't change keep the default look. It's saved with the post, so press Publish on the post to put it on the live page. The preview on the right shows it.</p>
+        <div class="settings-grid">
+          <label>Colours <select id="t-preset"></select></label>
+          <label>Font <select id="t-font">
+            <option value="auto">Match the colours</option>
+            <option value="serif">Serif (default)</option>
+            <option value="georgia">Georgia</option>
+            <option value="sans">Sans-serif</option>
+            <option value="mono">Monospace</option>
+            <option value="special">Special Elite (typewriter)</option>
+          </select></label>
+          <label>Layout <select id="t-layout">
+            <option value="">Standard</option>
+            <option value="doc">Project page (contents bar, accent headings, tables)</option>
+          </select></label>
+          <label>Heading font <select id="t-heading">
+            <option value="">Same as the text</option>
+            <option value="distressed">Rubik Distressed (ink-bled)</option>
+            <option value="dirt">Rubik Dirt (rough)</option>
+            <option value="wet">Rubik Wet Paint (dripping)</option>
+            <option value="plain">Rubik (clean sans)</option>
+          </select></label>
+        </div>
+        <div id="t-swatches" class="theme-swatches"></div>
+        <p class="note">Make your own: click a colour box for the colour wheel, or type a hex code (like #ffd6e0). Then press Save as new theme and it joins the Colours list.</p>
+        <div class="theme-wheels">
+          <div class="wheel"><span>Page colour (light)</span><input type="color" id="t-lbg"><input type="text" class="hex" id="t-lbg-hex" maxlength="7" spellcheck="false"></div>
+          <div class="wheel"><span>Text colour (light)</span><input type="color" id="t-ltx"><input type="text" class="hex" id="t-ltx-hex" maxlength="7" spellcheck="false"></div>
+          <div class="wheel"><span>Page colour (dark)</span><input type="color" id="t-dbg"><input type="text" class="hex" id="t-dbg-hex" maxlength="7" spellcheck="false"></div>
+          <div class="wheel"><span>Text colour (dark)</span><input type="color" id="t-dtx"><input type="text" class="hex" id="t-dtx-hex" maxlength="7" spellcheck="false"></div>
+        </div>
+        <button type="button" id="t-save-new">Save as new theme</button>
+        <button type="button" id="t-delete" hidden>Delete this theme</button>
+        <button type="button" id="t-reset">Use the default look</button>
+        <span id="t-status" class="status" role="status"></span>
+      </details>
+
       <details class="settings" id="e-settings">
         <summary>Publishing settings</summary>
 
@@ -3800,6 +5087,7 @@ function renderEditor() {
   let state = loadState();
   let current = 0;
   let editorMode = "posts";
+  let themePanel = null;
   let notesPane = null;
 
   function saveState() {
@@ -3947,6 +5235,9 @@ function renderEditor() {
     const list = document.getElementById("e-list");
 
     list.innerHTML = state.posts.map(function (post, index) {
+      // An empty post is only a blank page to write on. It joins the list once it has something in it.
+      if (!isUsed(post) && !post.draft && index !== -1) { return ""; }
+
       const note = post.draft ? "Draft" : isScheduled(post) ? "Scheduled" : isUsed(post) ? "" : "New";
       const meta = [post.date ? formatDate(post.date) : "", note].filter(Boolean).join(" · ");
 
@@ -3997,7 +5288,8 @@ function renderEditor() {
       status.textContent = "Uploading " + (i + 1) + " of " + wanted.length + "…";
 
       try {
-        const result = await uploadImage(settings, wanted[i]);
+        const current_ = state.posts[current];
+        const result = await uploadImage(settings, wanted[i], (current_ && (current_.slug || current_.title)) || "");
 
         uploaded[result.url] = result.local;
 
@@ -4088,6 +5380,8 @@ function renderEditor() {
     categorySelect.value = post.category || "";
     draftBox.checked = Boolean(post.draft);
     body.value = post.body;
+
+    if (themePanel) { themePanel.load(post); }
 
     showPreview();
     showAddress();
@@ -4301,8 +5595,14 @@ function renderEditor() {
   });
 
   document.getElementById("e-new").addEventListener("click", function () {
-    state.posts.unshift(blankPost());
-    current = 0;
+    const blank = state.posts.findIndex(function (post) { return !isUsed(post) && !post.slug && !post.draft; });
+
+    if (blank === -1) {
+      state.posts.unshift(blankPost());
+      current = 0;
+    } else {
+      current = blank;
+    }
 
     fillSelect();
     loadFields();
@@ -4453,6 +5753,293 @@ function renderEditor() {
   // Asks the browser not to clear this site's saved data by itself.
   try { if (navigator.storage && navigator.storage.persist) { navigator.storage.persist(); } } catch (error) {}
 
+
+  // Theme for the open post. It's saved on the post itself and written into its page when you publish.
+  (function setupThemePicker() {
+    const box = document.getElementById("e-theme-box");
+    const presetBox = document.getElementById("t-preset");
+    const fontBox = document.getElementById("t-font");
+    const headingBox = document.getElementById("t-heading");
+    const layoutBox = document.getElementById("t-layout");
+    const swatches = document.getElementById("t-swatches");
+    const status = document.getElementById("t-status");
+    const deleteButton = document.getElementById("t-delete");
+    const wheels = { lightBg: "t-lbg", lightText: "t-ltx", darkBg: "t-dbg", darkText: "t-dtx" };
+    const pickers = {};
+    const hexes = {};
+    const LIBRARY_KEY = "site-theme-library";
+    let library = [];
+    let loading = false;
+
+    Object.keys(wheels).forEach(function (key) {
+      pickers[key] = document.getElementById(wheels[key]);
+      hexes[key] = document.getElementById(wheels[key] + "-hex");
+    });
+
+    function readLibrary() {
+      try { return JSON.parse(localStorage.getItem(LIBRARY_KEY) || "[]"); } catch (error) { return []; }
+    }
+
+    function writeLibrary() {
+      try { localStorage.setItem(LIBRARY_KEY, JSON.stringify(library)); } catch (error) { /* ignore */ }
+    }
+
+    library = readLibrary();
+
+    // Your saved themes are also kept in theme.json on the site, so they follow you to other browsers.
+    async function syncLibrary() {
+      const settings = readStorage(GITHUB_KEY) || {};
+
+      if (!settings.owner || !settings.repo || !settings.token) { return; }
+
+      const folderName = String(settings.folder || "").replace(/^\/+|\/+$/g, "");
+
+      try {
+        await putFile(settings, (folderName ? folderName + "/" : "") + "theme.json", JSON.stringify({ saved: library }, null, 2) + "\n", "Update saved themes");
+      } catch (error) { /* the list is still kept in this browser */ }
+    }
+
+    function colorsNow() {
+      const colors = {};
+
+      Object.keys(pickers).forEach(function (key) { colors[key] = pickers[key].value; });
+
+      return colors;
+    }
+
+    function setColors(colors) {
+      Object.keys(pickers).forEach(function (key) {
+        pickers[key].value = colors[key];
+        hexes[key].value = colors[key];
+      });
+    }
+
+    function presetColors(key) {
+      const t = SITE_THEMES[key] || SITE_THEMES.default;
+      const l = t.light.bg ? t.light : { bg: "#fcfcfb", text: "#222222" };
+      const d = t.dark.bg ? t.dark : { bg: "#1b1b1a", text: "#e8e8e5" };
+
+      return { lightBg: l.bg, lightText: l.text, darkBg: d.bg, darkText: d.text };
+    }
+
+    function chosen() {
+      const value = presetBox.value;
+      const theme = { preset: value, font: fontBox.value, heading: headingBox.value, layout: layoutBox.value };
+
+      if (value === "custom" || value.indexOf("saved:") === 0) {
+        theme.preset = "custom";
+        theme.colors = colorsNow();
+
+        if (value.indexOf("saved:") === 0) { theme.customId = value.slice(6); }
+      }
+
+      return theme;
+    }
+
+    function isDefault(theme) {
+      return theme.preset === "default" && theme.font === "auto" && !theme.heading && !theme.layout;
+    }
+
+    function fillList(selected) {
+      let html = Object.keys(SITE_THEMES).map(function (key) {
+        return '<option value="' + key + '">' + escapeHtml(SITE_THEMES[key].name) + "</option>";
+      }).join("");
+
+      if (library.length) {
+        html += '<optgroup label="Your themes">' + library.map(function (item) {
+          return '<option value="saved:' + escapeHtml(item.id) + '">' + escapeHtml(item.name) + "</option>";
+        }).join("") + "</optgroup>";
+      }
+
+      if (selected === "custom") { html += '<option value="custom">Unsaved colours</option>'; }
+
+      presetBox.innerHTML = html;
+      presetBox.value = selected;
+    }
+
+    function paintSwatches() {
+      const all = Object.keys(SITE_THEMES).map(function (key) {
+        return { key: key, name: SITE_THEMES[key].name, c: presetColors(key) };
+      }).concat(library.map(function (item) {
+        return { key: "saved:" + item.id, name: item.name, c: item.colors };
+      }));
+
+      swatches.innerHTML = all.map(function (t) {
+        return '<button type="button" class="theme-swatch' + (presetBox.value === t.key ? " is-on" : "") + '" data-key="' + escapeHtml(t.key) + '" title="' + escapeHtml(t.name) + '">' +
+          '<i style="background:' + t.c.lightBg + ";color:" + t.c.lightText + '">Aa</i><i style="background:' + t.c.darkBg + ";color:" + t.c.darkText + '">Aa</i></button>';
+      }).join("");
+    }
+
+    function updateButtons() {
+      deleteButton.hidden = presetBox.value.indexOf("saved:") !== 0;
+    }
+
+    // Shows the theme in the preview, and keeps it on the open post.
+    function apply(message) {
+      const theme = chosen();
+
+      applySiteTheme(theme, "#e-preview");
+      paintSwatches();
+      updateButtons();
+
+      if (loading) { return; }
+
+      const post = state.posts[current];
+
+      post.theme = isDefault(theme) ? null : theme;
+      post.dirty = true;
+      post.edited = new Date().toISOString();
+
+      saveState();
+      scheduleBackup();
+      status.textContent = message || (post.theme ? "Saved on this post. Publish the post to put it live." : "This post uses the default look.");
+    }
+
+    function choose(value) {
+      if (value.indexOf("saved:") === 0) {
+        const item = library.filter(function (entry) { return "saved:" + entry.id === value; })[0];
+
+        if (item) {
+          setColors(item.colors);
+          fontBox.value = item.font || "auto";
+          headingBox.value = item.heading || "";
+        }
+      } else if (value !== "custom") {
+        setColors(presetColors(value));
+      }
+
+      presetBox.value = value;
+      apply();
+    }
+
+    // Fill the panel from a post (called whenever you open one).
+    function loadPost(post) {
+      const theme = post.theme;
+
+      loading = true;
+
+      let start = "default";
+
+      if (theme && theme.preset === "custom" && theme.colors) {
+        start = theme.customId && library.some(function (item) { return item.id === theme.customId; }) ? "saved:" + theme.customId : "custom";
+        setColors(theme.colors);
+      } else if (theme && SITE_THEMES[theme.preset]) {
+        start = theme.preset;
+        setColors(presetColors(start));
+      } else {
+        setColors(presetColors("default"));
+      }
+
+      fontBox.value = (theme && theme.font) || "auto";
+      headingBox.value = (theme && theme.heading) || "";
+      layoutBox.value = (theme && theme.layout) || "";
+      fillList(start);
+      apply();
+      loading = false;
+      status.textContent = theme ? "This post has its own theme." : "This post uses the default look.";
+    }
+
+    themePanel = { load: loadPost };
+    loadPost(state.posts[current] || blankPost());
+
+    fetch(siteRoot + "theme.json?v=" + Date.now(), { cache: "no-cache" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (remote) {
+        if (!remote || !Array.isArray(remote.saved)) { return; }
+
+        let added = false;
+
+        remote.saved.forEach(function (item) {
+          if (item && item.id && !library.some(function (entry) { return entry.id === item.id; })) {
+            library.push(item);
+            added = true;
+          }
+        });
+
+        if (added) {
+          writeLibrary();
+          loadPost(state.posts[current]);
+        }
+      })
+      .catch(function () { /* no saved list on the site yet */ });
+
+    swatches.addEventListener("click", function (event) {
+      const button = event.target.closest(".theme-swatch");
+
+      if (button) { choose(button.dataset.key); }
+    });
+
+    presetBox.addEventListener("change", function () { choose(presetBox.value); });
+    fontBox.addEventListener("change", function () { apply(); });
+    headingBox.addEventListener("change", function () { apply(); });
+    layoutBox.addEventListener("change", function () { apply(); });
+
+    function normalHex(text) {
+      let t = String(text).trim().replace(/^#/, "");
+
+      if (/^[0-9a-f]{3}$/i.test(t)) { t = t.replace(/(.)/g, "$1$1"); }
+
+      return /^[0-9a-f]{6}$/i.test(t) ? "#" + t.toLowerCase() : "";
+    }
+
+    function becameCustom() {
+      if (presetBox.value !== "custom") { fillList("custom"); }
+
+      apply();
+    }
+
+    Object.keys(pickers).forEach(function (key) {
+      pickers[key].addEventListener("input", function () {
+        hexes[key].value = pickers[key].value;
+        becameCustom();
+      });
+
+      hexes[key].addEventListener("input", function () {
+        const value = normalHex(hexes[key].value);
+
+        if (value) {
+          pickers[key].value = value;
+          becameCustom();
+        }
+      });
+
+      hexes[key].addEventListener("blur", function () { hexes[key].value = pickers[key].value; });
+    });
+
+    document.getElementById("t-save-new").addEventListener("click", function () {
+      const name = (prompt("Name this theme:", "Custom " + (library.length + 1)) || "").trim();
+
+      if (!name) { return; }
+
+      const item = { id: "t" + Date.now().toString(36), name: name.slice(0, 40), colors: colorsNow(), font: fontBox.value, heading: headingBox.value };
+
+      library.push(item);
+      writeLibrary();
+      syncLibrary();
+      fillList("saved:" + item.id);
+      apply("Saved as \"" + item.name + "\". You can pick it for any post from the Colours list.");
+    });
+
+    deleteButton.addEventListener("click", function () {
+      const id = presetBox.value.slice(6);
+      const item = library.filter(function (entry) { return entry.id === id; })[0];
+
+      if (!item || !confirm("Delete the theme \"" + item.name + "\" from your list? Posts that already use it keep their colours.")) { return; }
+
+      library = library.filter(function (entry) { return entry.id !== id; });
+      writeLibrary();
+      syncLibrary();
+      fillList("custom");
+      apply("Deleted \"" + item.name + "\" from your list. This post keeps the colours as they are now.");
+    });
+
+    document.getElementById("t-reset").addEventListener("click", function () {
+      fontBox.value = "auto";
+      headingBox.value = "";
+      choose("default");
+    });
+  })();
+
   document.getElementById("g-save").addEventListener("click", function () {
     storeSettings();
 
@@ -4477,9 +6064,8 @@ function renderEditor() {
   });
 
   // The editor opens on an empty new post. A blank one that is already there is reused.
-  if (isUsed(state.posts[0])) {
-    state.posts.unshift(blankPost());
-  }
+  state.posts = state.posts.filter(function (post) { return isUsed(post) || post.draft || post.slug; });
+  state.posts.unshift(blankPost());
 
   current = 0;
 
@@ -4534,6 +6120,7 @@ function renderEditor() {
 
   function setEditorMode(mode) {
     editorMode = mode;
+    document.getElementById("e-theme-box").hidden = mode !== "posts";
 
     document.querySelectorAll(".ed-mode [data-mode]").forEach(function (button) {
       button.classList.toggle("is-on", button.dataset.mode === mode);
@@ -4563,6 +6150,30 @@ function renderEditor() {
       showEditorTab(button.dataset.tab);
     }
   });
+
+  const themeButton = document.getElementById("e-theme");
+
+  if (themeButton) {
+    const label = function () { themeButton.textContent = document.documentElement.getAttribute("data-theme") === "dark" ? "Light mode" : "Dark mode"; };
+
+    label();
+    themeButton.addEventListener("click", function () { themeToggle.click(); label(); });
+  }
+
+  // Words and characters, like Obsidian's status bar.
+  const countPost = function () {
+    const box = document.getElementById("e-body");
+    const out = document.getElementById("e-count");
+
+    if (box && out) {
+      const words = box.value.trim().split(/\s+/).filter(Boolean).length;
+
+      out.textContent = words + " words · " + box.value.length + " characters";
+    }
+  };
+
+  document.addEventListener("input", function (event) { if (event.target && event.target.id === "e-body") { countPost(); } });
+  setInterval(countPost, 1500);
 
   const logout = document.getElementById("e-logout");
 
@@ -4614,6 +6225,14 @@ function renderEditor() {
 
   const postSuggest = attachNoteSuggest(body, { posts: linkablePosts, choosePost: choosePost });
   continueListOnEnter(body);
+  obsidianKeys(body, {});
+  body.parentElement.querySelectorAll(".hl-picker").forEach(function (picker) {
+    picker.addEventListener("click", function (event) {
+      const dot = event.target.closest("[data-hl]");
+
+      if (dot) { highlightSelection(body, dot.dataset.hl); }
+    });
+  });
 
   notesPane = setupNotesPane({
     linkablePosts: linkablePosts,
@@ -4715,7 +6334,15 @@ function handleRoute() {
 
   // The home page has no sidebar.
   document.body.classList.toggle("is-home", page === "");
+
+  if (page !== "") {
+    removeHomeBackground();
+  }
   document.body.classList.toggle("is-editor", page === "write");
+
+  if (page === "" || page === "write") {
+    leavePageApp();
+  }
 
   if (page === "") {
     renderHome();
@@ -4744,21 +6371,42 @@ function handleRoute() {
   } else if (page === "write") {
     renderEditorGate();
     setActiveLink("write");
+  } else if (page === "graph" && graphPageOn()) {
+    renderGraphPage();
+    setActiveLink("graph");
   } else if (page === "projects" && projects.length > 0) {
     renderProjects();
     setActiveLink("projects");
   } else if (page === "photos" && (photoList().length > 0 || autoPhotoSettings())) {
-    // Going between a photo and the grid leaves the grid where it is.
-    const gridShown = Boolean(document.getElementById("photo-grid"));
+    // Going between a photo and its album leaves the album where it is.
+    let wanted = "";
+    let openId = "";
 
-    if (!gridShown) {
-      renderPhotos();
+    if (parts[1] === "album") {
+      try { wanted = decodeURIComponent(parts[2] || ""); } catch (error) { wanted = ""; }
+    } else if (parts[1]) {
+      let id = parts[1];
+
+      try { id = decodeURIComponent(id); } catch (error) { /* a broken address matches nothing */ }
+
+      const found = photoKeys().indexOf(id);
+      const home = found === -1 ? null : albumOfIndex(found);
+
+      wanted = home ? home.key : "";
+      openId = parts[1];
+    }
+
+    const shown = document.getElementById("photo-grid") || document.getElementById("photo-albums");
+    const same = Boolean(shown) && shown.dataset.album === wanted;
+
+    if (!same) {
+      renderPhotos(wanted);
     }
 
     setActiveLink("photos");
-    openPhotoFromHash(parts[1]);
+    openPhotoFromHash(openId);
 
-    if (gridShown) {
+    if (same) {
       return;
     }
   } else if (mediaSettings() && mediaRoute(page)) {
@@ -4850,11 +6498,13 @@ function refreshAutoPhotos() {
       return;
     }
 
-    const grid = document.getElementById("photo-grid");
+    ["photo-grid", "photo-albums"].forEach(function (name) {
+      const grid = document.getElementById(name);
 
-    if (grid) {
-      grid.removeAttribute("id");
-    }
+      if (grid) {
+        grid.removeAttribute("id");
+      }
+    });
 
     handleRoute();
   });
@@ -4870,6 +6520,176 @@ function refreshAutoChangelog() {
     }
   });
 }
+
+/* ==========================================================================
+   Google Sheets: your movies, wishlist, gears and bookmarks can live in a sheet.
+   content.js has a  sheets  block with each tab's "published CSV" link. Rows from the sheet go in front of
+   the ones written in content.js (same title = the sheet wins). The last copy is kept in this browser,
+   so the pages show at once and update a moment later.
+   ========================================================================== */
+const SHEET_NUMBERS = { year: 1, rating: 1, progress: 1, total: 1, tmdb: 1 };
+const SHEET_KEY = "jeffnet-sheets-v1";
+let sheetOriginals = null;
+
+// One sheet is enough: give its id (the long part of its address between /d/ and /edit) and share it as
+// "Anyone with the link can view". Each tab is then found by name. A full published link for a tab,
+// if you set one, is used instead.
+const SHEET_TABS = { media: "Media", wishlist: "Wishlist", gears: "Gears", bookmarks: "Bookmarks" };
+
+function sheetLinks() {
+  const cfg = typeof sheets === "undefined" || !sheets ? {} : sheets;
+  const links = {};
+
+  Object.keys(SHEET_TABS).forEach(function (key) {
+    if (cfg[key]) {
+      links[key] = cfg[key];
+    } else if (cfg.id) {
+      const tab = (cfg.tabs && cfg.tabs[key]) || SHEET_TABS[key];
+
+      links[key] = "https://docs.google.com/spreadsheets/d/" + encodeURIComponent(cfg.id) + "/gviz/tq?tqx=out:csv&headers=1&sheet=" + encodeURIComponent(tab);
+    }
+  });
+
+  return links;
+}
+
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let quoted = false;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i += 1; }
+      else if (ch === '"') { quoted = false; }
+      else { cell += ch; }
+    } else if (ch === '"') {
+      quoted = true;
+    } else if (ch === ",") {
+      row.push(cell); cell = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") { i += 1; }
+      row.push(cell); cell = "";
+      rows.push(row); row = [];
+    } else {
+      cell += ch;
+    }
+  }
+
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+
+  return rows;
+}
+
+function sheetItems(csv, key) {
+  const rows = parseCsv(String(csv || "").replace(/^\ufeff/, "")).filter(function (r) {
+    return r.some(function (c) { return c.trim() !== ""; });
+  });
+
+  if (rows.length < 2) { return []; }
+
+  const head = rows[0].map(function (h) { return h.trim().toLowerCase(); });
+
+  return rows.slice(1).map(function (r) {
+    const item = {};
+
+    head.forEach(function (name, n) {
+      const value = (r[n] || "").trim();
+
+      if (!name || value === "") { return; }
+
+      if (name === "specs") {
+        item.specs = value.split(/[;,]/).map(function (x) { return x.trim(); }).filter(Boolean);
+      } else if (SHEET_NUMBERS[name] && key === "media" && isFinite(Number(value))) {
+        item[name] = Number(value);
+      } else {
+        item[name] = value;
+      }
+    });
+
+    if (key === "media" && !item.type) { item.type = "movie"; }
+    if (key === "media" && item.type) { item.type = item.type.toLowerCase(); }
+
+    return item;
+  }).filter(function (item) { return item.title; });
+}
+
+function sheetTarget(key) {
+  if (key === "media" && typeof media !== "undefined") { return media; }
+  if (key === "bookmarks" && typeof bookmarks !== "undefined") { return bookmarks; }
+
+  return typeof lists === "undefined" ? null : lists.filter(function (l) { return l.slug === key; })[0] || null;
+}
+
+function applySheets(saved) {
+  Object.keys(sheetLinks()).forEach(function (key) {
+    const target = sheetTarget(key);
+
+    if (!target) { return; }
+
+    if (!sheetOriginals) { sheetOriginals = {}; }
+    if (!sheetOriginals[key]) { sheetOriginals[key] = (target.items || []).slice(); }
+
+    const added = sheetItems((saved || {})[key], key);
+
+    if (!added.length) { target.items = sheetOriginals[key].slice(); return; }
+
+    const same = function (a, b) {
+      return String(a.title).toLowerCase() === String(b.title).toLowerCase() && (key !== "media" || !a.type || !b.type || a.type === b.type);
+    };
+
+    target.items = added.concat(sheetOriginals[key].filter(function (old) {
+      return !added.some(function (n) { return same(n, old); });
+    }));
+  });
+}
+
+function loadSheets() {
+  const links = sheetLinks();
+  const keys = Object.keys(links).filter(function (k) { return links[k]; });
+
+  if (!keys.length) { return Promise.resolve(false); }
+
+  return Promise.all(keys.map(function (key) {
+    return fetch(links[key], { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (text) { return [key, text]; })
+      .catch(function () { return [key, ""]; });
+  })).then(function (pairs) {
+    let before = {};
+    let after = {};
+
+    try { before = JSON.parse(localStorage.getItem(SHEET_KEY) || "{}"); } catch (error) { before = {}; }
+
+    pairs.forEach(function (p) { after[p[0]] = p[1] || before[p[0]] || ""; });
+
+    const changed = JSON.stringify(before) !== JSON.stringify(after);
+
+    if (changed) {
+      try { localStorage.setItem(SHEET_KEY, JSON.stringify(after)); } catch (error) { /* storage is full or off */ }
+      applySheets(after);
+    }
+
+    return changed;
+  });
+}
+
+(function startSheets() {
+  let saved = {};
+
+  try { saved = JSON.parse(localStorage.getItem(SHEET_KEY) || "{}"); } catch (error) { saved = {}; }
+
+  applySheets(saved);
+
+  loadSheets().then(function (changed) {
+    if (changed && typeof handleRoute === "function" && !document.body.classList.contains("is-editor")) {
+      handleRoute();
+    }
+  });
+})();
 
 // A link straight to one photo needs the list first, if this browser has never seen it.
 if (autoPhotoSettings() && !hadPhotoCache && window.location.hash.indexOf("#/photos/") === 0) {

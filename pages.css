@@ -10,9 +10,7 @@
 .list-body { flex: 1; }
 
 
-/* ==========================================================================
-   Books: a shelf of big covers with small text underneath.
-   ========================================================================== */
+
 
 .book-grid {
   display: grid;
@@ -29,7 +27,6 @@
   gap: 12px;
 }
 
-/* The cover. It fills the width of its column and keeps a book's 2:3 shape. */
 .book-cover {
   display: block;
   flex-shrink: 0;
@@ -51,13 +48,11 @@
   object-fit: cover;
 }
 
-/* Covers are grey until you point at them, like your Music page. */
 .book-item:hover .book-cover img,
 .book-item:focus-within .book-cover img {
   filter: none;
 }
 
-/* A book with no picture gets its title printed on a plain cover. */
 .book-cover.is-typo {
   display: flex;
   align-items: flex-end;
@@ -69,7 +64,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Small text underneath */
 .book-info {
   min-width: 0;
 }
@@ -149,9 +143,7 @@
 .gear-specs span { font-size: 0.75rem; padding: 0.15rem 0.5rem; border: 1px solid var(--border, #333); border-radius: 3px; }
 
 
-/* ==========================================================================
-   Bookmarks: sites grouped by folder, with a small icon, a title and a note.
-   ========================================================================== */
+
 
 .link-group {
   margin-top: 2rem;
@@ -254,9 +246,7 @@
   }
 }
 
-/* ==========================================================================
-   Changelog: a thread of updates, a thin line with a dot for each entry.
-   ========================================================================== */
+
 
 .cl-thread {
   position: relative;
@@ -265,7 +255,6 @@
   list-style: none;
 }
 
-/* The line that runs down the whole thread. */
 .cl-thread::before {
   content: "";
   position: absolute;
@@ -296,7 +285,6 @@
   background: var(--bg);
 }
 
-/* On the changelog, the newest update has a filled dot. */
 #thread-changelog .cl-entry:first-child .cl-dot {
   background: var(--text);
 }
@@ -350,9 +338,7 @@
 }
 
 
-/* ==========================================================================
-   Changelog and Now history: links, folds, and the "updated" dot in the sidebar.
-   ========================================================================== */
+
 
 .cl-entry {
   scroll-margin-top: 72px;
@@ -383,7 +369,6 @@
   color: var(--text);
 }
 
-/* On a computer the button appears when you point at an entry. On a phone it is always there. */
 @media (hover: hover) {
   .cl-copy {
     opacity: 0;
@@ -397,7 +382,6 @@
   }
 }
 
-/* The entry a shared link points to. */
 .cl-entry.is-target .cl-dot {
   background: var(--text);
 }
@@ -408,7 +392,6 @@
   text-underline-offset: 6px;
 }
 
-/* Older Now snapshots sit in a box that opens on click. */
 .cl-fold > summary {
   list-style: none;
   cursor: pointer;
@@ -445,7 +428,6 @@
   margin-bottom: 1em;
 }
 
-/* A small dot beside a sidebar link that has something new. */
 .side-nav a.has-update::after,
 .nav-folder.has-update::after {
   content: "";
@@ -461,7 +443,6 @@
   animation: media-pulse 1.8s ease-in-out infinite;
 }
 
-/* In a folder, the dot sits on the page inside it, so the folder's own dot goes away when it is open. */
 .nav-group.is-open > .nav-folder.has-update::after {
   display: none;
 }
@@ -477,9 +458,7 @@
   }
 }
 
-/* ==========================================================================
-   Table of contents (long posts), Guestbook and Friends.
-   ========================================================================== */
+
 
 .toc {
   margin: 0 0 2em;
@@ -519,7 +498,6 @@
   text-underline-offset: 4px;
 }
 
-/* A heading you jumped to stays clear of the phone's top bar. */
 .article h2[id] {
   scroll-margin-top: 72px;
 }
@@ -644,9 +622,7 @@
 .archive-cat { font-size: .78rem; color: var(--muted, #888); white-space: nowrap; }
 @media (max-width: 560px) { .archive-date { flex-basis: 3.4rem; } .archive-cat { display: none; } }
 
-/* ==========================================================================
-   Code blocks and tables inside posts and pages.
-   ========================================================================== */
+
 
 .code-block {
   position: relative;
@@ -733,9 +709,7 @@
   white-space: nowrap;
 }
 
-/* ==========================================================================
-   Share buttons, reading progress bar, "page not found" and picture uploads.
-   ========================================================================== */
+
 
 .share {
   display: flex;
@@ -811,9 +785,7 @@
   border-color: var(--text);
   border-style: dashed;
 }
-/* ==========================================================================
-   Buttons: tiny 88x31 web buttons, and the wall of them.
-   ========================================================================== */
+
 
 img.web-button,
 .web-button.is-text {

@@ -36,8 +36,10 @@
 
   <!-- Loads the styles with a number that changes every minute, so updates show up by themselves. -->
   <script>
-    document.write('<link rel="stylesheet" href="../style.css?v=' + Math.floor(Date.now() / 60000) + '">');
+    document.write('<link rel="stylesheet" href="../style.css?v=' + Math.floor(Date.now() / 600000) + '">');
   </script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Special+Elite&amp;display=swap">
+  <style id="post-theme">html:root{--bg:#fbf0a4;--text:#000000;--muted:#716c4a;--border:#d8ce8d;}html:root[data-theme="dark"]{--bg:#1b1b1a;--text:#e8e8e5;--muted:#8c8c8a;--border:#383836;}html:root{--font-serif:"Special Elite", "Courier New", Courier, monospace;}</style>
 </head>
 <body data-root="../" data-page="post" data-publish="2026-12-07 12:30">
 
@@ -70,7 +72,7 @@
 
   <script>
     (function () {
-      var version = Math.floor(Date.now() / 60000);
+      var version = Math.floor(Date.now() / 600000);
       ["content.js", "common.js"].forEach(function (file) {
         document.write('<script src="../' + file + '?v=' + version + '"><\/script>');
       });

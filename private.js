@@ -1,5 +1,4 @@
-/* The page friends open. It asks for the password, decrypts private.json in the
-   browser and shows the posts. Nothing readable is ever stored on the server. */
+
 
 (function () {
   const root = document.getElementById("pv");
@@ -130,8 +129,7 @@
 
   window.addEventListener("hashchange", route);
 
-  // Optional magic link: private.html#pw=PASSWORD opens straight away,
-  // then the password is wiped from the address bar.
+
   const magic = location.hash.match(/^#pw=(.+)$/);
 
   if (magic) {
