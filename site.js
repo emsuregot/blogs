@@ -456,6 +456,14 @@ function renderMarkdown(source) {
     }
 
     const whole = paragraph.join(" ");
+    const linkItem = "(?:\\[[^\\]\\n]+\\]\\([^)\\s]+\\)|\\[\\[[^\\]\\n]+\\]\\])";
+    const isRow = new RegExp("^" + linkItem + "(?:\\s*\\|\\s*" + linkItem + ")+$").test(whole);
+
+    if (isRow) {
+      out.push('<p class="linkrow">' + whole.split(/\s*\|\s*/).map(function (item) { return renderInline(item); }).join("") + "</p>");
+      continue;
+    }
+
     const isAside = /^\([^()]*\)$/.test(whole) || /^\(\([\s\S]+\)\)$/.test(whole);
 
     out.push((isAside ? '<p class="aside">' : "<p>") + paragraph.map(function (line) { return renderInline(isAside ? line.replace(/^\(\(([\s\S]*)\)\)$/, "($1)") : line); }).join("<br>") + "</p>");
@@ -867,6 +875,18 @@ function buildPostCode(post) {
     lines.push("    folder: " + JSON.stringify(post.folder) + ",");
   }
 
+  if (post.type) {
+    lines.push("    type: " + JSON.stringify(post.type) + ",");
+  }
+
+  if (post.maturity) {
+    lines.push("    maturity: " + JSON.stringify(post.maturity) + ",");
+  }
+
+  if (post.updated && post.updated !== post.date) {
+    lines.push("    updated: " + JSON.stringify(post.updated) + ",");
+  }
+
   if (post.time) {
     lines.push("    time: " + JSON.stringify(post.time) + ",");
   }
@@ -1114,6 +1134,50 @@ function loadGithub() {
     // Drafts are backed up to GitHub by themselves, unless this is turned off.
     backup: saved.backup !== false
   };
+}
+
+/* Draft backups are encrypted in the browser before they go to GitHub, because the repository is public.
+   The passphrase is asked once per session and is never stored or sent anywhere. */
+const DRAFT_PASS_KEY = "draft-backup-pass";
+
+function b64Bytes(bytes) { let text = ""; bytes.forEach(function (byte) { text += String.fromCharCode(byte); }); return btoa(text); }
+function bytesB64(text) { return Uint8Array.from(atob(text), function (char) { return char.charCodeAt(0); }); }
+
+async function draftCryptoKey(pass, salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt, iterations: 250000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+
+async function encryptDrafts(text, pass) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await draftCryptoKey(pass, salt);
+  const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(text)));
+
+  return JSON.stringify({ v: 2, salt: b64Bytes(salt), iv: b64Bytes(iv), data: b64Bytes(data) }) + "\n";
+}
+
+async function decryptDrafts(text, pass) {
+  const file = JSON.parse(text);
+  const key = await draftCryptoKey(pass, bytesB64(file.salt));
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytesB64(file.iv) }, key, bytesB64(file.data));
+
+  return new TextDecoder().decode(plain);
+}
+
+function draftPassphrase(again) {
+  let pass = "";
+
+  try { pass = sessionStorage.getItem(DRAFT_PASS_KEY) || ""; } catch (error) { pass = ""; }
+
+  if (!pass || again) {
+    pass = prompt(again ? "That passphrase didn't open the backup. Try again (Cancel skips the restore):" : "Passphrase for your draft backup. Drafts are encrypted with it before they go to GitHub, so choose one you will remember. It is asked once per session and is never stored.") || "";
+
+    try { if (pass) { sessionStorage.setItem(DRAFT_PASS_KEY, pass); } } catch (error) { /* ignore */ }
+  }
+
+  return pass;
 }
 
 function githubReady(settings) {
@@ -1471,6 +1535,10 @@ function applyPageApp() {
     folderPath.slice(0, -1).forEach(function (name, index) { trail.push({ label: name, href: libHref(folderPath.slice(0, index + 1)) }); });
   }
 
+  if (current === "type" || current === "tag" || current === "tags" || current === "types") {
+    trail.push({ label: "Library", href: libHref([]) });
+  }
+
   if (current === "") {
     trail.length = 0;
     trail.push({ label: "Home" });
@@ -1531,7 +1599,7 @@ function applyPageApp() {
       }
     }
 
-    right.insertAdjacentHTML("beforeend", libraryExploreHtml(tree, "", folderPath));
+    right.insertAdjacentHTML("beforeend", libraryTypesHtml(items) + libraryExploreHtml(tree, "", folderPath));
   });
 }
 
@@ -3196,7 +3264,7 @@ function newUid() {
 }
 
 function blankPost() {
-  return { uid: newUid(), edited: new Date().toISOString(), slug: "", title: "", date: todayLocal(), time: nowTime(), cover: "", excerpt: "", tags: "", category: "", folder: "", theme: null, draft: false, body: "", dirty: true };
+  return { uid: newUid(), edited: new Date().toISOString(), slug: "", title: "", date: todayLocal(), time: nowTime(), cover: "", excerpt: "", tags: "", category: "", folder: "", type: "", maturity: "", updated: "", theme: null, draft: false, body: "", dirty: true };
 }
 
 function freshState() {
@@ -3215,6 +3283,9 @@ function freshState() {
         tags: tagList(post).join(", "),
         category: post.category || "",
         folder: post.folder || "",
+        type: post.type || "",
+        maturity: post.maturity || "",
+        updated: post.updated || "",
         theme: post.theme || null,
         draft: false,
         body: (post.body || "").trim(),
@@ -4864,6 +4935,7 @@ function renderEditor() {
         <div class="ed-tabs" role="tablist">
           <button type="button" class="is-on" data-tab="write" role="tab">Write</button>
           <button type="button" data-tab="graph" role="tab">Graph</button>
+          <button type="button" data-tab="organise" role="tab">Organise</button>
           <button type="button" data-tab="stats" role="tab">Analytics</button>
           <button type="button" id="e-theme" class="ghost" title="Switch between light and dark">Theme</button>
           ${editorLoginConfig() ? '<button type="button" id="e-logout" class="ghost">Log out</button>' : ""}
@@ -4906,11 +4978,15 @@ function renderEditor() {
           <label class="ed-title">Title <input id="e-title" type="text"></label>
           <p class="slug-hint" id="e-slug"></p>
           <details class="ed-details">
-          <summary>Post details: category, tags, date, cover image, summary, draft</summary>
+          <summary>Post details: type, category, tags, date, cover image, summary, draft</summary>
           <div class="ed-fields">
           <label>Category <select id="e-category"></select></label>
           <label>Folder (optional, such as Tech/Setup) <input id="e-folder" type="text" list="e-folders" autocomplete="off" placeholder="uses the category when empty"></label><datalist id="e-folders"></datalist>
-          <label>Tags (separated by commas) <input id="e-tags" type="text" autocomplete="off"></label>
+          <div class="field-row">
+            <label>Type <select id="e-type"></select></label>
+            <label>Maturity <select id="e-maturity"></select></label>
+          </div>
+          <label>Tags (separated by commas; use / for a sub-tag, such as technology/linux) <input id="e-tags" type="text" autocomplete="off"></label>
           <div class="tag-picker" id="e-tag-picker" aria-label="Your tags. Click one to add or remove it."></div>
           <div class="field-row">
             <label>Date <input id="e-date" type="date"></label>
@@ -5078,7 +5154,7 @@ function renderEditor() {
 
         <label>Access token <input id="g-token" type="password" autocomplete="off"></label>
 
-        <label class="check"><input id="g-backup" type="checkbox"> Back up my drafts to GitHub by themselves (as drafts.json, a few seconds after you stop typing)</label>
+        <label class="check"><input id="g-backup" type="checkbox"> Back up my drafts to GitHub by themselves (encrypted with a passphrase you choose, as drafts.enc.json, a few seconds after you stop typing)</label>
         <p class="note">Your site's repository is public, so a backed-up draft can be read by anyone who knows its address. Turn this off for anything private. Drafts are always kept in this browser either way.</p>
 
         <button type="button" id="g-save">Save settings</button>
@@ -5099,6 +5175,10 @@ function renderEditor() {
         <p class="hint">Scroll to zoom, drag the background to move, drag a dot to pull it, click a dot to open it.</p>
       </div>
 
+      <div class="ed-pane" id="pane-organise" hidden>
+        <div id="e-organise"></div>
+      </div>
+
       <div class="ed-pane" id="pane-stats" hidden>
         <div id="e-stats"></div>
       </div>
@@ -5110,6 +5190,11 @@ function renderEditor() {
   const select = document.getElementById("e-select");
   const title = document.getElementById("e-title");
   const slugHint = document.getElementById("e-slug");
+  const typeSelect = document.getElementById("e-type");
+  const maturitySelect = document.getElementById("e-maturity");
+
+  typeSelect.innerHTML = '<option value="">Unsorted</option>' + contentTypeList().filter(function (type) { return type.key !== "note"; }).map(function (type) { return '<option value="' + type.key + '">' + escapeHtml(type.one) + "</option>"; }).join("");
+  maturitySelect.innerHTML = '<option value="">Not set</option>' + MATURITY_STAGES.map(function (stage) { return '<option value="' + stage.key + '">' + stage.glyph + " " + stage.label + "</option>"; }).join("");
   const date = document.getElementById("e-date");
   const time = document.getElementById("e-time");
   const cover = document.getElementById("e-cover");
@@ -5193,10 +5278,22 @@ function renderEditor() {
 
     try {
       const folder = settings.folder.replace(/^\/+|\/+$/g, "");
-      const text = JSON.stringify({ posts: draftPosts() }, null, 2) + "\n";
+      const pass = draftPassphrase(false);
 
-      await putFile(settings, (folder ? folder + "/" : "") + "drafts.json", text, "Save drafts");
-      noteAutosave("Drafts backed up to GitHub, " + clock() + ".");
+      if (!pass) {
+        noteAutosave("Saved in this browser. No backup to GitHub without a passphrase.");
+        return;
+      }
+
+      const prefix = folder ? folder + "/" : "";
+      const text = await encryptDrafts(JSON.stringify({ posts: draftPosts() }), pass);
+
+      await putFile(settings, prefix + "drafts.enc.json", text, "Save drafts (encrypted)");
+
+      // The old plain-text backup was readable by anyone, so it is removed once the encrypted one is saved.
+      try { await removeFile(settings, prefix + "drafts.json", "Remove plain-text drafts"); } catch (error) { /* ignore */ }
+
+      noteAutosave("Drafts backed up to GitHub (encrypted), " + clock() + ".");
     } catch (error) {
       noteAutosave("Saved in this browser. Couldn't back up to GitHub: " + error.message);
     } finally {
@@ -5231,16 +5328,30 @@ function renderEditor() {
     }
 
     const folder = settings.folder.replace(/^\/+|\/+$/g, "");
-    const file = await githubRequest(settings, "GET", (folder ? folder + "/" : "") + "drafts.json");
-
-    if (!file || !file.content) {
-      return;
-    }
-
+    const prefix = folder ? folder + "/" : "";
+    const sealed = await githubRequest(settings, "GET", prefix + "drafts.enc.json");
+    const plain = sealed && sealed.content ? null : await githubRequest(settings, "GET", prefix + "drafts.json");
     let remote = [];
 
     try {
-      remote = JSON.parse(fromBase64(file.content)).posts || [];
+      if (sealed && sealed.content) {
+        let pass = draftPassphrase(false);
+        let opened = "";
+
+        for (let attempt = 0; pass && attempt < 3 && !opened; attempt += 1) {
+          try { opened = await decryptDrafts(fromBase64(sealed.content), pass); } catch (error) { try { sessionStorage.removeItem(DRAFT_PASS_KEY); } catch (e) { /* ignore */ } pass = draftPassphrase(true); }
+        }
+
+        if (!opened) {
+          return;
+        }
+
+        remote = JSON.parse(opened).posts || [];
+      } else if (plain && plain.content) {
+        remote = JSON.parse(fromBase64(plain.content)).posts || [];
+      } else {
+        return;
+      }
     } catch (error) {
       return;
     }
@@ -5437,6 +5548,8 @@ function renderEditor() {
     drawTagPicker();
     categorySelect.value = post.category || "";
     folderInput.value = post.folder || "";
+    typeSelect.value = post.type || "";
+    maturitySelect.value = post.maturity || "";
     draftBox.checked = Boolean(post.draft);
     body.value = post.body;
 
@@ -5459,6 +5572,14 @@ function renderEditor() {
     drawTagPicker();
     post.category = categorySelect.value;
     post.folder = folderInput.value.trim().replace(/^\/+|\/+$/g, "");
+    post.type = typeSelect.value;
+    post.maturity = maturitySelect.value;
+
+    // Changing a published piece records the day of the change as its revision date.
+    if (!post.draft && post.date && post.slug) {
+      post.updated = todayLocal() > post.date ? todayLocal() : "";
+    }
+
     post.draft = draftBox.checked;
     post.body = body.value;
     post.dirty = true;
@@ -6129,6 +6250,95 @@ function renderEditor() {
 
   current = 0;
 
+  /* The Organise tab: choose many posts at once and give them a type, maturity, folder, category or tags.
+     Nothing is published until you press Publish, and nothing is guessed for you. */
+  const organiseState = { filter: "all", query: "", picked: {} };
+
+  function drawOrganise() {
+    const holder = document.getElementById("e-organise");
+    const query = organiseState.query.trim().toLowerCase();
+    const rows = state.posts.map(function (post, index) { return { post: post, index: index }; }).filter(function (row) {
+      const post = row.post;
+      const f = organiseState.filter;
+
+      if (f === "unsorted" && post.type) { return false; }
+      if (f === "nomaturity" && post.maturity) { return false; }
+      if (f === "nofolder" && post.folder) { return false; }
+      if (f === "notags" && tagList(post).length) { return false; }
+      if (f.indexOf("type:") === 0 && post.type !== f.slice(5)) { return false; }
+
+      return !query || (post.title + " " + post.tags + " " + post.folder + " " + post.category).toLowerCase().indexOf(query) !== -1;
+    });
+    const pickedCount = Object.keys(organiseState.picked).filter(function (key) { return organiseState.picked[key]; }).length;
+
+    holder.innerHTML = '<p class="hint">Tick the posts you want, choose what to set, and press Apply. Posts are only changed in this browser until you press Publish.</p>' +
+      '<div class="org-bar"><input id="o-q" type="search" placeholder="Filter by title, tag or folder" value="' + escapeHtml(organiseState.query) + '">' +
+      '<select id="o-f">' + [["all", "All posts"], ["unsorted", "Unsorted (no type)"], ["nomaturity", "No maturity"], ["nofolder", "No folder"], ["notags", "No tags"]].concat(contentTypeList().map(function (type) { return ["type:" + type.key, type.label]; })).map(function (option) { return '<option value="' + option[0] + '"' + (organiseState.filter === option[0] ? " selected" : "") + ">" + option[1] + "</option>"; }).join("") + "</select>" +
+      '<button type="button" id="o-all">Select shown</button><button type="button" id="o-none">Clear</button></div>' +
+      '<div class="org-apply"><strong>' + pickedCount + " selected</strong>" +
+      '<label>Type <select id="o-type"><option value="">(leave)</option><option value="__none">Unsorted</option>' + contentTypeList().filter(function (type) { return type.key !== "note"; }).map(function (type) { return '<option value="' + type.key + '">' + escapeHtml(type.one) + "</option>"; }).join("") + "</select></label>" +
+      '<label>Maturity <select id="o-mat"><option value="">(leave)</option><option value="__none">Not set</option>' + MATURITY_STAGES.map(function (stage) { return '<option value="' + stage.key + '">' + stage.label + "</option>"; }).join("") + "</select></label>" +
+      '<label>Folder <input id="o-folder" type="text" placeholder="(leave)"></label>' +
+      '<label>Category <select id="o-cat"><option value="">(leave)</option>' + categoryList().map(function (c) { return '<option value="' + escapeHtml(c.slug) + '">' + escapeHtml(c.title) + "</option>"; }).join("") + "</select></label>" +
+      '<label>Add tags <input id="o-add" type="text" placeholder="a, b/c"></label>' +
+      '<label>Remove tags <input id="o-del" type="text" placeholder="a, b/c"></label>' +
+      '<button type="button" id="o-go">Apply to selected</button><span id="o-msg" class="hint"></span></div>' +
+      '<ul class="org-list">' + rows.map(function (row) {
+        const post = row.post;
+        const info = typeInfo(post.type);
+
+        return '<li><label><input type="checkbox" data-i="' + row.index + '"' + (organiseState.picked[post.uid] ? " checked" : "") + "> <span class=\"org-title\">" + escapeHtml(post.title || "Untitled") + "</span></label>" +
+          '<span class="org-meta">' + escapeHtml([info ? info.one : "unsorted", post.maturity || "", post.folder || post.category || "", tagList(post).join(", ")].filter(Boolean).join(" · ")) + "</span></li>";
+      }).join("") + "</ul>";
+
+    const redraw = function () { drawOrganise(); };
+
+    document.getElementById("o-q").addEventListener("change", function (event) { organiseState.query = event.target.value; redraw(); });
+    document.getElementById("o-f").addEventListener("change", function (event) { organiseState.filter = event.target.value; redraw(); });
+    document.getElementById("o-all").addEventListener("click", function () { rows.forEach(function (row) { organiseState.picked[row.post.uid] = true; }); redraw(); });
+    document.getElementById("o-none").addEventListener("click", function () { organiseState.picked = {}; redraw(); });
+    holder.querySelector(".org-list").addEventListener("change", function (event) {
+      const box = event.target.closest("[data-i]");
+
+      if (box) {
+        organiseState.picked[state.posts[Number(box.dataset.i)].uid] = box.checked;
+        holder.querySelector(".org-apply strong").textContent = Object.keys(organiseState.picked).filter(function (key) { return organiseState.picked[key]; }).length + " selected";
+      }
+    });
+    document.getElementById("o-go").addEventListener("click", function () {
+      const value = function (id) { return document.getElementById(id).value; };
+      const add = value("o-add").split(",").map(function (tag) { return tag.trim(); }).filter(Boolean);
+      const del = value("o-del").split(",").map(function (tag) { return tagKey(tag); }).filter(Boolean);
+      const folder = value("o-folder").trim().replace(/^\/+|\/+$/g, "");
+      let changed = 0;
+
+      state.posts.forEach(function (post) {
+        if (!organiseState.picked[post.uid] || (!isUsed(post) && !post.draft)) { return; }
+
+        if (value("o-type")) { post.type = value("o-type") === "__none" ? "" : value("o-type"); }
+        if (value("o-mat")) { post.maturity = value("o-mat") === "__none" ? "" : value("o-mat"); }
+        if (folder) { post.folder = folder; }
+        if (value("o-cat")) { post.category = value("o-cat"); }
+
+        if (add.length || del.length) {
+          const list = tagList(post).filter(function (tag) { return del.indexOf(tagKey(tag)) === -1; });
+
+          add.forEach(function (tag) { if (!list.some(function (own) { return tagKey(own) === tagKey(tag); })) { list.push(tag); } });
+          post.tags = list.join(", ");
+        }
+
+        post.dirty = true;
+        post.edited = new Date().toISOString();
+        changed += 1;
+      });
+
+      saveState();
+      fillSelect();
+      drawOrganise();
+      document.getElementById("o-msg").textContent = changed ? changed + " changed here. Press Publish to put them on the site." : "Tick some posts first.";
+    });
+  }
+
   function showEditorTab(name) {
     document.querySelectorAll(".ed-tabs [data-tab]").forEach(function (button) {
       button.classList.toggle("is-on", button.dataset.tab === name);
@@ -6137,12 +6347,17 @@ function renderEditor() {
     document.getElementById("pane-write").hidden = !(name === "write" && editorMode === "posts");
     document.getElementById("pane-notes").hidden = !(name === "write" && editorMode === "notes");
     document.getElementById("pane-stats").hidden = name !== "stats";
+    document.getElementById("pane-organise").hidden = name !== "organise";
     document.getElementById("pane-graph").hidden = name !== "graph";
     document.getElementById("settings-wrap").hidden = name !== "write";
     document.querySelector(".ed-layout").classList.toggle("tab-wide", name !== "write");
 
     if (name === "graph") {
       showGraph();
+    }
+
+    if (name === "organise") {
+      drawOrganise();
     }
 
     if (name === "stats") {
@@ -6424,6 +6639,15 @@ function handleRoute() {
       renderWriting(category);
       setActiveLink(category ? "writing/" + category.slug : "writing");
     }
+  } else if (page === "types") {
+    renderTypes();
+    setActiveLink("writing");
+  } else if (page === "type") {
+    renderType(folderPathFromHash()[0] || "");
+    setActiveLink("writing");
+  } else if (page === "tags" || page === "tag") {
+    renderTags(page === "tag" ? (folderPathFromHash().join("/")).split("+").filter(Boolean) : []);
+    setActiveLink("writing");
   } else if (page === "folder" || page === "library") {
     renderFolder(folderPathFromHash());
     setActiveLink("writing");
@@ -6837,7 +7061,11 @@ function aboutHomeOn() {
 function renderAboutHome() {
   document.body.classList.remove("home-plain");
 
-  show('<h1 class="view-title ah-title">' + escapeHtml(typeof homeAboutTitle === "string" && homeAboutTitle ? homeAboutTitle : siteName) + "</h1>" +
+  // The engraving banner above the title. homeBanner in content.js can point at another picture, or be "" for none.
+  const banner = typeof homeBanner === "string" ? homeBanner.trim() : "home-banner.png";
+
+  show((banner ? '<img class="ah-banner" src="' + escapeHtml(banner) + '" alt="" onerror="this.remove()">' : "") +
+    '<h1 class="view-title ah-title">' + escapeHtml(typeof homeAboutTitle === "string" && homeAboutTitle ? homeAboutTitle : siteName) + "</h1>" +
     '<div class="ah-text">' + renderMarkdown(homeAbout) + "</div>", "about-home");
 
   setTitle("");
@@ -7029,5 +7257,141 @@ function attachLinkSuggest(area, ownKey, extraItems) {
     const button = event.target.closest(".suggest-item");
 
     if (button) { event.preventDefault(); accept(Number(button.dataset.i)); }
+  });
+}
+
+
+/* ==========================================================================
+   Types and tags: #/types, #/type/<key>, #/tags, #/tag/<a/b>[+<c>]
+   ========================================================================== */
+
+function typeRowsHtml(items) {
+  return '<ul class="fl-list">' + items.map(function (item) {
+    const mat = maturityInfo(item.maturity);
+    const where = item.path && item.path.length ? item.path.join(" / ") : "";
+
+    return '<li class="fl-row"><span class="fl-date">' + escapeHtml(folderDate(item.date)) + '</span><a class="fl-title' + (item.kind === "note" ? " is-note" : "") + '" href="' + escapeHtml(item.url) + '">' + escapeHtml(item.title) + "</a>" +
+      (mat ? '<span class="fl-kind mat-' + mat.key + '" title="' + escapeHtml(mat.desc) + '">' + mat.glyph + " " + mat.label + "</span>" : "") +
+      (where ? '<span class="fl-kind">' + escapeHtml(where) + "</span>" : "") +
+      (item.tags.length ? '<ul class="fl-tags">' + item.tags.map(function (tag) { return '<li><a href="' + escapeHtml(libTagsHref([tagParts(tag).join("/")])) + '">#' + escapeHtml(tag) + "</a></li>"; }).join("") + "</ul>" : "") + "</li>";
+  }).join("") + "</ul>";
+}
+
+function renderTypes() {
+  show('<h1 class="view-title">Types</h1><div class="fl-intro"><p>What kind of writing each piece is. Pieces with no type yet stay under Unsorted.</p></div><div id="fl-body"><p class="muted">Loading…</p></div>');
+  setTitle("Types");
+
+  libraryLoad().then(function (items) {
+    const holder = document.getElementById("fl-body");
+
+    if (!holder) { return; }
+
+    const rows = contentTypeList().map(function (type) {
+      const count = items.filter(function (item) { return item.type === type.key; }).length;
+
+      return count ? '<li class="fl-row fl-folder"><a class="fl-title" href="' + escapeHtml(libTypeHref(type.key)) + '">' + escapeHtml(type.label) + '</a><span class="fl-desc">' + escapeHtml(type.desc) + '</span><span class="fl-count">' + count + "</span></li>" : "";
+    });
+    const unsorted = items.filter(function (item) { return !item.type; }).length;
+
+    if (unsorted) { rows.push('<li class="fl-row fl-folder"><a class="fl-title" href="' + escapeHtml(libTypeHref("unsorted")) + '">Unsorted</a><span class="fl-desc">Not given a type yet.</span><span class="fl-count">' + unsorted + "</span></li>"); }
+
+    holder.innerHTML = '<ul class="fl-list">' + rows.join("") + '</ul><p class="fl-meta"><a href="' + escapeHtml(libTagsHref()) + '">Browse all tags</a></p>';
+  });
+}
+
+function renderType(key) {
+  const info = typeInfo(key);
+  const name = key === "unsorted" ? "Unsorted" : info ? info.label : "Type";
+
+  show('<h1 class="view-title">' + escapeHtml(name) + '</h1><div class="fl-intro"><p>' + escapeHtml(key === "unsorted" ? "Pieces that have not been given a type yet." : info ? info.desc : "There is no type with this name.") + '</p></div><div id="fl-body"><p class="muted">Loading…</p></div>');
+  setTitle(name);
+
+  libraryLoad().then(function (all) {
+    const holder = document.getElementById("fl-body");
+
+    if (!holder) { return; }
+
+    const items = all.filter(function (item) { return key === "unsorted" ? !item.type : item.type === key; });
+    const view = { q: "", sort: "new", mat: "" };
+
+    function draw() {
+      const q = view.q.trim().toLowerCase();
+      let list = items.filter(function (item) {
+        return (!view.mat || item.maturity === view.mat) && (!q || (item.title + " " + item.tags.join(" ") + " " + item.path.join(" ")).toLowerCase().indexOf(q) !== -1);
+      });
+
+      list = list.slice().sort(function (a, b) {
+        if (view.sort === "az") { return a.title.localeCompare(b.title); }
+        if (view.sort === "old") { return String(a.date).localeCompare(String(b.date)); }
+        if (view.sort === "rev") { return String(b.updated).localeCompare(String(a.updated)); }
+
+        return String(b.date).localeCompare(String(a.date));
+      });
+
+      const tagCounts = {};
+
+      items.forEach(function (item) { item.tags.forEach(function (tag) { const top = tagParts(tag)[0]; if (top) { tagCounts[top] = (tagCounts[top] || 0) + 1; } }); });
+
+      holder.innerHTML = '<p class="fl-meta"><span>' + items.length + (items.length === 1 ? " piece" : " pieces") + (list.length !== items.length ? ", " + list.length + " shown" : "") + '</span></p>' +
+        '<div class="org-bar"><input id="t-q" type="search" placeholder="Search this type" value="' + escapeHtml(view.q) + '">' +
+        '<select id="t-sort">' + [["new", "Newest first"], ["old", "Oldest first"], ["rev", "Recently revised"], ["az", "A to Z"]].map(function (o) { return '<option value="' + o[0] + '"' + (view.sort === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>" +
+        '<select id="t-mat"><option value="">Any maturity</option>' + MATURITY_STAGES.map(function (st) { return '<option value="' + st.key + '"' + (view.mat === st.key ? " selected" : "") + ">" + st.label + "</option>"; }).join("") + "</select></div>" +
+        (Object.keys(tagCounts).length ? '<ul class="tag-chips">' + Object.keys(tagCounts).sort().map(function (tag) { return '<li><a href="' + escapeHtml(libTagsHref([tag])) + '">#' + escapeHtml(tag) + " <i>" + tagCounts[tag] + "</i></a></li>"; }).join("") + "</ul>" : "") +
+        (list.length ? typeRowsHtml(list) : "<p>Nothing here.</p>");
+
+      const q2 = document.getElementById("t-q");
+
+      q2.addEventListener("input", function () { view.q = q2.value; const at = q2.selectionStart; draw(); const again = document.getElementById("t-q"); again.focus(); again.setSelectionRange(at, at); });
+      document.getElementById("t-sort").addEventListener("change", function (event) { view.sort = event.target.value; draw(); });
+      document.getElementById("t-mat").addEventListener("change", function (event) { view.mat = event.target.value; draw(); });
+    }
+
+    draw();
+  });
+}
+
+function tagTreeHtml(node, depth) {
+  return '<ul class="tag-tree">' + node.children.map(function (child) {
+    return '<li><a href="' + escapeHtml(libTagsHref([child.path.join("/")])) + '">' + escapeHtml(child.name) + " <i>" + child.count + "</i></a>" + (child.children.length ? tagTreeHtml(child, depth + 1) : "") + "</li>";
+  }).join("") + "</ul>";
+}
+
+function renderTags(wanted) {
+  const title = wanted.length ? wanted.map(function (tag) { return "#" + tag; }).join(" + ") : "Tags";
+
+  show('<h1 class="view-title">' + escapeHtml(title) + '</h1><div id="fl-body"><p class="muted">Loading…</p></div>');
+  setTitle(title);
+
+  libraryLoad().then(function (items) {
+    const holder = document.getElementById("fl-body");
+
+    if (!holder) { return; }
+
+    const tree = tagTree(items);
+
+    if (!wanted.length) {
+      holder.innerHTML = tree.children.length ? '<p class="fl-meta"><span>Sub-tags sit inside their parent: technology/linux counts under technology.</span></p>' + tagTreeHtml(tree, 0) : "<p>No tags yet.</p>";
+      return;
+    }
+
+    // Pieces that carry every wanted tag (or a sub-tag of it).
+    const hits = items.filter(function (item) {
+      return wanted.every(function (tag) { return item.tags.some(function (own) { return tagWithin(own, tag); }); });
+    }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+    const last = wanted[wanted.length - 1];
+    let node = tree;
+
+    tagParts(last).forEach(function (part) { node = node && node.children.filter(function (c) { return c.name.toLowerCase() === part.toLowerCase(); })[0]; });
+
+    const subs = node && node.children.length ? '<h2 class="fl-sub">Sub-tags</h2>' + tagTreeHtml(node, 0) : "";
+    const related = {};
+
+    hits.forEach(function (item) { item.tags.forEach(function (tag) { if (!wanted.some(function (w) { return tagWithin(tag, w); })) { related[tagParts(tag).join("/")] = (related[tagParts(tag).join("/")] || 0) + 1; } }); });
+
+    const relatedKeys = Object.keys(related).sort(function (a, b) { return related[b] - related[a] || a.localeCompare(b); }).slice(0, 12);
+
+    holder.innerHTML = '<p class="fl-meta"><span>' + hits.length + (hits.length === 1 ? " piece" : " pieces") + '</span> <a href="' + escapeHtml(libTagsHref()) + '">All tags</a></p>' + subs +
+      (relatedKeys.length ? '<h2 class="fl-sub">Often together with</h2><ul class="tag-chips">' + relatedKeys.map(function (tag) { return '<li><a href="' + escapeHtml(libTagsHref(wanted.concat([tag]))) + '">+ #' + escapeHtml(tag) + " <i>" + related[tag] + "</i></a></li>"; }).join("") + "</ul>" : "") +
+      (hits.length ? typeRowsHtml(hits) : "<p>Nothing carries all of these tags.</p>");
   });
 }

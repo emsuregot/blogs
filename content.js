@@ -699,7 +699,7 @@ reactions: true
 
 
 const banners = {
-default: "https://ik.imagekit.io/rhs5tvh3k/artphotosmediabookmarks(2).png",
+default: "home-banner.png",
 art: "https://ik.imagekit.io/rhs5tvh3k/Art,_Photos,_media,bookmarks.png",
 music: "https://ik.imagekit.io/rhs5tvh3k/general%20page.png",
 wishlist: "https://i.ibb.co/Y4kJxB46/Untitled-Artwork-3.png",
@@ -865,7 +865,6 @@ const sheets = {
 
 // The home page text (markdown). Delete this block (or set it to "") to get the old home page back.
 const homeAbout = `
-
 ---
 Hi, my name is Juman, although I've spent a considerable amount of my life on the internet going by Jeff. I'm an 18-year-old high school student from India, currently studying Mathematics, Physics and Chemistry. I'm still figuring out what I'd like to pursue academically, somewhere around Computer Science, Artificial Intelligence and Data Science, with an equally unreasonable affection for literature, history and cinema.
 
@@ -894,8 +893,8 @@ This is my creation on the internet, an evolving collection of things I've learn
 
 Feel free to look around. Come back sometime.
 ---
-If you'd like more, the [notes](https://notes.jeffnet.blog/) are where the half-finished thoughts live, and [the folders](#/folder) hold the rest.
-Also, checkout the [media](#/media)
+
+[Writing](#/writing) | [Notes](https://notes.jeffnet.blog/) | [Folders](#/folder) | [Projects](#/projects) | [Media](#/media) | [About](#/about)
 `;
 
 // Optional intro lines for folder pages, by folder path.

@@ -2440,10 +2440,18 @@ function finishPostApp(article) {
       if (meta && !meta.querySelector(".pa-seg")) {
         const parts = meta.textContent.split("\u00b7").map(function (part) { return part.trim(); }).filter(Boolean);
 
+        if (me && me.type && typeInfo(me.type)) { parts.push("\u0001" + typeInfo(me.type).one); }
+        if (me && me.maturity && maturityInfo(me.maturity)) { parts.push("\u0002" + maturityInfo(me.maturity).label); }
         if (me && me.category) { parts.push("\u0000" + me.category); }
 
         meta.innerHTML = parts.map(function (part) {
-          return part.charAt(0) === "\u0000" ? '<span class="pa-seg pa-cat">' + escapeHtml(part.slice(1)) + "</span>" : '<span class="pa-seg">' + escapeHtml(part) + "</span>";
+          const mark = part.charAt(0);
+
+          if (mark === "\u0000") { return '<span class="pa-seg pa-cat">' + escapeHtml(part.slice(1)) + "</span>"; }
+          if (mark === "\u0001") { return '<span class="pa-seg pa-type">' + escapeHtml(part.slice(1)) + "</span>"; }
+          if (mark === "\u0002") { return '<span class="pa-seg pa-mat">' + escapeHtml(maturityInfo(me.maturity).glyph + " " + part.slice(1)) + "</span>"; }
+
+          return '<span class="pa-seg">' + escapeHtml(part) + "</span>";
         }).join("");
       }
 
@@ -2525,7 +2533,7 @@ function finishPostApp(article) {
       });
 
       libraryLoad(list).then(function (items) {
-        right.insertAdjacentHTML("beforeend", libraryExploreHtml(libraryTree(items), "posts/" + here, []));
+        right.insertAdjacentHTML("beforeend", libraryTypesHtml(items) + libraryExploreHtml(libraryTree(items), "posts/" + here, []));
 
         const current = right.querySelector(".is-current");
 
@@ -3156,6 +3164,7 @@ function libraryLoad(list) {
             kind: "post", key: "p:" + post.slug, id: post.slug, title: String(post.title || "").trim() || "Untitled",
             url: siteRoot + "posts/" + post.slug + ".html", date: post.date || "", path: libPostPath(post),
             tags: (Array.isArray(post.tags) ? post.tags : String(post.tags || "").split(",")).map(function (tag) { return String(tag).trim(); }).filter(Boolean),
+            type: post.type || "", maturity: post.maturity || "", updated: post.updated || post.date || "",
             body: post.body || "", excerpt: post.excerpt || ""
           });
         });
@@ -3163,7 +3172,7 @@ function libraryLoad(list) {
         notes.forEach(function (note) {
           items.push({
             kind: "note", key: "n:" + note.id, id: note.id, title: String(note.title || "").trim() || "Untitled",
-            url: libNotesBase() + note.id, date: note.date || "", path: libParts(note.folder), tags: [], body: "",
+            url: libNotesBase() + note.id, date: note.date || "", path: libParts(note.folder), tags: [], type: "note", maturity: "", updated: note.date || "", body: "",
             links: note.links || [], posts: note.posts || []
           });
         });
@@ -3346,3 +3355,132 @@ document.addEventListener("click", function (event) {
 
   if (summary && !event.target.closest("a")) { event.preventDefault(); }
 });
+
+
+/* ==========================================================================
+   Content types, maturity and nested tags.
+   A type says what kind of writing something is (blog, writing, thought, note, project, library, photography).
+   Maturity says how finished it is. Tags say what it is about: "technology/linux" sits inside "technology".
+   Posts with no type simply stay "unsorted" until you choose one: nothing is decided for you.
+   ========================================================================== */
+
+const CONTENT_TYPES = [
+  { key: "blog", label: "Blogs", one: "Blog", desc: "Personal experiences, life updates, events, memories and chronological entries." },
+  { key: "writing", label: "Writings", one: "Writing", desc: "Long-form essays, philosophy, literature, poetry, reflections and opinions." },
+  { key: "thought", label: "Thoughts", one: "Thought", desc: "Short observations, single ideas, questions and unfinished concepts." },
+  { key: "note", label: "Notes", one: "Note", desc: "Structured knowledge and self-learning: mathematics, physics, programming and more." },
+  { key: "project", label: "Projects", one: "Project", desc: "Development logs, software and film projects, experiments and ongoing work." },
+  { key: "library", label: "Library", one: "Library", desc: "Books, films, papers, articles, videos and music I want to document." },
+  { key: "photography", label: "Photography", one: "Photography", desc: "Photo collections, visual diaries and camera experiments." }
+];
+
+const MATURITY_STAGES = [
+  { key: "seedling", label: "seedling", glyph: "\u25e6", desc: "A newly discovered or unfinished idea." },
+  { key: "budding", label: "budding", glyph: "\u25d0", desc: "An idea currently being developed." },
+  { key: "evergreen", label: "evergreen", glyph: "\u25cf", desc: "A mature and well-developed piece." },
+  { key: "archived", label: "archived", glyph: "\u25cb", desc: "No longer actively maintained." }
+];
+
+// "typeIntros" in content.js can reword a description:  const typeIntros = { thought: "..." };
+function contentTypeList() {
+  const own = typeof typeIntros === "object" && typeIntros ? typeIntros : {};
+
+  return CONTENT_TYPES.map(function (type) {
+    return { key: type.key, label: type.label, one: type.one, desc: own[type.key] || type.desc };
+  });
+}
+
+function typeInfo(key) {
+  return contentTypeList().filter(function (type) { return type.key === key; })[0] || null;
+}
+
+function maturityInfo(key) {
+  return MATURITY_STAGES.filter(function (stage) { return stage.key === key; })[0] || null;
+}
+
+function libTypeHref(key) {
+  return (document.body.dataset.page === "post" ? siteRoot + "index.html" : "") + "#/type/" + encodeURIComponent(key);
+}
+
+function libTagsHref(parts) {
+  const base = document.body.dataset.page === "post" ? siteRoot + "index.html" : "";
+
+  return base + (parts && parts.length ? "#/tag/" + parts.map(function (path) { return String(path).split("/").map(encodeURIComponent).join("/"); }).join("+") : "#/tags");
+}
+
+function tagParts(tag) {
+  return String(tag).replace(/^#/, "").split("/").map(function (part) { return part.trim(); }).filter(Boolean);
+}
+
+function tagKey(tag) {
+  return tagParts(tag).join("/").toLowerCase();
+}
+
+// Does a tag sit on the wanted tag or inside it ("technology/linux" is inside "technology")?
+function tagWithin(tag, wanted) {
+  const key = tagKey(tag);
+  const want = tagKey(wanted);
+
+  return key === want || key.indexOf(want + "/") === 0;
+}
+
+// Every tag as a tree. A parent counts each article once, even if several of its sub-tags are on it.
+function tagTree(items) {
+  const root = { name: "", path: [], children: [], count: 0 };
+
+  function child(node, name) {
+    let found = node.children.filter(function (entry) { return entry.name.toLowerCase() === name.toLowerCase(); })[0];
+
+    if (!found) {
+      found = { name: name, path: node.path.concat(name), children: [], count: 0 };
+      node.children.push(found);
+    }
+
+    return found;
+  }
+
+  items.forEach(function (item) {
+    const touched = [];
+
+    (item.tags || []).forEach(function (tag) {
+      let node = root;
+
+      tagParts(tag).forEach(function (name) {
+        node = child(node, name);
+
+        if (touched.indexOf(node) === -1) { touched.push(node); }
+      });
+    });
+
+    touched.forEach(function (node) { node.count += 1; });
+  });
+
+  const order = function (node) {
+    node.children.sort(function (a, b) { return b.count - a.count || a.name.localeCompare(b.name); });
+    node.children.forEach(order);
+  };
+
+  order(root);
+
+  return root;
+}
+
+// The "types" list on the right: how many pieces of each kind, and a link to the tags.
+function libraryTypesHtml(items) {
+  const counts = {};
+  let unsorted = 0;
+
+  items.forEach(function (item) {
+    if (item.type) { counts[item.type] = (counts[item.type] || 0) + 1; } else { unsorted += 1; }
+  });
+
+  const rows = contentTypeList().filter(function (type) { return counts[type.key]; }).map(function (type) {
+    return '<li><a href="' + escapeHtml(libTypeHref(type.key)) + '">' + escapeHtml(type.label) + " <i>" + counts[type.key] + "</i></a></li>";
+  });
+
+  if (unsorted && rows.length) { rows.push('<li><a href="' + escapeHtml(libTypeHref("unsorted")) + '">Unsorted <i>' + unsorted + "</i></a></li>"); }
+
+  rows.push('<li><a href="' + escapeHtml(libTagsHref()) + '">All tags</a></li>');
+
+  return '<nav class="pa-explore pa-types" aria-label="Types"><h2 class="side-label">types</h2><ul>' + rows.join("") + "</ul></nav>";
+}
