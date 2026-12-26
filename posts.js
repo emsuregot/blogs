@@ -22,13 +22,62 @@
 
 const posts = [
   {
+    slug: "went-to-touch-the-grass",
+    title: "Went to touch the grass",
+    date: "2026-12-26",
+    category: "blogs",
+    type: "blog",
+    maturity: "seedling",
+    time: "22:34",
+    cover: "https://notes.jeffnet.blog/img/12/2026/9d8yzd5q/my4pf13i-p1020044.jpg",
+    tags: ["personal/friends"],
+    body: `
+It wasn't anything planned. A friend and I decided to go somewhere nearby, just to spend the evening watching the scenery. Most of the time these days goes by just passing time, stressing about what's coming up. The weather was pretty normal for December, a little cold, but pleasant enough to stay outside. 
+
+I decided to take the [[post:samsung-smx-c10|Samsung smx c10]] but later took the Panasonic one, as it would be great for a blog too.
+
+We talked about life, about things that made sense and things that didn't. Somewhere between the conversations, little embers glowed between the fingers, slowly surrendering themselves to ash.
+
+## What comes next?
+I've been thinking a lot lately about what comes after my board examinations. School is almost over, and I still have no idea where I'm heading. I haven't secured admission to any college yet, as the process begins after the exam. The uncertainty of it all has started to bother me.
+
+It's funny how, throughout our childhood, we were so excited about growing up. And now that we're almost there, I find myself wishing for a little more time.
+
+A few more months of school, a few more ordinary days, a few more evenings like this one.
+
+## Fire and Flow
+As we sat there, watching the sky slowly lose its colours and the water slowly flow far, I thought about how differently everything around us experiences time.
+
+The ember grows smaller with every breath. The water continues to flow. The sun disappears beyond the horizon. And here I am, trying to figure out what to do with the rest of my life at eighteen.
+
+Perhaps I don't have to figure everything out today.
+(I am watching this vlog/documentary by [ruka](https://youtu.be/BVXV_nqR2pM?si=fpvMjCtpCPd9mN5s)).
+
+## Roi ja (pause)
+I wonder where we'll be next December. Whether we'll still have the privilege of calling each other up and going somewhere nearby simply because we have nothing else to do. Whether we'll be living in different cities, meeting different people, becoming different versions of ourselves.
+https://notes.jeffnet.blog/img/12/2026/9d8yzd5q/my4pfa0l-p1020040.jpg
+
+Maybe someday, we'll look back at [[9d8yzd5q|photographs]] from this evening and realise how much of our lives we had yet to live.
+I don't know what awaits me after the boards. I don't know which college I'll end up in, or what life has planned for me.
+But for a little while this evening, none of it seemed to matter.
+
+>The air was cold, the conversations were warm, and the sky was beautiful
+
+I just wished the sunset would never end.
+
+View the [[9d8yzd5q|photos]].
+    `
+  },
+
+  {
     slug: "doomsday-damnday",
     title: "doomsday - damnday",
     date: "2026-12-25",
     category: "blogs",
+    updated: "2026-12-26",
     time: "10:36",
     cover: "https://jeffnet.blog/images/12/2026/doomsday-damnday/instagramartboard-6.jpg",
-    tags: ["personal","friends","school"],
+    tags: ["personal/friends","personal/school"],
     body: `
 ## Prelude
 
