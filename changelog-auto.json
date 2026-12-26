@@ -1,5 +1,17 @@
 [
  {
+  "date": "2026-12-26T15:18:24+05:30",
+  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
+ },
+ {
+  "date": "2026-12-26T15:18:18+05:30",
+  "message": "changed the home view"
+ },
+ {
+  "date": "2026-12-26T09:00:21Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-26T14:30:09+05:30",
   "message": "Save drafts"
  },
@@ -1186,17 +1198,5 @@
  {
   "date": "2026-12-12T03:02:51Z",
   "message": "Update site data"
- },
- {
-  "date": "2026-12-12T08:32:34+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-12T08:32:31+05:30",
-  "message": "Delete post: test"
- },
- {
-  "date": "2026-12-12T08:32:28+05:30",
-  "message": "Update sitemap"
  }
 ]
