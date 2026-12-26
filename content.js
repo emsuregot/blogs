@@ -359,7 +359,7 @@ username: "jeffnet",
 title: "Newsletter",
 text: "I may send few updates about my site or life update kinda stuff, so if you want to subscribe, you can do it here.",
 page: "newsletter",
-posts: true,
+posts: false,
 archive: true
 };
 
