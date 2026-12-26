@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-26T08:40:56+05:30",
+  "message": "added few decorations, changed the fonts to something permanent."
+ },
+ {
+  "date": "2026-12-25T09:26:19Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-25T14:55:50+05:30",
   "message": "Update fmt.Println message from 'Hello' to 'Goodbye'"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-12T08:05:11+05:30",
   "message": "Save drafts"
- },
- {
-  "date": "2026-12-12T08:05:08+05:30",
-  "message": "Update sitemap"
- },
- {
-  "date": "2026-12-12T08:05:06+05:30",
-  "message": "Update feed"
  }
 ]
