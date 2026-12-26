@@ -863,6 +863,10 @@ function buildPostCode(post) {
     lines.push("    category: " + JSON.stringify(post.category) + ",");
   }
 
+  if (post.folder) {
+    lines.push("    folder: " + JSON.stringify(post.folder) + ",");
+  }
+
   if (post.time) {
     lines.push("    time: " + JSON.stringify(post.time) + ",");
   }
@@ -1461,7 +1465,18 @@ function applyPageApp() {
     trail.push({ label: "Writing", href: "#/writing" });
   }
 
-  trail.push({ label: heading ? heading.textContent : document.title });
+  const folderPath = current === "folder" ? folderPathFromHash() : [];
+
+  if (current === "folder") {
+    folderPath.slice(0, -1).forEach(function (name, index) { trail.push({ label: name, href: libHref(folderPath.slice(0, index + 1)) }); });
+  }
+
+  if (current === "") {
+    trail.length = 0;
+    trail.push({ label: "Home" });
+  } else {
+    trail.push({ label: current === "folder" ? (folderPath.length ? folderPath[folderPath.length - 1] : "Library") : heading ? heading.textContent : document.title });
+  }
   view.insertAdjacentHTML("afterbegin", paCrumbsHtml(trail));
   paTheme();
 
@@ -1485,7 +1500,7 @@ function applyPageApp() {
   const folder = function (item) {
     const open = item.children.some(function (child) { return child.route === current; });
 
-    return '<details class="pa-folder"' + (open ? " open" : "") + "><summary>" + escapeHtml(item.label) + "</summary><ul>" +
+    return '<details class="pa-folder" open><summary>' + escapeHtml(item.label) + "</summary><ul>" +
       item.children.map(function (child) { return paLink(child, "li"); }).join("") + "</ul></details>";
   };
   const paLink = function (item, tag) {
@@ -1497,6 +1512,27 @@ function applyPageApp() {
 
   right.insertAdjacentHTML("beforeend", '<nav class="pa-explore pa-site" aria-label="Explore"><h2 class="side-label">explore</h2>' +
     navTree().map(function (item) { return item.children ? folder(item) : '<ul class="pa-top">' + paLink(item, "li") + "</ul>"; }).join("") + "</nav>");
+
+  // The folders of posts and notes.
+  libraryLoad().then(function (items) {
+    if (!right.isConnected) { return; }
+
+    const tree = libraryTree(items);
+
+    if (current === "") {
+      const recent = items.slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 6);
+
+      right.insertAdjacentHTML("afterbegin", '<nav class="pa-explore pa-recent" aria-label="Recent"><h2 class="side-label">recent</h2><ul>' +
+        recent.map(function (item) { return '<li><a href="' + escapeHtml(item.url) + '"' + (item.kind === "note" ? ' class="is-note"' : "") + ">" + escapeHtml(item.title) + "</a></li>"; }).join("") + "</ul></nav>");
+
+      if (left.isConnected && !left.querySelector(".post-graph")) {
+        left.insertAdjacentHTML("afterbegin", '<section class="post-graph" aria-label="Neighbourhood"><h2 class="side-label">neighbourhood</h2><canvas id="home-canvas" class="pg-canvas"></canvas></section>');
+        libraryGraph(document.getElementById("home-canvas"), tree, items);
+      }
+    }
+
+    right.insertAdjacentHTML("beforeend", libraryExploreHtml(tree, "", folderPath));
+  });
 }
 
 window.matchMedia("(min-width: 1100px)").addEventListener("change", function () { handleRoute(); });
@@ -1818,6 +1854,11 @@ function homeIsMinimal() {
 
 function renderHome() {
   removeHomeBackground();
+
+  if (aboutHomeOn()) {
+    renderAboutHome();
+    return;
+  }
 
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const minimal = homeIsMinimal();
@@ -3155,7 +3196,7 @@ function newUid() {
 }
 
 function blankPost() {
-  return { uid: newUid(), edited: new Date().toISOString(), slug: "", title: "", date: todayLocal(), time: nowTime(), cover: "", excerpt: "", tags: "", category: "", theme: null, draft: false, body: "", dirty: true };
+  return { uid: newUid(), edited: new Date().toISOString(), slug: "", title: "", date: todayLocal(), time: nowTime(), cover: "", excerpt: "", tags: "", category: "", folder: "", theme: null, draft: false, body: "", dirty: true };
 }
 
 function freshState() {
@@ -3173,6 +3214,7 @@ function freshState() {
         excerpt: post.excerpt || "",
         tags: tagList(post).join(", "),
         category: post.category || "",
+        folder: post.folder || "",
         theme: post.theme || null,
         draft: false,
         body: (post.body || "").trim(),
@@ -4053,6 +4095,8 @@ function setupNotesPane(env) {
   const slug = $("n-slug");
   const folder = $("n-folder");
   const body = $("n-body");
+
+  setTimeout(function () { attachLinkSuggest(body, "", null); }, 0);
   const preview = $("n-preview");
   const split = $("n-split");
   const status = $("n-status");
@@ -4865,6 +4909,7 @@ function renderEditor() {
           <summary>Post details: category, tags, date, cover image, summary, draft</summary>
           <div class="ed-fields">
           <label>Category <select id="e-category"></select></label>
+          <label>Folder (optional, such as Tech/Setup) <input id="e-folder" type="text" list="e-folders" autocomplete="off" placeholder="uses the category when empty"></label><datalist id="e-folders"></datalist>
           <label>Tags (separated by commas) <input id="e-tags" type="text" autocomplete="off"></label>
           <div class="tag-picker" id="e-tag-picker" aria-label="Your tags. Click one to add or remove it."></div>
           <div class="field-row">
@@ -5072,6 +5117,19 @@ function renderEditor() {
   const tags = document.getElementById("e-tags");
   const tagPicker = document.getElementById("e-tag-picker");
   const categorySelect = document.getElementById("e-category");
+  const folderInput = document.getElementById("e-folder");
+
+  setTimeout(function () { attachLinkSuggest(document.getElementById("e-body"), "", function () { return state.posts.filter(function (p) { return p.slug && p.dirty && posts.every(function (q) { return q.slug !== p.slug; }); }).map(function (p) { return { kind: "post", key: "p:" + p.slug, id: p.slug, title: p.title || p.slug, path: [] }; }); }); }, 0);
+
+  (function () {
+    const names = {};
+
+    posts.forEach(function (post) { if (post.folder) { names[post.folder] = true; } });
+    libraryLoad().then(function (items) {
+      items.forEach(function (item) { if (item.path.length) { names[item.path.join("/")] = true; } });
+      document.getElementById("e-folders").innerHTML = Object.keys(names).sort().map(function (name) { return '<option value="' + escapeHtml(name) + '"></option>'; }).join("");
+    });
+  })();
 
   categorySelect.innerHTML = '<option value="">None</option>' + categoryList().map(function (item) {
     return '<option value="' + escapeHtml(item.slug) + '">' + escapeHtml(item.title) + "</option>";
@@ -5378,6 +5436,7 @@ function renderEditor() {
     tags.value = post.tags || "";
     drawTagPicker();
     categorySelect.value = post.category || "";
+    folderInput.value = post.folder || "";
     draftBox.checked = Boolean(post.draft);
     body.value = post.body;
 
@@ -5399,6 +5458,7 @@ function renderEditor() {
     post.tags = tags.value.trim();
     drawTagPicker();
     post.category = categorySelect.value;
+    post.folder = folderInput.value.trim().replace(/^\/+|\/+$/g, "");
     post.draft = draftBox.checked;
     post.body = body.value;
     post.dirty = true;
@@ -6332,15 +6392,17 @@ function handleRoute() {
 
   bannerPage = page === "write" ? "" : page;
 
-  // The home page has no sidebar.
-  document.body.classList.toggle("is-home", page === "");
+  // The home page has no sidebar, unless it is the "about" home (homeAbout in content.js).
+  const aboutHome = page === "" && aboutHomeOn();
+
+  document.body.classList.toggle("is-home", page === "" && !aboutHome);
 
   if (page !== "") {
     removeHomeBackground();
   }
   document.body.classList.toggle("is-editor", page === "write");
 
-  if (page === "" || page === "write") {
+  if ((page === "" && !aboutHome) || page === "write") {
     leavePageApp();
   }
 
@@ -6362,6 +6424,9 @@ function handleRoute() {
       renderWriting(category);
       setActiveLink(category ? "writing/" + category.slug : "writing");
     }
+  } else if (page === "folder" || page === "library") {
+    renderFolder(folderPathFromHash());
+    setActiveLink("writing");
   } else if (page === "archive") {
     renderArchive();
     setActiveLink("archive");
@@ -6700,3 +6765,269 @@ if (autoPhotoSettings() && !hadPhotoCache && window.location.hash.indexOf("#/pho
 }
 
 refreshAutoChangelog();
+
+/* ==========================================================================
+   Folders: every folder has an index page listing its sub-folders, posts and notes.
+   ========================================================================== */
+
+function folderPathFromHash() {
+  const parts = (window.location.hash || "").replace(/^#\/?/, "").split("/").slice(1);
+
+  return parts.map(function (part) { try { return decodeURIComponent(part); } catch (error) { return part; } }).filter(Boolean);
+}
+
+function folderDate(value) {
+  if (!value) { return ""; }
+
+  const day = new Date(value + "T00:00:00");
+
+  return isNaN(day.getTime()) ? String(value) : day.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+}
+
+function folderRowsHtml(node) {
+  const folders = node.folders.map(function (folder) {
+    return '<li class="fl-row fl-folder"><a class="fl-title" href="' + escapeHtml(libHref(folder.path)) + '">' + escapeHtml(folder.name) + '</a><span class="fl-count">' + folder.count + (folder.count === 1 ? " item" : " items") + "</span></li>";
+  });
+  const items = node.items.map(function (item) {
+    const out = item.kind === "note";
+    const tags = item.tags.length ? '<ul class="fl-tags">' + item.tags.map(function (tag) { return "<li>#" + escapeHtml(tag) + "</li>"; }).join("") + "</ul>" : "";
+
+    return '<li class="fl-row"><span class="fl-date">' + escapeHtml(folderDate(item.date)) + '</span><a class="fl-title' + (out ? " is-note" : "") + '" href="' + escapeHtml(item.url) + '">' + escapeHtml(item.title) + "</a>" +
+      (out ? '<span class="fl-kind">note</span>' : "") + tags + "</li>";
+  });
+
+  return '<ul class="fl-list">' + folders.concat(items).join("") + "</ul>";
+}
+
+function renderFolder(parts) {
+  const name = parts.length ? parts[parts.length - 1] : "Library";
+  const intros = typeof folderIntros === "object" && folderIntros ? folderIntros : {};
+  const intro = intros[parts.join("/")] || (parts.length ? "" : (typeof libraryIntro === "string" ? libraryIntro : "Everything I have written, in folders: posts here and notes from the notes site."));
+
+  show('<h1 class="view-title">' + escapeHtml(name) + "</h1>" +
+    (intro ? '<div class="fl-intro">' + renderMarkdown(intro) + "</div>" : "") +
+    '<div id="fl-body"><p class="muted">Loading…</p></div>');
+
+  setTitle(name);
+
+  libraryLoad().then(function (items) {
+    const holder = document.getElementById("fl-body");
+
+    if (!holder) { return; }
+
+    const node = libraryFind(libraryTree(items), parts);
+
+    if (!node) {
+      holder.innerHTML = "<p>There is no folder with this name.</p>";
+      return;
+    }
+
+    const noun = node.count === 1 ? "item" : "items";
+
+    holder.innerHTML = '<p class="fl-meta"><span>' + node.count + " " + noun + " under this folder.</span></p>" + folderRowsHtml(node);
+  });
+}
+
+/* The "about" home page: a few paragraphs about you (homeAbout in content.js, written in markdown),
+   with the neighbourhood graph on the left and recent writing and the folders on the right. */
+function aboutHomeOn() {
+  return typeof homeAbout === "string" && homeAbout.trim() !== "";
+}
+
+function renderAboutHome() {
+  document.body.classList.remove("home-plain");
+
+  show('<h1 class="view-title ah-title">' + escapeHtml(typeof homeAboutTitle === "string" && homeAboutTitle ? homeAboutTitle : siteName) + "</h1>" +
+    '<div class="ah-text">' + renderMarkdown(homeAbout) + "</div>", "about-home");
+
+  setTitle("");
+}
+
+
+/* ==========================================================================
+   Suggestions while writing: type a word you already wrote about (or [[ ) and a small list of your
+   posts and notes appears. Enter or a click turns what you typed into a link; Esc closes it.
+   ========================================================================== */
+
+function attachLinkSuggest(area, ownKey, extraItems) {
+  if (!area || area.dataset.suggest) { return; }
+
+  area.dataset.suggest = "1";
+
+  const box = document.createElement("div");
+  let items = [];
+  let shown = [];
+  let pick = 0;
+  let range = null;
+
+  box.className = "suggest-box";
+  box.hidden = true;
+  document.body.appendChild(box);
+
+  libraryLoad().then(function (list) { items = list; });
+
+  function close() { box.hidden = true; shown = []; range = null; }
+
+  function caretPoint() {
+    const mirror = document.createElement("div");
+    const style = getComputedStyle(area);
+
+    ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "paddingTop", "paddingLeft", "paddingRight", "paddingBottom", "borderLeftWidth", "borderTopWidth", "boxSizing", "tabSize"].forEach(function (name) { mirror.style[name] = style[name]; });
+    mirror.style.position = "absolute";
+    mirror.style.visibility = "hidden";
+    mirror.style.whiteSpace = "pre-wrap";
+    mirror.style.wordWrap = "break-word";
+    mirror.style.width = area.clientWidth + "px";
+    mirror.textContent = area.value.slice(0, area.selectionStart);
+
+    const mark = document.createElement("span");
+
+    mark.textContent = "\u200b";
+    mirror.appendChild(mark);
+    document.body.appendChild(mirror);
+
+    const box2 = area.getBoundingClientRect();
+    const x = box2.left + mark.offsetLeft - area.scrollLeft;
+    const y = box2.top + mark.offsetTop - area.scrollTop + (parseFloat(style.lineHeight) || 20);
+
+    mirror.remove();
+
+    return { x: x, y: y };
+  }
+
+  function find() {
+    const caret = area.selectionStart;
+
+    if (caret !== area.selectionEnd) { return null; }
+
+    const before = area.value.slice(0, caret);
+    const line = before.slice(before.lastIndexOf("\n") + 1);
+    const bracket = /\[\[([^\]\n|]*)$/.exec(line);
+    let query;
+    let from;
+    let label;
+
+    if (bracket) {
+      query = bracket[1].trim();
+      from = caret - bracket[0].length;
+      label = "";
+    } else {
+      // The last one to three words, but never inside a link or a code span that is already open.
+      if (/(\]\([^)]*|`[^`]*|<[^>]*)$/.test(line)) { return null; }
+
+      const words = /((?:[\p{L}\p{N}.+#-]+ ){0,2}[\p{L}\p{N}.+#-]+)$/u.exec(line);
+
+      if (!words) { return null; }
+
+      query = null;
+      from = caret - words[1].length;
+      label = words[1];
+    }
+
+    const lookups = bracket ? [query] : (function () {
+      const parts = label.split(" ");
+      const out = [];
+
+      for (let i = 0; i < parts.length; i += 1) { out.push(parts.slice(i).join(" ")); }
+
+      return out;
+    })();
+
+    for (let i = 0; i < lookups.length; i += 1) {
+      const text = lookups[i].toLowerCase();
+
+      if (!bracket && text.length < 3) { continue; }
+
+      const found = items.concat(extraItems ? extraItems() : []).filter(function (item) {
+        if (item.key === ownKey || !item.title) { return false; }
+
+        const title = item.title.toLowerCase();
+
+        return !text ? true : bracket ? title.indexOf(text) !== -1 : (title === text || title.indexOf(text) === 0 || title.split(/[\s-]+/).some(function (word) { return word.indexOf(text) === 0 && text.length >= 4; }) || (text.length >= 4 && title.indexOf(text) !== -1));
+      }).sort(function (a, b) {
+        const at = a.title.toLowerCase();
+        const bt = b.title.toLowerCase();
+
+        return (at.indexOf(text) === 0 ? 0 : 1) - (bt.indexOf(text) === 0 ? 0 : 1) || at.length - bt.length;
+      }).slice(0, 5);
+
+      if (found.length) {
+        const typed = bracket ? "" : lookups[i];
+
+        return { list: found, from: caret - (bracket ? bracket[0].length : typed.length), to: caret, typed: typed, bracket: Boolean(bracket) };
+      }
+    }
+
+    return null;
+  }
+
+  function draw() {
+    box.innerHTML = shown.map(function (item, index) {
+      return '<button type="button" class="suggest-item' + (index === pick ? " is-on" : "") + '" data-i="' + index + '"><span class="suggest-kind">' + (item.kind === "note" ? "note" : "post") + '</span><span class="suggest-title">' + escapeHtml(item.title) + "</span>" +
+        (item.path && item.path.length ? '<span class="suggest-path">' + escapeHtml(item.path.join(" / ")) + "</span>" : "") + "</button>";
+    }).join("") + '<p class="suggest-hint">Enter to link, Esc to ignore</p>';
+  }
+
+  function open() {
+    const hit = find();
+
+    if (!hit) { close(); return; }
+
+    shown = hit.list;
+    range = hit;
+    pick = 0;
+    draw();
+
+    const point = caretPoint();
+
+    box.hidden = false;
+    box.style.left = Math.max(8, Math.min(point.x, window.innerWidth - box.offsetWidth - 8)) + "px";
+    box.style.top = Math.min(point.y + 4, window.innerHeight - box.offsetHeight - 8) + "px";
+  }
+
+  function accept(index) {
+    const item = shown[index];
+
+    if (!item || !range) { return; }
+
+    const target = item.kind === "post" ? "post:" + item.id : item.id;
+    const label = range.typed && range.typed.toLowerCase() !== item.title.toLowerCase() ? range.typed : "";
+    const clean = function (text) { return String(text).replace(/[\[\]|]/g, "").trim(); };
+    const link = "[[" + target + "|" + clean(label || item.title) + "]]";
+
+    area.focus();
+    area.setSelectionRange(range.from, range.to);
+
+    if (!document.execCommand || !document.execCommand("insertText", false, link)) {
+      area.setRangeText(link, range.from, range.to, "end");
+      area.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    close();
+  }
+
+  area.addEventListener("input", function () { open(); });
+  area.addEventListener("click", close);
+  area.addEventListener("blur", function () { setTimeout(close, 150); });
+  area.addEventListener("keydown", function (event) {
+    if (box.hidden) { return; }
+
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      pick = (pick + (event.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length;
+      draw();
+    } else if (event.key === "Enter" || event.key === "Tab") {
+      event.preventDefault();
+      accept(pick);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }
+  });
+  box.addEventListener("mousedown", function (event) {
+    const button = event.target.closest(".suggest-item");
+
+    if (button) { event.preventDefault(); accept(Number(button.dataset.i)); }
+  });
+}

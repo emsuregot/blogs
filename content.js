@@ -66,7 +66,7 @@ There is nothing fancy here. I keep it simple and straight forward, cause i resp
 ## At a glance
 - **Name:** Juman (jeffnet online)
 - **Studying:** 12th standard
-- **Into:** coding, photography, editing, cinematography and music
+- **Into:** coding, photography, editing, cinematography, music, and writing about philosophy, art and physics
 - **Setup:** on Linux since I was 12, with a pile of [gears](#/gears) I use daily
 - **Find me:** [GitHub](https://github.com/emsuregot/), [Instagram](https://www.instagram.com/emsuregot/) and [LinkedIn](https://www.linkedin.com/in/jumandeep)
 - **Join our community on discord:** [discord.gg/5DxXADgf2N](https://discord.gg/5DxXADgf2N)
@@ -861,4 +861,44 @@ const postArt = false;
    ========================================================================== */
 const sheets = {
   id: "1VIrCawo-zot6EP7q8JXmhCw4pQhIi0jZAHe5alzxOvk"
+};
+
+// The home page text (markdown). Delete this block (or set it to "") to get the old home page back.
+const homeAbout = `
+
+---
+Hi, my name is Juman Deep Bharati, although I've spent a considerable amount of my life on the internet going by Jeff. I'm an 18-year-old high school student from India, currently studying Mathematics, Physics and Chemistry. I'm still figuring out what I'd like to pursue academically, somewhere around Computer Science, Artificial Intelligence and Data Science, with an equally unreasonable affection for literature, history and cinema.
+
+I'm particularly interested in how people make decisions and how seemingly insignificant choices alter the course of an individual's life. There's something fascinating about the sheer number of lives a person could potentially live, each separated by a series of decisions, circumstances and encounters, some of which we barely acknowledge at the time. I often wonder how much of who we become is deliberate, how much is ==circumstantial==, and how much of it we could have predicted had we understood ourselves a little better. This extends into my relatively recent interest in neuroscience, philosophy and human behaviour. I'm particularly curious about the origins of my own interests, considering I have very little understanding of how I develop half of them in the first place.
+
+I enjoy Mathematics for its ability to derive the unknown from what is already known, Physics for its explanation of the underlying principles we're unknowingly dependent on, and Computer Science for the rather amusing prospect of humans engineering machines capable of eventually making themselves redundant. I'm interested in the extent to which computers can augment human intelligence and somewhat concerned about our willingness to delegate the development of our own intelligence to them. My rather arbitrary philosophy surrounding AI is that if you've performed something 99 times and would like to take the hundredth off, by all means, have a machine do it. I'm less enthusiastic about what happens when we skip the first 99.
+
+A considerable amount of my free time goes into taking apart (occasionally breaking) software I use every day, understanding its underlying components and attempting to reconstruct the parts I find useful. I'm interested in personal computing, software design, local-first applications, self-hosting and the infrastructure behind the internet, particularly data centres. Given enough time and resources, I'd probably attempt to build and host my own versions of most things I interact with on the internet. Partly out of concerns surrounding privacy and the increasing commercialisation of practically everything, and partly because I'd quite like to know how they work.
+
+One such ongoing experiment is [Raybear](https://notes.jeffnet.blog/raybear), a keyboard-driven application launcher I've been working on in the little pockets of time I find between studying. It's also an excuse to experiment with desktop interfaces, local language models, automation and my occasionally excessive interest in typography and the behaviour of individual UI elements. I have a habit of spending several hours engineering a solution to an inconvenience that costs me approximately three seconds a day. I generally enjoy the entire process until my eyes, neck and lower back collectively decide otherwise.
+
+I've recently taken an interest in Personal Knowledge Management, largely through spending an unhealthy amount of time browsing the [Obsidian subreddit](https://www.reddit.com/r/ObsidianMD/) and observing the rather elaborate systems people have constructed to store their entire intellectual lives locally in Markdown files. I'm still experimenting with my own. This website is partly a consequence of that interest and partly an attempt to develop a habit of writing, documenting my life and occasionally sitting down with my own thoughts long enough to understand them. I write primarily for myself, although the fact that you're currently reading this makes you something of an intended audience as well.
+
+Outside of computing, I spend a considerable amount of time watching [films](#/media), drawing, experimenting with graphic design, photography, cinematography and editing. Programming gives me somewhere to exercise the way I think. Filmmaking gives me somewhere to explore the way I feel. My interest in documentary filmmaking developed through watching independently produced shorts and film festival submissions on YouTube, initially two or three a day, mostly in an attempt to understand how people were making them. This eventually led me to direct, edit and colour grade Man of the Soil, a documentary exploring the life of a farmer and his relationship with the land despite the losses he endures.
+
+I'm particularly fond of older digital cameras and consumer camcorders. There's an interesting correspondence between the way these devices reproduce an image and the way I remember things. Memories gradually lose their resolution, details become increasingly difficult to reconstruct, yet the atmosphere of a particular afternoon can remain remarkably intact. I find that older cameras reproduce something close to this quality. My current collection includes a Samsung SMX-C10 and a Panasonic Lumix DMC-LS5 I acquired from a friend for ₹800 (the display is a little foggy, otherwise perfectly functional).
+
+A large part of my interest in photography comes from wanting to freeze time. Ideally, looking at a photograph years later should cause an entire sequence of events to start playing somewhere in my head, including everything that happened before and after the shutter was pressed.
+
+I also experience a fairly persistent nostalgia for a period of time I barely existed in. I'm particularly fascinated by the internet, consumer electronics and popular culture of the late 1990s and early 2000s. I have a peculiar affection for films depicting American high school and university life during this period, especially those involving computers, digital cameras, college applications and an unreasonable amount of socialising. I like the idea of technology being something you'd use to arrange an evening with your friends, after which you'd leave the computer at home and go spend the evening with them. I find our increasing dependence on algorithmically curated entertainment and the amount of waking life we're willing to surrender to it considerably less appealing.
+
+Further out, I'd like to explore neuroscience, intelligent systems, computational infrastructure and independent filmmaking. I'd also quite like to spend some portion of my life living abroad, pursuing whichever of these interests survives the next several years. My ambitions outside of these are relatively ordinary. Financial independence, a happy family, good company and enough time to continue indulging whatever happens to interest me.
+
+For the foreseeable future, however, I have my final school examinations in February, several unfinished software projects and an ever-growing list of films I've convinced myself I need to watch.
+This is my creation on the internet, an evolving collection of things I've learned, things I've made, things I've experienced and things I'm yet to understand.
+
+Feel free to look around. Come back sometime.
+---
+If you'd like more, the [notes](https://notes.jeffnet.blog/) are where the half-finished thoughts live, and [the folders](#/folder) hold the rest.
+Also, checkout the [media](#/media)
+`;
+
+// Optional intro lines for folder pages, by folder path.
+const folderIntros = {
+  // "Tech": "Things about my computers and tools.",
 };

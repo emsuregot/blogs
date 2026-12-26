@@ -3546,3 +3546,56 @@ body .see-also h2.w-label{font:400 .72rem/1 var(--mono,"Fira Code",monospace)!im
 
 /* a paragraph that is only a bracketed note: (These are the pictures taken on my new Panasonic) */
 .article p.aside,.view p.aside,.note p.aside{color:var(--muted);font-size:.85em;line-height:1.5;margin-top:-.4rem}
+
+/* ---------- Library: folder pages, explore tree, about home, editor suggestions ---------- */
+.fl-intro{margin:0 0 .6rem;color:var(--muted)}
+.fl-intro p{margin:0 0 .6rem}
+.fl-meta{margin:0 0 1.4rem;color:var(--muted);font-size:.95em}
+.fl-list{list-style:none;margin:0;padding:0}
+.fl-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem 1rem;padding:.5rem 0}
+.fl-date{flex:0 0 7.2rem;color:var(--muted);font-size:.92em;white-space:nowrap}
+.fl-title{flex:1 1 14rem;font-family:var(--head-font,"Noto Serif",serif);font-stretch:75%;font-weight:600;color:var(--accent,#7a9a6a);text-decoration:none;border:0;font-size:1.05em;letter-spacing:-.01em}
+.fl-title:hover{text-decoration:underline}
+.fl-folder .fl-title::before{content:"";display:inline-block;width:.95em;height:.7em;margin-right:.55em;border:1.5px solid currentColor;border-radius:2px;opacity:.7;vertical-align:-.04em}
+.fl-count,.fl-kind{color:var(--muted);font:400 .72rem var(--mono,"Fira Code",monospace);letter-spacing:.03em;white-space:nowrap}
+.fl-tags{display:flex;flex-wrap:wrap;gap:.3rem;list-style:none;margin:0 0 0 auto;padding:0;max-width:16rem;justify-content:flex-end}
+.fl-tags li{font:400 .74rem var(--mono,"Fira Code",monospace);padding:.05rem .4rem;border-radius:4px;background:color-mix(in srgb,var(--accent,#7a9a6a) 14%,transparent);color:var(--muted);letter-spacing:0}
+@media (max-width:640px){.fl-date{flex-basis:100%}.fl-tags{margin-left:0;justify-content:flex-start;max-width:none}}
+
+body.post-app .pa-library summary::-webkit-details-marker{display:none}
+body.post-app .pa-library > ul{margin:0;padding:0;border:0}
+body.post-app .pa-library > ul > li > a{margin-left:0;padding-left:8px}
+body.post-app .pa-library li.pa-f{margin:0 0 2px}
+body.post-app .pa-library summary{padding:5px 0}
+body.post-app .pa-library summary a,body.post-app .pa-library li.pa-f summary a{display:inline!important;margin:0!important;padding:0!important;border:0!important;color:var(--text);font:inherit;text-decoration:none}
+body.post-app .pa-library .pa-f ul{margin:0 0 6px 6px}
+body.post-app .pa-library a.is-note::after,body.post-app .pa-recent a.is-note::after{content:" \2197";font-size:.8em;opacity:.55}
+body.post-app .pa-library{margin-top:1.4rem}
+body.post-app .pa-recent ul{list-style:none;margin:0 0 1.2rem;padding:0}
+body.post-app .pa-recent li{margin:.15rem 0;line-height:1.35}
+body.post-app .pa-recent a{color:var(--muted);text-decoration:none;border:0;font-family:var(--head-font,"Noto Serif",serif);font-stretch:75%}
+body.post-app .pa-recent a:hover{color:var(--text)}
+
+.about-home .ah-title{font-size:2.6rem;margin:.2rem 0 1rem;font-family:var(--head-font,"Noto Serif",serif);font-stretch:75%}
+.about-home .ah-text p{margin:0 0 1rem}
+
+.suggest-box{position:fixed;z-index:60;min-width:240px;max-width:min(420px,92vw);background:var(--bg);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:.3rem;font-size:.92rem}
+.suggest-box[hidden]{display:none}
+.suggest-item{display:flex;align-items:baseline;gap:.55rem;width:100%;text-align:left;background:none;border:0;border-radius:5px;padding:.4rem .5rem;color:var(--text);cursor:pointer;font:inherit}
+.suggest-item.is-on,.suggest-item:hover{background:color-mix(in srgb,var(--accent,#7a9a6a) 16%,transparent)}
+.suggest-kind{font:400 .66rem var(--mono,"Fira Code",monospace);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);flex:0 0 2.2rem}
+.suggest-title{flex:1;font-family:var(--head-font,"Noto Serif",serif);font-stretch:75%}
+.suggest-path{color:var(--muted);font-size:.78em}
+.suggest-hint{margin:.25rem .5rem .15rem;color:var(--muted);font-size:.72rem}
+
+/* the lists on the right are always open */
+body.post-app .pa-right summary{cursor:default}
+body.post-app .pa-right summary::before{content:none!important}
+body.post-app .pa-right summary a{cursor:pointer}
+body.post-app .pa-right .pa-library summary,body.post-app .pa-right .pa-folder summary{font-weight:600}
+body.post-app .pa-recent ul{margin:0 0 1.2rem;padding:0;border:0}
+body.post-app .pa-recent li a{margin-left:0;padding-left:8px}
+
+/* Selecting text, and the plain ==highlight==, use the accent colour. Coloured highlights (==red:text==) keep theirs. */
+::selection { background: color-mix(in srgb, var(--accent) 34%, transparent); color: inherit; }
+mark:not([class]) { --hl: var(--accent); }

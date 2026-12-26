@@ -2524,24 +2524,13 @@ function finishPostApp(article) {
         groups[name].push(post);
       });
 
-      if (!order.length) { return; }
+      libraryLoad(list).then(function (items) {
+        right.insertAdjacentHTML("beforeend", libraryExploreHtml(libraryTree(items), "posts/" + here, []));
 
-      const html = order.map(function (name) {
-        const mine = groups[name].some(function (post) { return post.slug + ".html" === here; });
+        const current = right.querySelector(".is-current");
 
-        return '<details class="pa-folder"' + (mine || order.length === 1 ? " open" : "") + "><summary>" + escapeHtml(name) + "</summary><ul>" +
-          groups[name].map(function (post) {
-            const current = post.slug + ".html" === here;
-
-            return '<li' + (current ? ' class="is-current"' : "") + '><a href="' + siteRoot + "posts/" + escapeHtml(post.slug) + '.html">' + escapeHtml(post.title || post.slug) + "</a></li>";
-          }).join("") + "</ul></details>";
-      }).join("");
-
-      right.insertAdjacentHTML("beforeend", '<nav class="pa-explore" aria-label="Explore"><h2 class="side-label">explore</h2>' + html + "</nav>");
-
-      const current = right.querySelector(".is-current");
-
-      if (current) { current.scrollIntoView({ block: "center" }); }
+        if (current) { current.scrollIntoView({ block: "center" }); }
+      });
     }).catch(function () {});
   }
 }
@@ -3108,3 +3097,252 @@ if (typeof pond === "undefined" || pond !== false) {
   document.addEventListener("click", function () { clearTimeout(showTimer); if (card) { card.classList.remove("is-on"); } current = null; });
   window.addEventListener("hashchange", function () { current = null; if (card) { card.classList.remove("is-on"); } });
 })();
+
+
+/* ==========================================================================
+   Library: one tree of folders for posts and notes.
+   A post's folder is its "folder" (a path such as "Tech/Setup"), else its category.
+   A note's folder is the folder you gave it on the notes site (notes.json). A "/" makes a sub-folder.
+   ========================================================================== */
+
+function libParts(value) {
+  return String(value || "").split("/").map(function (part) { return part.trim(); }).filter(Boolean);
+}
+
+function libNotesBase() {
+  try {
+    if (typeof notesSite === "string" && notesSite.trim()) { return notesSite.trim().replace(/\/*$/, "/"); }
+  } catch (error) { /* not set */ }
+
+  return "https://notes.jeffnet.blog/";
+}
+
+function libPostPath(post) {
+  if (post.folder) { return libParts(post.folder); }
+
+  if (post.category) {
+    const found = typeof categoryFor === "function" ? categoryFor(post.category) : null;
+
+    return [found && found.title ? found.title : String(post.category)];
+  }
+
+  return [];
+}
+
+// The pages inside the single-page site use #/folder/..., pages of single posts go through index.html.
+function libHref(parts) {
+  const base = document.body.dataset.page === "post" ? siteRoot + "index.html" : "";
+
+  return base + "#/folder" + (parts.length ? "/" + parts.map(encodeURIComponent).join("/") : "");
+}
+
+let libraryCache = null;
+
+function libraryLoad(list) {
+  if (libraryCache && !list) { return libraryCache; }
+
+  const done = function (posts) {
+    return fetch(libNotesBase() + "notes.json", { cache: "no-cache" })
+      .then(function (response) { return response.ok ? response.json() : { notes: [] }; })
+      .catch(function () { return { notes: [] }; })
+      .then(function (data) {
+        const notes = Array.isArray(data.notes) ? data.notes : [];
+        const items = [];
+
+        posts.forEach(function (post) {
+          if (!post.slug || post.draft) { return; }
+
+          items.push({
+            kind: "post", key: "p:" + post.slug, id: post.slug, title: String(post.title || "").trim() || "Untitled",
+            url: siteRoot + "posts/" + post.slug + ".html", date: post.date || "", path: libPostPath(post),
+            tags: (Array.isArray(post.tags) ? post.tags : String(post.tags || "").split(",")).map(function (tag) { return String(tag).trim(); }).filter(Boolean),
+            body: post.body || "", excerpt: post.excerpt || ""
+          });
+        });
+
+        notes.forEach(function (note) {
+          items.push({
+            kind: "note", key: "n:" + note.id, id: note.id, title: String(note.title || "").trim() || "Untitled",
+            url: libNotesBase() + note.id, date: note.date || "", path: libParts(note.folder), tags: [], body: "",
+            links: note.links || [], posts: note.posts || []
+          });
+        });
+
+        return items;
+      });
+  };
+
+  const source = list ? Promise.resolve(list) : Promise.resolve(typeof livePosts === "function" ? livePosts() : []);
+  const promise = source.then(done);
+
+  if (!list) { libraryCache = promise; }
+
+  return promise;
+}
+
+function libraryTree(items) {
+  const root = { name: "", path: [], folders: [], items: [], count: 0 };
+
+  function open(parts) {
+    let node = root;
+
+    parts.forEach(function (name, index) {
+      let next = node.folders.filter(function (folder) { return folder.name.toLowerCase() === name.toLowerCase(); })[0];
+
+      if (!next) {
+        next = { name: name, path: parts.slice(0, index + 1), folders: [], items: [], count: 0 };
+        node.folders.push(next);
+      }
+
+      node = next;
+    });
+
+    return node;
+  }
+
+  items.forEach(function (item) {
+    const parts = item.path.length ? item.path : [];
+    const at = open(parts);
+
+    at.items.push(item);
+
+    // Every folder up the chain counts the item.
+    let node = root;
+
+    node.count += 1;
+    parts.forEach(function (name) {
+      node = node.folders.filter(function (folder) { return folder.name.toLowerCase() === name.toLowerCase(); })[0];
+      node.count += 1;
+    });
+  });
+
+  const order = function (node) {
+    node.folders.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    node.items.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)) || a.title.localeCompare(b.title); });
+    node.folders.forEach(order);
+  };
+
+  order(root);
+
+  return root;
+}
+
+function libraryFind(root, parts) {
+  let node = root;
+
+  for (let i = 0; i < parts.length; i += 1) {
+    node = node.folders.filter(function (folder) { return folder.name.toLowerCase() === parts[i].toLowerCase(); })[0];
+
+    if (!node) { return null; }
+  }
+
+  return node;
+}
+
+// The nested "explore" list: folders open and close, the page you are on is marked.
+function libraryExploreHtml(root, currentUrl, currentPath) {
+  const here = (currentPath || []).join("/").toLowerCase();
+  const holds = function (node) {
+    return node.items.some(function (item) { return currentUrl && item.url.replace(/^.*\/posts\//, "posts/") === currentUrl; }) ||
+      node.folders.some(holds) || (here && node.path.join("/").toLowerCase() === here);
+  };
+  const draw = function (node, depth) {
+    const folders = node.folders.map(function (folder) {
+      const open = holds(folder) || (here && here.indexOf(folder.path.join("/").toLowerCase()) === 0);
+
+      return '<li class="pa-f"><details open><summary><a href="' + escapeHtml(libHref(folder.path)) + '">' + escapeHtml(folder.name) + "</a></summary>" + draw(folder, depth + 1) + "</details></li>";
+    }).join("");
+    const items = node.items.map(function (item) {
+      const on = currentUrl && item.url.replace(/^.*\/posts\//, "posts/") === currentUrl;
+      const out = item.kind === "note";
+
+      return "<li" + (on ? ' class="is-current"' : "") + '><a href="' + escapeHtml(item.url) + '"' + (out ? ' class="is-note"' : "") + ">" + escapeHtml(item.title) + "</a></li>";
+    }).join("");
+
+    return "<ul>" + folders + items + "</ul>";
+  };
+
+  return '<nav class="pa-explore pa-library" aria-label="Library"><h2 class="side-label">library</h2>' + draw(root, 0) + "</nav>";
+}
+
+// A graph of folders, posts and notes for the home page.
+function libraryGraph(canvas, root, items) {
+  const nodes = [];
+  const edges = [];
+  const byKey = {};
+  const limit = 140;
+  const add = function (node) { nodes.push(node); byKey[node.key] = node; return node; };
+  const join = function (a, b) {
+    if (a && b && a !== b) { edges.push({ a: a, b: b }); a.degree += 1; b.degree += 1; }
+  };
+  const hub = add({ key: "root", kind: "here", label: "Library", url: libHref([]), degree: 0 });
+
+  (function walk(node, parent) {
+    node.folders.forEach(function (folder) {
+      const made = add({ key: "f:" + folder.path.join("/"), kind: "here", label: folder.name, url: libHref(folder.path), degree: 0 });
+
+      join(parent, made);
+      walk(folder, made);
+    });
+  })(root, hub);
+
+  items.slice(0, limit).forEach(function (item) {
+    const node = add({ key: item.key, kind: item.kind, label: item.title, url: item.url, degree: 0 });
+    const folder = byKey["f:" + item.path.join("/")];
+
+    join(folder || hub, node);
+  });
+
+  const seen = {};
+
+  items.forEach(function (item) {
+    const from = byKey[item.key];
+
+    if (!from) { return; }
+
+    const to = [];
+
+    if (item.kind === "note") {
+      (item.links || []).forEach(function (id) { to.push("n:" + id); });
+      (item.posts || []).forEach(function (slug) { to.push("p:" + slug); });
+    } else {
+      const text = item.body || "";
+      const wiki = /\[\[([^\]|\n]+)(?:\|[^\]\n]*)?\]\]/g;
+      let match;
+
+      while ((match = wiki.exec(text))) {
+        const target = match[1].trim();
+
+        to.push(/^post:/i.test(target) ? "p:" + target.slice(5) : "n:" + target);
+      }
+
+      const pages = /posts\/([a-z0-9-]+)\.html/gi;
+
+      while ((match = pages.exec(text))) { to.push("p:" + match[1]); }
+    }
+
+    to.forEach(function (key) {
+      const id = from.key < key ? from.key + "|" + key : key + "|" + from.key;
+
+      if (byKey[key] && !seen[id]) { seen[id] = true; join(from, byKey[key]); }
+    });
+  });
+
+  createGraph({
+    canvas: canvas,
+    zoomWithKey: true,
+    open: function (node) {
+      if (!node.url) { return; }
+
+      if (/^https?:/i.test(node.url) && node.url.indexOf(location.origin) !== 0) { window.open(node.url, "_blank", "noopener"); } else { window.location.href = node.url; }
+    }
+  }).setData({ nodes: nodes, edges: edges });
+}
+
+
+// The lists on the right stay open: a click on a folder name goes to it, it never folds the list.
+document.addEventListener("click", function (event) {
+  const summary = event.target.closest ? event.target.closest(".pa-right summary") : null;
+
+  if (summary && !event.target.closest("a")) { event.preventDefault(); }
+});
