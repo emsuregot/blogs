@@ -611,8 +611,26 @@ function commentSettings() {
 
 // The banner picture under a page's title. Set in the "banners" block at the bottom of content.js.
 // A page with its own line there uses it (an empty "" means no banner). Every other page uses "default".
+//
+// To switch banners off from content.js, add one of these lines:
+//   const hideBanners = true;                    // every banner off (set false to bring them back)
+//   const hideBanners = ["about", "music"];      // banners off on just these pages
+function bannersHidden(page) {
+  if (typeof hideBanners === "undefined" || !hideBanners) {
+    return false;
+  }
+
+  if (hideBanners === true) {
+    return true;
+  }
+
+  const parent = String(page).split("/")[0];
+
+  return Array.isArray(hideBanners) && (hideBanners.indexOf(page) !== -1 || hideBanners.indexOf(parent) !== -1);
+}
+
 function pageBannerUrl(page) {
-  if (typeof banners === "undefined" || !banners || !page) {
+  if (typeof banners === "undefined" || !banners || !page || bannersHidden(page)) {
     return "";
   }
 
@@ -1026,6 +1044,10 @@ function siteNav() {
     items.push({ label: page.title, route: page.slug });
   });
 
+  if (!(typeof graphPage !== "undefined" && graphPage === false)) {
+    items.push({ label: "Graph", route: "graph" });
+  }
+
   items.push({ label: "About", route: "about" });
 
   return items;
@@ -1035,7 +1057,7 @@ function siteNav() {
 // into it. Everything else stays a plain link. The home page still lists every page flat.
 const DEFAULT_NAV_GROUPS = [
   { label: "Gallery", routes: ["art", "photos"] },
-  { label: "Library", routes: ["media", "music", "bookmarks"] },
+  { label: "Library", routes: ["media", "music", "bookmarks", "graph"] },
   { label: "Stuff", routes: ["wishlist", "gears"] },
   { label: "Me", routes: ["now", "changelog", "about", "friends", "guestbook", "contact", "newsletter"] }
 ];
@@ -1175,14 +1197,27 @@ const siteRoot = document.body.dataset.root || "";
 
 // Changes every minute. It is added to file names, so a file you update is picked up
 // without anyone having to clear their cache.
-const siteVersion = Math.floor(Date.now() / 60000);
+// Changes every ten minutes, so a visitor's browser keeps its copy of the scripts and styles in between.
+const siteVersion = Math.floor(Date.now() / 600000);
 
 function pageUrl(hash) {
   return siteRoot + "index.html" + hash;
 }
 
+// Your links plus one to the notes site. Turn the notes link off with:  const notesLink = false;
+function sideLinks() {
+  const list = socialLinks.slice();
+  const url = typeof notesSite === "string" && notesSite.trim() ? notesSite.trim() : "https://notes.jeffnet.blog/";
+  const off = typeof notesLink !== "undefined" && notesLink === false;
+  const has = list.some(function (item) { return /notes/i.test(item.label) || String(item.url).indexOf("notes.") !== -1; });
+
+  if (!off && !has) { list.unshift({ label: "Notes", url: url }); }
+
+  return list;
+}
+
 function chromeHtml() {
-  const links = socialLinks.concat(feedLinks()).map(function (item) {
+  const links = sideLinks().concat(feedLinks()).map(function (item) {
     return "<li>" + linkHtml(item.label, item.url) + "</li>";
   });
 
@@ -1377,6 +1412,210 @@ function setActiveLink(route) {
 
 startUpdateDots();
 syncUpdateDots();
+
+
+/* Site theme (chosen in the editor, published as theme.json) */
+
+const SITE_THEMES = {
+  default: { name: "Classic", light: {}, dark: {} },
+  paper: {
+    name: "Paper",
+    light: { bg: "#f6f1e7", text: "#2b2620", muted: "#7a6f60", border: "#ddd2bd" },
+    dark: { bg: "#1c1915", text: "#e9e1d2", muted: "#a09684", border: "#37322a" }
+  },
+  ink: {
+    name: "Ink",
+    light: { bg: "#f4f6fa", text: "#1b2333", muted: "#667089", border: "#d9deea" },
+    dark: { bg: "#0f1420", text: "#dfe6f5", muted: "#8f9bb8", border: "#232b40" }
+  },
+  forest: {
+    name: "Forest",
+    light: { bg: "#f2f5ee", text: "#1f2a1f", muted: "#66765f", border: "#d6dfcf" },
+    dark: { bg: "#121a14", text: "#dbe8d9", muted: "#8fa48c", border: "#26352a" }
+  },
+  rose: {
+    name: "Rose",
+    light: { bg: "#fbf3f4", text: "#3a2327", muted: "#8a6b70", border: "#ecd6d9" },
+    dark: { bg: "#1d1416", text: "#f0dcdf", muted: "#b2959a", border: "#3a2a2d" }
+  },
+  raybear: {
+    name: "Black and green",
+    light: { bg: "#fbfbf9", text: "#1f2421", muted: "#6f7a72", border: "#dfe4df" },
+    dark: { bg: "#000000", text: "#dedfdd", muted: "#adb5b0", border: "#303a34" }
+  },
+  mono: {
+    name: "Black and white",
+    light: { bg: "#ffffff", text: "#000000", muted: "#5c5c5c", border: "#d0d0d0" },
+    dark: { bg: "#000000", text: "#ffffff", muted: "#a0a0a0", border: "#2e2e2e" }
+  },
+  terminal: {
+    name: "Terminal",
+    font: "mono",
+    light: { bg: "#f1f3ef", text: "#14281a", muted: "#4d6a54", border: "#c8d4c9" },
+    dark: { bg: "#080b09", text: "#7dffa0", muted: "#4fb86c", border: "#1b3523" }
+  }
+};
+
+const SITE_FONTS = {
+  serif: "",
+  sans: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+  mono: "'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+  georgia: 'Georgia, "Times New Roman", serif',
+  special: '"Special Elite", "Courier New", Courier, monospace'
+};
+
+// Headings can have their own font. These are rough, ink-bled sans faces from Google Fonts.
+const SITE_HEADINGS = {
+  distressed: { name: "Rubik Distressed (ink-bled)", family: '"Rubik Distressed", "Rubik", sans-serif' },
+  dirt: { name: "Rubik Dirt (rough)", family: '"Rubik Dirt", "Rubik", sans-serif' },
+  wet: { name: "Rubik Wet Paint (dripping)", family: '"Rubik Wet Paint", "Rubik", sans-serif' },
+  plain: { name: "Rubik (clean sans)", family: '"Rubik", sans-serif' }
+};
+
+const SITE_FONT_FILES = {
+  special: "Special+Elite",
+  distressed: "Rubik+Distressed",
+  dirt: "Rubik+Dirt",
+  wet: "Rubik+Wet+Paint",
+  plain: "Rubik:wght@500;700"
+};
+
+function mixHex(a, b, amount) {
+  function parts(hex) {
+    const h = String(hex).replace("#", "");
+
+    return [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16) || 0; });
+  }
+
+  const x = parts(a);
+  const y = parts(b);
+
+  return "#" + x.map(function (v, i) {
+    return Math.round(v + (y[i] - v) * amount).toString(16).padStart(2, "0");
+  }).join("");
+}
+
+function customColors(page, text) {
+  return { bg: page, text: text, muted: mixHex(page, text, 0.55), border: mixHex(page, text, 0.14) };
+}
+
+
+// "Project page" layout: a big tight title, a monospace contents bar, accent headings, code chips,
+// plain tables and accordions, and a small picture beside the intro. Chosen per post in the theme panel.
+function docLayoutCss(area) {
+  const A = area;
+  const MONO = "var(--font-mono, 'Fira Code', ui-monospace, Menlo, Consolas, monospace)";
+
+  return [
+    A + " h1{letter-spacing:-.055em;font-size:clamp(2.2rem,6vw,3.6rem);line-height:1.07;margin:6px 0 16px}",
+    A + " h2{color:var(--accent);font-size:1.6rem;letter-spacing:-.025em;line-height:1.25;margin:50px 0 14px}",
+    A + " h3{letter-spacing:-.02em}",
+    A + " strong{color:var(--text)}",
+    A + " .meta{font:14px/1.65 " + MONO + ";color:var(--muted);padding:0 0 12px;border-bottom:1px solid var(--border);margin-bottom:6px}",
+    A + " .cover{float:right;width:26%;margin:26px 0 12px 16px}",
+    A + " .cover img{width:100%;display:block;border-radius:0}",
+    A + " .toc{clear:both;border:0;border-block:1px solid var(--border);border-radius:0;padding:14px 0;margin:28px 0 8px;background:none}",
+    A + " .toc-title{display:none}",
+    A + " .toc ol{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0;padding:0;list-style:none}",
+    A + " .toc li{margin:0}",
+    A + " .toc a{font:14px/1.65 " + MONO + ";text-decoration:none}",
+    A + " code{font:.88em/1.6 " + MONO + ";color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}",
+    A + " pre{border:1px solid var(--border);background:color-mix(in srgb,var(--accent) 7%,transparent);border-radius:10px;padding:16px;overflow:auto}",
+    A + " pre code{background:none;padding:0;color:inherit}",
+    A + " table{width:100%;border-collapse:collapse;font-size:.93rem;table-layout:fixed}",
+    A + " th,td{padding:12px 7px;text-align:left;vertical-align:top;border-bottom:1px solid var(--border);overflow-wrap:anywhere}",
+    A + " th{font:13px " + MONO + ";color:var(--muted);font-weight:400}",
+    A + " details{border-top:1px solid var(--border)}",
+    A + " details:last-of-type{border-bottom:1px solid var(--border)}",
+    A + " summary{font:15px " + MONO + ";color:var(--accent);cursor:pointer;padding:15px 0}",
+    A + " summary:hover{color:var(--text)}",
+    "@media(max-width:570px){" + A + " .cover{float:none;width:140px;margin:24px auto 10px}" + A + " td," + A + " th{padding:10px 3px}}"
+  ].join("\n");
+}
+
+function siteThemeCss(theme, scope) {
+  let preset = SITE_THEMES[theme && theme.preset] || SITE_THEMES.default;
+
+  if (theme && theme.preset === "custom" && theme.colors) {
+    const k = theme.colors;
+
+    preset = { light: customColors(k.lightBg, k.lightText), dark: customColors(k.darkBg, k.darkText) };
+  }
+
+  const fontKey = theme && theme.font && theme.font !== "auto" ? theme.font : preset.font || "serif";
+  const font = SITE_FONTS[fontKey] || "";
+  const target = scope || ":root";
+  const darkTarget = scope ? ':root[data-theme="dark"] ' + scope : ':root[data-theme="dark"]';
+  const paint = scope ? "background:var(--bg);color:var(--text);" : "";
+
+  function block(selector, colors) {
+    const rules = Object.keys(colors).map(function (key) { return "--" + key + ":" + colors[key] + ";"; }).join("");
+
+    return rules ? selector + "{" + rules + paint + "}" : "";
+  }
+
+  const head = SITE_HEADINGS[theme && theme.heading];
+  const headScope = scope || "main, article, .view";
+  const headRule = head
+    ? headScope.split(",").map(function (part) {
+      return ["h1", "h2", "h3", "h4"].map(function (tag) { return part.trim() + " " + tag; }).join(",");
+    }).join(",") + "{font-family:" + head.family + ";font-weight:400;letter-spacing:.01em;}"
+    : "";
+
+  const doc = theme && theme.layout === "doc" ? docLayoutCss(scope || "main") : "";
+
+  return block(target, preset.light) + block(darkTarget, preset.dark) + doc +
+    (font ? target + "{--font-serif:" + font + ";" + (scope ? "font-family:" + font + ";" : "") + "}" : "") + headRule;
+}
+
+// The Google Fonts address for the fonts a theme uses ("" if it uses none).
+function themeFontHref(theme) {
+  const preset = SITE_THEMES[theme && theme.preset];
+  const bodyKey = theme && theme.font && theme.font !== "auto" ? theme.font : preset && preset.font;
+  const wanted = [bodyKey, theme && theme.heading].filter(function (key) { return key && SITE_FONT_FILES[key]; });
+
+  return wanted.length ? "https://fonts.googleapis.com/css2?" + wanted.map(function (key) { return "family=" + SITE_FONT_FILES[key]; }).join("&") + "&display=swap" : "";
+}
+
+// Loads the Google fonts a theme asks for (used by the editor's preview).
+function loadThemeFonts(theme) {
+  const href = themeFontHref(theme);
+  const id = "site-theme-fonts";
+  const old = document.getElementById(id);
+
+  if (!href) {
+    if (old) { old.remove(); }
+
+    return;
+  }
+
+  if (old && old.href === href) { return; }
+
+  if (old) { old.remove(); }
+
+  const link = document.createElement("link");
+
+  link.id = id;
+  link.rel = "stylesheet";
+  link.href = href;
+  document.head.appendChild(link);
+}
+
+// The theme belongs to blog posts only. On a post page it covers the page; in the editor it covers the preview.
+function applySiteTheme(theme, scope) {
+  let tag = document.getElementById("site-theme");
+
+  if (!tag) {
+    tag = document.createElement("style");
+    tag.id = "site-theme";
+    document.head.appendChild(tag);
+  }
+
+  tag.textContent = siteThemeCss(theme, scope);
+  loadThemeFonts(theme);
+}
+
+
 
 
 /* Theme */
@@ -2042,6 +2281,271 @@ function createGraph(options) {
 
 /* The small graph at the end of a post: the notes and posts it connects to. */
 
+function ensurePostSide(article) {
+  let side = article.querySelector(".post-side");
+
+  if (!side) {
+    side = document.createElement("aside");
+    side.className = "post-side";
+    article.appendChild(side);
+
+    const top = article.querySelector(".cover") || article.querySelector(".meta") || article.querySelector("h1");
+
+    if (top) {
+      side.style.setProperty("--links-top", top.offsetTop + top.offsetHeight + 24 + "px");
+    }
+  }
+
+  return side;
+}
+
+/* ==========================================================================
+   Post page as an app (wide screens): the page itself stays still, only the writing scrolls.
+   Left: neighbourhood graph and a contents timeline. Right: sources and an explore list of all posts.
+   ========================================================================== */
+
+function postAppColumn(side) {
+  return document.body.classList.contains("post-app") ? document.querySelector(".pa-" + side) : null;
+}
+
+function startPostApp(article) {
+  const wide = window.matchMedia("(min-width: 1100px)");
+  const app = document.getElementById("app");
+  const view = app ? app.querySelector(".view") : null;
+
+  if (!wide.matches || !view || document.body.classList.contains("post-app")) {
+    return;
+  }
+
+  document.body.classList.add("post-app", "side-collapsed");
+
+  const left = document.createElement("aside");
+  const right = document.createElement("aside");
+
+  left.className = "pa-left";
+  right.className = "pa-right";
+  app.insertBefore(left, view);
+  app.appendChild(right);
+
+  wide.addEventListener("change", function () { location.reload(); });
+
+  const heading = article.querySelector("h1");
+  const home = siteRoot + "index.html";
+
+  view.insertAdjacentHTML("afterbegin", paCrumbsHtml([
+    { label: "Home", href: home }, { label: "Writing", href: home + "#/writing" }, { label: heading ? heading.textContent : document.title }
+  ]));
+  paTheme();
+}
+
+// The breadcrumb bar at the top of the card: the trail on the left, the light/dark button on the right.
+function paCrumbsHtml(trail) {
+  return '<nav class="pa-crumbs" aria-label="Breadcrumb"><span class="pa-trail">' + trail.map(function (part) {
+    return part.href ? '<a href="' + escapeHtml(part.href) + '">' + escapeHtml(part.label) + "</a><i>&#8250;</i>" : "<span>" + escapeHtml(part.label) + "</span>";
+  }).join("") + '</span><span class="pa-tools"><button type="button" id="pa-theme" title="Light or dark">&#9680;</button></span></nav>';
+}
+
+function paTheme() {
+  const button = document.getElementById("pa-theme");
+
+  if (button) {
+    button.addEventListener("click", function () { if (themeToggle) { themeToggle.click(); } });
+  }
+}
+
+// A timeline of the headings: a tick for each, and the one you are reading shows its name.
+function paTimeline(scope, left, view) {
+  const heads = Array.prototype.slice.call(scope.querySelectorAll("h2, h3")).filter(function (heading) {
+    return !heading.classList.contains("w-label") && !heading.classList.contains("side-label") && !heading.closest(".pa-crumbs, .w-side, .post-graph, .post-links, .comments, .newsletter");
+  });
+  const used = {};
+
+  Array.prototype.forEach.call(left ? left.querySelectorAll(".pa-tl") : [], function (old) { old.remove(); });
+
+  if (heads.length < 2 || !left) {
+    return;
+  }
+
+  const items = heads.map(function (heading) {
+    if (!heading.id) {
+      const base = slugify(heading.textContent) || "section";
+      let id = base;
+      let number = 2;
+
+      while (used[id] || document.getElementById(id)) { id = base + "-" + number; number += 1; }
+
+      heading.id = id;
+    }
+
+    used[heading.id] = true;
+
+    return '<li class="lv-' + heading.tagName.toLowerCase() + '"><a href="#' + escapeHtml(heading.id) + '"><i></i><span>' + escapeHtml(heading.textContent) + "</span></a></li>";
+  });
+
+  left.insertAdjacentHTML("beforeend", '<nav class="pa-tl" aria-label="Contents"><h2 class="side-label">contents</h2><ol>' + items.join("") + "</ol></nav>");
+
+  const ticks = Array.prototype.slice.call(left.querySelectorAll(".pa-tl li"));
+  const spy = function () {
+    let current = 0;
+    const line = view.getBoundingClientRect().top + 90;
+
+    heads.forEach(function (heading, index) {
+      if (heading.getBoundingClientRect().top <= line) { current = index; }
+    });
+
+    ticks.forEach(function (tick, index) { tick.classList.toggle("is-active", index === current); });
+  };
+
+  if (view.__paSpy) { view.removeEventListener("scroll", view.__paSpy); }
+
+  view.__paSpy = spy;
+  view.addEventListener("scroll", spy, { passive: true });
+  spy();
+
+  // On other pages the links are hash routes, so scroll the card ourselves.
+  ticks.forEach(function (tick, index) {
+    tick.querySelector("a").addEventListener("click", function (event) {
+      event.preventDefault();
+      heads[index].scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+  });
+}
+
+function finishPostApp(article) {
+  if (!document.body.classList.contains("post-app")) {
+    return;
+  }
+
+  const view = article.closest(".view");
+  const left = document.querySelector(".pa-left");
+  const right = document.querySelector(".pa-right");
+  paTimeline(article, left, view);
+
+  // All posts, grouped by category, with this one marked.
+  if (right) {
+    const here = location.pathname.split("/").pop();
+
+    fetch(siteRoot + "posts.js?v=" + Math.floor(Date.now() / 60000)).then(function (response) {
+      return response.ok ? response.text() : "";
+    }).then(function (text) {
+      const list = text ? (new Function(text + "\n;return posts;"))() : [];
+      const groups = {};
+      const order = [];
+      const slug = here.replace(/\.html$/, "");
+      const me = list.filter(function (post) { return post.slug === slug; })[0];
+
+      // The date line becomes a ruled strip: date | reading time | category.
+      const meta = article.querySelector(".meta");
+
+      if (meta && !meta.querySelector(".pa-seg")) {
+        const parts = meta.textContent.split("\u00b7").map(function (part) { return part.trim(); }).filter(Boolean);
+
+        if (me && me.category) { parts.push("\u0000" + me.category); }
+
+        meta.innerHTML = parts.map(function (part) {
+          return part.charAt(0) === "\u0000" ? '<span class="pa-seg pa-cat">' + escapeHtml(part.slice(1)) + "</span>" : '<span class="pa-seg">' + escapeHtml(part) + "</span>";
+        }).join("");
+      }
+
+      const tagsOf = function (post) {
+        return (Array.isArray(post.tags) ? post.tags : String(post.tags || "").split(",")).map(function (tag) { return String(tag).trim().toLowerCase(); }).filter(Boolean);
+      };
+
+      // A post without links still gets a neighbourhood: the posts that share its category or tags.
+      if (left && me && !left.querySelector(".post-graph")) {
+        const mine = tagsOf(me);
+        let near = list.filter(function (post) {
+          return post.slug && post.slug !== slug && ((me.category && post.category === me.category) || tagsOf(post).some(function (tag) { return mine.indexOf(tag) !== -1; }));
+        }).slice(0, 10);
+
+        if (!near.length) { near = list.filter(function (post) { return post.slug && post.slug !== slug; }).slice(0, 6); }
+
+        if (near.length) {
+          left.insertAdjacentHTML("afterbegin", '<section class="post-graph" aria-label="Neighbourhood"><h2 class="side-label">neighbourhood</h2><canvas id="pa-canvas" class="pg-canvas"></canvas></section>');
+
+          const nodes = [{ key: "here", kind: "here", label: String(me.title || slug), url: "", degree: near.length }];
+          const edges = [];
+
+          near.forEach(function (post, index) {
+            const node = { key: "n" + index, kind: "post", label: String(post.title || post.slug), url: siteRoot + "posts/" + post.slug + ".html", degree: 1 };
+
+            nodes.push(node);
+            edges.push({ a: nodes[0], b: node });
+          });
+
+          createGraph({ canvas: document.getElementById("pa-canvas"), zoomWithKey: true, open: function (node) { if (node.url) { window.location.href = node.url; } } }).setData({ nodes: nodes, edges: edges });
+        }
+      }
+
+      // Cited in: the posts that link to this one.
+      const citing = list.filter(function (post) {
+        return post.slug && post.slug !== slug && ((post.body || "").indexOf("posts/" + slug + ".html") !== -1 || (post.body || "").indexOf("[[post:" + slug) !== -1);
+      });
+
+      // At the end of the post: "see also" (posts on the same subject) and "linked from" (posts that link here).
+      (function () {
+        const mine = tagsOf(me || {});
+        const related = list.filter(function (post) {
+          return post.slug && post.slug !== slug && citing.indexOf(post) === -1;
+        }).map(function (post) {
+          const shared = tagsOf(post).filter(function (tag) { return mine.indexOf(tag) !== -1; }).length;
+          const score = shared * 2 + (me && me.category && post.category === me.category ? 1 : 0);
+
+          return { post: post, score: score };
+        }).filter(function (entry) { return entry.score > 0; }).sort(function (a, b) {
+          return b.score - a.score || String(b.post.date).localeCompare(String(a.post.date));
+        }).slice(0, 4).map(function (entry) { return entry.post; });
+
+        const link = function (post) { return '<li><a href="' + siteRoot + "posts/" + escapeHtml(post.slug) + '.html">' + escapeHtml(post.title || post.slug) + "</a></li>"; };
+
+        if ((!related.length && !citing.length) || article.querySelector(".see-also")) { return; }
+
+        const block = '<aside class="see-also">' +
+          (related.length ? '<section><h2 class="w-label">see also</h2><ul>' + related.map(link).join("") + "</ul></section>" : "") +
+          (citing.length ? '<section><h2 class="w-label">linked from</h2><ul>' + citing.map(link).join("") + "</ul></section>" : "") + "</aside>";
+        const anchor = article.querySelector(".share, .comments, .newsletter");
+
+        if (anchor) { anchor.insertAdjacentHTML("beforebegin", block); } else { article.insertAdjacentHTML("beforeend", block); }
+      })();
+
+      if (citing.length) {
+        right.insertAdjacentHTML("afterbegin", '<nav class="pa-cited" aria-label="Cited in"><h2 class="side-label">cited in</h2><ul>' + citing.map(function (post) {
+          return '<li><a href="' + siteRoot + "posts/" + escapeHtml(post.slug) + '.html">' + escapeHtml(post.title || post.slug) + "</a></li>";
+        }).join("") + "</ul></nav>");
+      }
+
+      list.slice().sort(function (a, b) { return String(b.date + (b.time || "")).localeCompare(String(a.date + (a.time || ""))); }).forEach(function (post) {
+        if (!post.slug) { return; }
+
+        const name = post.category ? String(post.category) : "Posts";
+
+        if (!groups[name]) { groups[name] = []; order.push(name); }
+
+        groups[name].push(post);
+      });
+
+      if (!order.length) { return; }
+
+      const html = order.map(function (name) {
+        const mine = groups[name].some(function (post) { return post.slug + ".html" === here; });
+
+        return '<details class="pa-folder"' + (mine || order.length === 1 ? " open" : "") + "><summary>" + escapeHtml(name) + "</summary><ul>" +
+          groups[name].map(function (post) {
+            const current = post.slug + ".html" === here;
+
+            return '<li' + (current ? ' class="is-current"' : "") + '><a href="' + siteRoot + "posts/" + escapeHtml(post.slug) + '.html">' + escapeHtml(post.title || post.slug) + "</a></li>";
+          }).join("") + "</ul></details>";
+      }).join("");
+
+      right.insertAdjacentHTML("beforeend", '<nav class="pa-explore" aria-label="Explore"><h2 class="side-label">explore</h2>' + html + "</nav>");
+
+      const current = right.querySelector(".is-current");
+
+      if (current) { current.scrollIntoView({ block: "center" }); }
+    }).catch(function () {});
+  }
+}
+
 function showPostGraph(article) {
   const holder = document.getElementById("post-graph");
   let data = null;
@@ -2056,9 +2560,8 @@ function showPostGraph(article) {
     return;
   }
 
-  article.insertAdjacentHTML("afterend",
-    '<section class="post-graph" aria-label="Connections"><h2>Connections</h2>' +
-    '<p class="pg-note">The notes and posts this one is linked with. Drag a dot, click one to open it. Hold Ctrl and scroll to zoom.</p>' +
+  (postAppColumn("left") || ensurePostSide(article)).insertAdjacentHTML("beforeend",
+    '<section class="post-graph" aria-label="Connections"><h2 class="side-label">neighbourhood</h2>' +
     '<canvas id="pg-canvas" class="pg-canvas"></canvas></section>');
 
   const nodes = [{ key: "here", kind: "here", label: String(data.title || "This post"), url: "", degree: data.nodes.length }];
@@ -2091,6 +2594,49 @@ function showPostGraph(article) {
 }
 
 
+
+// A small list of the links used in a post. On wide screens it sits beside the writing; on phones and
+// narrow windows it comes after the writing. Turn it off with:  const postLinks = false;
+function addPostLinks(article) {
+  if (typeof postLinks !== "undefined" && postLinks === false) { return; }
+  if (!article || article.querySelector(".post-links")) { return; }
+
+  const seen = {};
+  const items = [];
+
+  article.querySelectorAll("a[href]").forEach(function (link) {
+    if (link.closest(".toc, .meta, h1, .post-links, .cover, .images")) { return; }
+
+    const href = link.getAttribute("href") || "";
+
+    if (!href || href.charAt(0) === "#" || /^javascript:/i.test(href) || seen[href]) { return; }
+
+    seen[href] = true;
+
+    let host = "";
+
+    try { host = new URL(link.href, location.href).hostname.replace(/^www\./, ""); } catch (error) { host = ""; }
+
+    if (host === location.hostname) { host = ""; }
+
+    const label = (link.textContent || "").trim() || host || href;
+
+    items.push('<li><a href="' + escapeHtml(href) + '"' + (link.target ? ' target="' + escapeHtml(link.target) + '" rel="noopener"' : "") + ">" + escapeHtml(label) + "</a>" +
+      (host ? "<span>" + escapeHtml(host) + "</span>" : "") + "</li>");
+  });
+
+  if (items.length === 0) { return; }
+
+  const box = document.createElement("aside");
+
+  box.className = "post-links";
+  box.setAttribute("aria-label", "Links in this post");
+  box.innerHTML = '<h2 class="side-label">sources</h2><ol>' + items.join("") + "</ol>";
+  const column = postAppColumn("right") || ensurePostSide(article);
+
+  column.insertBefore(box, column.firstChild);
+}
+
 /* Blog post pages */
 
 if (document.body.dataset.page === "post") {
@@ -2122,15 +2668,21 @@ if (document.body.dataset.page === "post") {
   }
 
   if (article && !notYet) {
+    startPostApp(article);
     showPostGraph(article);
   }
 
   if (!notYet) {
     addTableOfContents(article);
+    addPostLinks(article);
+  }
+
+  if (article && !notYet) {
+    finishPostApp(article);
   }
 
   // Posts have their own cover picture, so a banner is only added if "post" is set in "banners".
-  const postBanner = typeof banners !== "undefined" && banners && typeof banners.post === "string" ? banners.post.trim() : "";
+  const postBanner = !bannersHidden("post") && typeof banners !== "undefined" && banners && typeof banners.post === "string" ? banners.post.trim() : "";
 
   if (postBanner && article && !notYet) {
     const title = article.querySelector("h1");
@@ -2246,3 +2798,313 @@ document.addEventListener("submit", function (event) {
     }
   }, 300);
 });
+
+/* The little pond: fish that swim behind the page and eat the bubbles you click. Turn it off with
+   const pond = false;  in content.js, or change the number of fish with  const pond = { fish: 3 }; */
+
+if (typeof pond === "undefined" || pond !== false) {
+  window.pondOptions = typeof pond === "object" && pond ? pond : {};
+
+  const pondScript = document.createElement("script");
+
+  pondScript.src = siteRoot + "pond.js?v=" + siteVersion;
+  pondScript.defer = true;
+  document.head.appendChild(pondScript);
+}
+
+// The sidebar's scrollbar only shows while it is being scrolled.
+(function () {
+  const side = document.querySelector(".sidebar");
+  let timer = 0;
+
+  if (!side) { return; }
+
+  side.addEventListener("scroll", function () {
+    side.classList.add("is-scrolling");
+    clearTimeout(timer);
+    timer = setTimeout(function () { side.classList.remove("is-scrolling"); }, 700);
+  }, { passive: true });
+})();
+
+
+/* ==========================================================================
+   Picture viewer for pictures inside writing: click one to see it large.
+   Esc, the cross or a click outside closes it; the arrow keys step through a grid.
+   ========================================================================== */
+(function () {
+  let box = null;
+  let group = [];
+  let index = 0;
+
+  function build() {
+    if (box) { return box; }
+
+    document.body.insertAdjacentHTML("beforeend",
+      '<div class="imgview" id="imgview" role="dialog" aria-modal="true" aria-label="Picture" hidden>' +
+        '<button type="button" class="imgview-close" aria-label="Close">&times;</button>' +
+        '<button type="button" class="imgview-step prev" aria-label="Previous picture">&lsaquo;</button>' +
+        '<figure><img alt=""><figcaption></figcaption></figure>' +
+        '<button type="button" class="imgview-step next" aria-label="Next picture">&rsaquo;</button>' +
+      "</div>");
+    box = document.getElementById("imgview");
+
+    box.addEventListener("click", function (event) {
+      const t = event.target;
+
+      if (t === box || t.closest(".imgview-close")) { close(); }
+      else if (t.closest(".imgview-step.prev")) { step(-1); }
+      else if (t.closest(".imgview-step.next")) { step(1); }
+    });
+
+    return box;
+  }
+
+  function paint() {
+    const img = group[index];
+    const view = build();
+    const big = view.querySelector("img");
+
+    big.src = img.currentSrc || img.src;
+    big.alt = img.alt || "";
+    view.querySelector("figcaption").textContent = img.alt || "";
+    view.classList.toggle("single", group.length < 2);
+  }
+
+  function open(images, at) {
+    group = images;
+    index = at;
+    build().hidden = false;
+    document.body.classList.add("imgview-open");
+    paint();
+    box.querySelector(".imgview-close").focus();
+  }
+
+  function close() {
+    if (box) { box.hidden = true; }
+    document.body.classList.remove("imgview-open");
+  }
+
+  function step(by) {
+    if (group.length < 2) { return; }
+    index = (index + by + group.length) % group.length;
+    paint();
+  }
+
+  document.addEventListener("click", function (event) {
+    const img = event.target.closest && event.target.closest(".images img, .article img:not(.web-button):not(.view-banner)");
+
+    if (!img || img.classList.contains("web-button") || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) { return; }
+
+    event.preventDefault();
+
+    const holder = img.closest(".images");
+    const list = holder ? Array.prototype.slice.call(holder.querySelectorAll("img")) : [img];
+
+    open(list, Math.max(0, list.indexOf(img)));
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (!box || box.hidden) { return; }
+
+    if (event.key === "Escape") { event.stopPropagation(); close(); }
+    else if (event.key === "ArrowLeft") { step(-1); }
+    else if (event.key === "ArrowRight") { step(1); }
+  }, true);
+
+  window.addEventListener("hashchange", close);
+})();
+
+
+/* ==========================================================================
+   Link previews: hover a link to one of your other posts or notes and a small card fades in
+   with its title, a picture if it has one and the first lines. Works on touch-free screens only.
+   ========================================================================== */
+(function () {
+  if (!window.matchMedia || !window.matchMedia("(hover: hover)").matches) { return; }
+
+  const cache = {};
+  let card = null;
+  let showTimer = 0;
+  let hideTimer = 0;
+  let current = null;
+
+  function esc(text) {
+    return String(text).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; });
+  }
+
+  // What a link points to: {kind, url, key} or null
+  function target(a) {
+    const raw = a.getAttribute("href") || "";
+
+    if (a.classList.contains("fn-ref")) {
+      const li = document.getElementById(raw.slice(1));
+
+      return li ? { kind: "fn", key: "fn:" + a.id, li: li, n: a.textContent } : null;
+    }
+
+    if (!raw || raw.charAt(0) === "#" || /^(mailto|tel|javascript):/i.test(raw) || a.classList.contains("no-peek") || a.closest(".imgview, .images, nav.hp-nav, .pa-crumbs")) { return null; }
+
+    let url;
+
+    try { url = new URL(a.href, location.href); } catch (error) { return null; }
+
+    if (url.origin === location.origin && /\/posts\/[^/]+\.html$/.test(url.pathname) && url.pathname !== location.pathname) {
+      return { kind: "post", url: url.href.split("#")[0], key: url.pathname };
+    }
+
+    let notes = "";
+
+    try { notes = typeof notesSite === "string" && notesSite ? new URL(notesSite).origin : "https://notes.jeffnet.blog"; } catch (error) { notes = "https://notes.jeffnet.blog"; }
+
+    const id = url.origin === notes ? url.pathname.replace(/^\/+|\/+$/g, "").replace(/\.html$/, "") : "";
+
+    if (id && /^[A-Za-z0-9_-]+$/.test(id) && id !== "index") {
+      return { kind: "note", url: notes + "/n/" + id + ".md", key: notes + "/" + id };
+    }
+
+    return null;
+  }
+
+  function clip(text, n) {
+    text = String(text).replace(/\s+/g, " ").trim();
+
+    return text.length > n ? text.slice(0, n).replace(/\s+\S*$/, "") + "…" : text;
+  }
+
+  function fromPost(html, base) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const art = doc.querySelector(".article, article") || doc.body;
+    const title = (art.querySelector("h1") || doc.querySelector("title") || {}).textContent || "";
+    const meta = (art.querySelector(".meta") || {}).textContent || "";
+    const paras = Array.prototype.slice.call(art.querySelectorAll("p")).filter(function (p) { return !p.closest(".meta, .post-links, .comments, .newsletter, .share, .toc") && p.textContent.trim().length > 30; });
+    const img = Array.prototype.slice.call(art.querySelectorAll("img")).filter(function (i) { return !i.classList.contains("web-button") && !i.closest(".share"); })[0];
+    let src = img ? img.getAttribute("src") : "";
+
+    if (src) { try { src = new URL(src, base).href; } catch (error) { src = ""; } }
+
+    return { label: "post", title: title.trim(), meta: clip(meta.replace(/·.*$/, ""), 40), image: src, text: clip(paras.slice(0, 3).map(function (p) { return p.textContent; }).join(" "), 420) };
+  }
+
+  function fromNote(md, id) {
+    let body = String(md).replace(/\r\n?/g, "\n");
+    const fm = body.match(/^---\n([\s\S]*?)\n---\n?/);
+    const meta = {};
+
+    if (fm) {
+      fm[1].split("\n").forEach(function (line) { const kv = line.match(/^(\w+):\s*(.*)$/); if (kv) { meta[kv[1]] = kv[2].replace(/^"(.*)"$/, "$1"); } });
+      body = body.slice(fm[0].length);
+    }
+
+    const image = (body.match(/!\[[^\]]*\]\(([^)\s]+)/) || [])[1] || "";
+    const text = body
+      .replace(/```[\s\S]*?```/g, " ").replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, "$2")
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^#{1,6}\s*/gm, "").replace(/^>\s?/gm, "").replace(/[*_`=~]+/g, "").replace(/^\s*[-+]\s+/gm, "");
+
+    return { label: "note" + (meta.folder ? " · " + meta.folder : ""), title: meta.title || "Untitled", meta: meta.date || "", image: /^https?:|^\//.test(image) ? (image.charAt(0) === "/" ? new URL(id.key).origin + image : image) : "", text: clip(text, 420) };
+  }
+
+  function load(t) {
+    if (t.kind === "fn") {
+      return Promise.resolve({ label: "note " + t.n, title: "", meta: "", image: "", text: clip(t.li.textContent.replace(/\u21a9/g, ""), 700) });
+    }
+
+    if (cache[t.key]) { return cache[t.key]; }
+
+    cache[t.key] = fetch(t.url).then(function (r) { if (!r.ok) { throw new Error("missing"); } return r.text(); })
+      .then(function (text) { return t.kind === "post" ? fromPost(text, t.url) : fromNote(text, t); })
+      .catch(function () { delete cache[t.key]; return null; });
+
+    return cache[t.key];
+  }
+
+  function ensure() {
+    if (card) { return card; }
+
+    document.body.insertAdjacentHTML("beforeend", '<div class="linkpeek" role="tooltip" aria-hidden="true"></div>');
+    card = document.querySelector(".linkpeek");
+    card.addEventListener("mouseenter", function () { clearTimeout(hideTimer); });
+    card.addEventListener("mouseleave", hide);
+
+    return card;
+  }
+
+  function place(a) {
+    const box = a.getBoundingClientRect();
+    const w = card.offsetWidth;
+    const h = card.offsetHeight;
+    let left = Math.max(12, Math.min(box.left, window.innerWidth - w - 12));
+    let top = box.bottom + 10;
+
+    if (top + h > window.innerHeight - 10 && box.top - h - 10 > 10) { top = box.top - h - 10; }
+
+    card.style.left = left + window.scrollX + "px";
+    card.style.top = top + window.scrollY + "px";
+  }
+
+  function show(a, t) {
+    load(t).then(function (data) {
+      if (!data || current !== a) { return; }
+
+      ensure().innerHTML =
+        (data.image ? '<div class="linkpeek-img" style="background-image:url(\'' + esc(data.image).replace(/'/g, "%27") + '\')"></div>' : "") +
+        '<div class="linkpeek-body"><div class="linkpeek-label">' + esc(data.label) + (data.meta ? " · " + esc(data.meta) : "") + "</div>" +
+        (data.title ? '<div class="linkpeek-title">' + esc(data.title) + "</div>" : "") +
+        (data.text ? '<p class="linkpeek-text">' + esc(data.text) + "</p>" : "") + "</div>";
+
+      card.style.visibility = "hidden";
+      card.classList.add("is-on");
+      place(a);
+      card.style.visibility = "";
+      card.setAttribute("aria-hidden", "false");
+    });
+  }
+
+  function hide() {
+    clearTimeout(showTimer);
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(function () {
+      current = null;
+
+      if (card) { card.classList.remove("is-on"); card.setAttribute("aria-hidden", "true"); }
+    }, 160);
+  }
+
+  document.addEventListener("mouseover", function (event) {
+    const a = event.target.closest && event.target.closest("a[href]");
+
+    if (!a) { return; }
+
+    const t = target(a);
+
+    if (!t || a === current) { clearTimeout(hideTimer); return; }
+
+    clearTimeout(hideTimer);
+    clearTimeout(showTimer);
+    current = a;
+    showTimer = setTimeout(function () { show(a, t); }, 320);
+  });
+
+  document.addEventListener("mouseout", function (event) {
+    const a = event.target.closest && event.target.closest("a[href]");
+
+    if (a && a === current) { hide(); }
+  });
+
+  document.addEventListener("click", function (event) {
+    const jump = event.target.closest && event.target.closest("a.fn-ref, a.fn-back");
+
+    if (jump) {
+      const to = document.getElementById((jump.getAttribute("href") || "").slice(1));
+
+      if (to) {
+        event.preventDefault();
+        to.scrollIntoView({ block: "center", behavior: "smooth" });
+        to.classList.add("fn-flash");
+        setTimeout(function () { to.classList.remove("fn-flash"); }, 1600);
+      }
+    }
+  });
+
+  document.addEventListener("click", function () { clearTimeout(showTimer); if (card) { card.classList.remove("is-on"); } current = null; });
+  window.addEventListener("hashchange", function () { current = null; if (card) { card.classList.remove("is-on"); } });
+})();
