@@ -2490,31 +2490,18 @@ function finishPostApp(article) {
         return post.slug && post.slug !== slug && ((post.body || "").indexOf("posts/" + slug + ".html") !== -1 || (post.body || "").indexOf("[[post:" + slug) !== -1);
       });
 
-      // At the end of the post: "see also" (posts on the same subject) and "linked from" (posts that link here).
-      (function () {
-        const mine = tagsOf(me || {});
-        const related = list.filter(function (post) {
-          return post.slug && post.slug !== slug && citing.indexOf(post) === -1;
-        }).map(function (post) {
-          const shared = tagsOf(post).filter(function (tag) { return mine.indexOf(tag) !== -1; }).length;
-          const score = shared * 2 + (me && me.category && post.category === me.category ? 1 : 0);
+      // At the end of the post: where it is linked from (with the sentence), similar posts that are not linked, and its numbers.
+      libraryLoad(list).then(function (items) {
+        if (article.querySelector(".see-also")) { return; }
 
-          return { post: post, score: score };
-        }).filter(function (entry) { return entry.score > 0; }).sort(function (a, b) {
-          return b.score - a.score || String(b.post.date).localeCompare(String(a.post.date));
-        }).slice(0, 4).map(function (entry) { return entry.post; });
+        const block = relationsHtml(items, slug);
 
-        const link = function (post) { return '<li><a href="' + siteRoot + "posts/" + escapeHtml(post.slug) + '.html">' + escapeHtml(post.title || post.slug) + "</a></li>"; };
+        if (!block) { return; }
 
-        if ((!related.length && !citing.length) || article.querySelector(".see-also")) { return; }
-
-        const block = '<aside class="see-also">' +
-          (related.length ? '<section><h2 class="w-label">see also</h2><ul>' + related.map(link).join("") + "</ul></section>" : "") +
-          (citing.length ? '<section><h2 class="w-label">linked from</h2><ul>' + citing.map(link).join("") + "</ul></section>" : "") + "</aside>";
         const anchor = article.querySelector(".share, .comments, .newsletter");
 
         if (anchor) { anchor.insertAdjacentHTML("beforebegin", block); } else { article.insertAdjacentHTML("beforeend", block); }
-      })();
+      });
 
       if (citing.length) {
         right.insertAdjacentHTML("afterbegin", '<nav class="pa-cited" aria-label="Cited in"><h2 class="side-label">cited in</h2><ul>' + citing.map(function (post) {
@@ -3172,7 +3159,10 @@ function libraryLoad(list) {
         notes.forEach(function (note) {
           items.push({
             kind: "note", key: "n:" + note.id, id: note.id, title: String(note.title || "").trim() || "Untitled",
-            url: libNotesBase() + note.id, date: note.date || "", path: libParts(note.folder), tags: [], type: "note", maturity: "", updated: note.date || "", body: "",
+            url: note.url || libNotesBase() + note.id, date: note.date || "", path: libParts(note.folder),
+            tags: (note.tags || []).map(function (tag) { return String(tag).trim(); }).filter(Boolean), aliases: note.aliases || [],
+            type: "note", maturity: "", updated: note.updated || note.date || "", body: note.text || "", excerpt: note.excerpt || "",
+            headings: note.headings || [], words: note.words || 0, quotes: note.quotes || {},
             links: note.links || [], posts: note.posts || []
           });
         });
@@ -3481,6 +3471,489 @@ function libraryTypesHtml(items) {
   if (unsorted && rows.length) { rows.push('<li><a href="' + escapeHtml(libTypeHref("unsorted")) + '">Unsorted <i>' + unsorted + "</i></a></li>"); }
 
   rows.push('<li><a href="' + escapeHtml(libTagsHref()) + '">All tags</a></li>');
+  rows.push('<li><a href="' + escapeHtml((document.body.dataset.page === "post" ? siteRoot + "index.html" : "") + "#/garden") + '">Garden</a></li>');
+  rows.push('<li><a href="#" data-kbar>Search <i>Ctrl K</i></a></li>');
 
   return '<nav class="pa-explore pa-types" aria-label="Types"><h2 class="side-label">types</h2><ul>' + rows.join("") + "</ul></nav>";
 }
+
+
+/* ==========================================================================
+   Relations: backlinks with the sentence that links, similar posts that are not linked, and a few numbers.
+   Everything is computed from the published posts (and the notes index), never from drafts.
+   ========================================================================== */
+
+function relEscapeRegex(text) { return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+
+// Regexes that find a link to a post inside markdown: [[post:slug|Label]] and [Label](.../posts/slug.html).
+function relLinkPatterns(slug) {
+  const safe = relEscapeRegex(slug);
+
+  return [
+    { re: new RegExp("\\[\\[post:" + safe + "(?:\\|([^\\]]*))?\\]\\]", "g"), label: 1 },
+    { re: new RegExp("\\[([^\\]]+)\\]\\([^)\\s]*posts/" + safe + "\\.html[^)\\s]*\\)", "g"), label: 1 }
+  ];
+}
+
+function relLinksTo(body, slug) {
+  return relLinkPatterns(slug).some(function (pattern) { return new RegExp(pattern.re.source).test(body || ""); });
+}
+
+function relPlain(text) {
+  return String(text)
+    .replace(/<[^>]+>/g, " ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/\[\^[^\]]+\]/g, "")
+    .replace(/^\s{0,3}(?:#{1,6}|>|[-*+]|\d+\.)\s+/gm, "")
+    .replace(/(\*\*|__|==|~~|`|\*|_)/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// The sentences of "body" that link to the post, as safe HTML with the link text marked.
+function relQuotes(body, slug) {
+  return relQuotesRaw(body, slug).map(relQuoteHtml);
+}
+
+function relQuoteHtml(plain) {
+  return escapeHtml(plain).replace(/[\u0001\u27e6]/g, "<mark>").replace(/[\u0002\u27e7]/g, "</mark>");
+}
+
+// The sentences that link to a post, as plain text with the link text between \u27e6 and \u27e7.
+function relQuotesRaw(body, slug) {
+  const quotes = [];
+  const marked = String(body || "").replace(/\r/g, "");
+
+  marked.split(/\n\s*\n/).forEach(function (paragraph) {
+    let text = paragraph;
+    let hit = false;
+
+    relLinkPatterns(slug).forEach(function (pattern) {
+      text = text.replace(pattern.re, function (all, label) { hit = true; return "\u0001" + (label || slug) + "\u0002"; });
+    });
+
+    if (!hit) { return; }
+
+    // Split into sentences; keep the ones holding a marked link. Links never contain spaces, so URLs stay whole.
+    const sentences = text.split(/(?<=[.!?\u2026])\s+(?=[A-Z"\u201c(\u0001\[])/);
+
+    sentences.forEach(function (sentence) {
+      if (sentence.indexOf("\u0001") === -1) { return; }
+
+      let plain = relPlain(sentence);
+
+      if (plain.length > 240) {
+        const at = plain.indexOf("\u0001");
+        const from = Math.max(0, at - 110);
+
+        plain = (from > 0 ? "\u2026" : "") + plain.slice(from, from + 230) + (from + 230 < plain.length ? "\u2026" : "");
+      }
+
+      quotes.push(plain.replace(/\u0001/g, "\u27e6").replace(/\u0002/g, "\u27e7"));
+    });
+  });
+
+  return quotes.slice(0, 2);
+}
+
+const REL_STOP = new Set(("the and for that with this from have has had was were are but not you your they them their there then than what when which who how why can could would should will just about into over also very more most some such only other its our out one two all any been being his her she him its get got like make made use used using really much many even still too own same each both few those these here where while after before because through between during again further once off per via").split(" "));
+
+function relTokens(item) {
+  const text = (String(item.title) + " ").repeat(3) + (item.tags || []).join(" ").repeat(1).concat(" ").repeat(3) + " " + relPlain(item.body || "");
+  const words = text.toLowerCase().match(/[\p{L}][\p{L}\p{N}'-]{2,}/gu) || [];
+  const counts = {};
+
+  words.forEach(function (word) {
+    word = word.replace(/'s$/, "");
+
+    if (word.length > 4 && /s$/.test(word) && !/ss$/.test(word)) { word = word.slice(0, -1); }
+    if (REL_STOP.has(word) || word.length < 3) { return; }
+
+    counts[word] = (counts[word] || 0) + 1;
+  });
+
+  return counts;
+}
+
+// TF-IDF vectors for the posts, and cosine similarity between two of them.
+function relModel(posts) {
+  const docs = posts.map(function (item) { return { item: item, tf: relTokens(item) }; });
+  const df = {};
+
+  docs.forEach(function (doc) { Object.keys(doc.tf).forEach(function (term) { df[term] = (df[term] || 0) + 1; }); });
+
+  docs.forEach(function (doc) {
+    let norm = 0;
+
+    doc.vec = {};
+
+    Object.keys(doc.tf).forEach(function (term) {
+      const weight = (1 + Math.log(doc.tf[term])) * (Math.log((docs.length + 1) / (df[term] + 1)) + 1);
+
+      doc.vec[term] = weight;
+      norm += weight * weight;
+    });
+
+    doc.norm = Math.sqrt(norm) || 1;
+  });
+
+  return docs;
+}
+
+function relCompare(a, b) {
+  let dot = 0;
+  const shared = [];
+
+  Object.keys(a.vec).forEach(function (term) {
+    if (b.vec[term]) { dot += a.vec[term] * b.vec[term]; shared.push({ term: term, weight: a.vec[term] * b.vec[term] }); }
+  });
+
+  shared.sort(function (x, y) { return y.weight - x.weight; });
+
+  return { score: dot / (a.norm * b.norm), terms: shared.slice(0, 3).map(function (entry) { return entry.term; }) };
+}
+
+// How central each post is in the web of links between posts (PageRank).
+function relRanks(posts, linked) {
+  const n = posts.length;
+  const rank = {};
+  const out = {};
+
+  posts.forEach(function (post) { rank[post.id] = 1 / n; out[post.id] = posts.filter(function (other) { return other !== post && linked(post, other); }); });
+
+  for (let round = 0; round < 25; round += 1) {
+    const next = {};
+
+    posts.forEach(function (post) { next[post.id] = 0.15 / n; });
+    posts.forEach(function (post) {
+      const targets = out[post.id];
+
+      if (!targets.length) { posts.forEach(function (other) { next[other.id] += 0.85 * rank[post.id] / n; }); return; }
+
+      targets.forEach(function (other) { next[other.id] += 0.85 * rank[post.id] / targets.length; });
+    });
+    Object.assign(rank, next);
+  }
+
+  return rank;
+}
+
+function relOrdinal(n) { const v = n % 100; return n + (["th", "st", "nd", "rd"][(v - 20) % 10] || ["th", "st", "nd", "rd"][v] || "th"); }
+
+function relationsHtml(items, slug) {
+  const posts = items.filter(function (item) { return item.kind === "post"; });
+  const me = posts.filter(function (item) { return item.id === slug; })[0];
+
+  if (!me) { return ""; }
+
+  // Notes with published text take part in similarity too.
+  const docsAll = items.filter(function (item) { return item.kind === "post" || (item.kind === "note" && item.body); });
+  const href = function (item) { return escapeHtml(item.url); };
+
+  // Linked from: posts that link here (with the sentence), and notes that list this post.
+  const fromPosts = posts.filter(function (item) { return item !== me && relLinksTo(item.body, slug); });
+  const fromNotes = items.filter(function (item) { return item.kind === "note" && (item.posts || []).indexOf(slug) !== -1; });
+  const noteLinkedIds = {};
+
+  fromNotes.forEach(function (item) { noteLinkedIds[item.id] = true; });
+
+  // Notes this post links to: [[noteid|label]] or the note's address.
+  const outNotes = items.filter(function (item) { return item.kind === "note" && ((me.body || "").indexOf("[[" + item.id) !== -1 || (me.body || "").indexOf("/" + item.id + ")") !== -1); });
+
+  outNotes.forEach(function (item) { noteLinkedIds[item.id] = true; });
+
+  // Links out: other posts this one links to.
+  const outPosts = posts.filter(function (item) { return item !== me && relLinksTo(me.body, item.id); });
+  const linkedIds = {};
+
+  fromPosts.concat(outPosts).forEach(function (item) { linkedIds[item.id] = true; });
+
+  // Similar, but not linked either way.
+  const model = relModel(docsAll);
+  const mine = model.filter(function (doc) { return doc.item === me; })[0];
+  const similar = model.filter(function (doc) { return doc.item !== me && !linkedIds[doc.item.id] && !(doc.item.kind === "note" && noteLinkedIds[doc.item.id]); }).map(function (doc) {
+    const result = relCompare(mine, doc);
+    const sharedTags = doc.item.tags.filter(function (tag) { return me.tags.some(function (own) { return tagKey(own) === tagKey(tag); }); }).length;
+
+    return { item: doc.item, score: result.score + sharedTags * 0.03, terms: result.terms, pure: result.score };
+  }).filter(function (entry) { return entry.pure >= 0.07; }).sort(function (a, b) { return b.score - a.score; }).slice(0, 4);
+
+  const ranks = relRanks(posts, function (a, b) { return relLinksTo(a.body, b.id); });
+  const order = posts.slice().sort(function (a, b) { return ranks[b.id] - ranks[a.id]; });
+  const place = order.indexOf(me) + 1;
+  const words = relPlain(me.body).split(/\s+/).filter(Boolean).length;
+  const minutes = Math.max(1, Math.round(words / 200));
+  const day = function (value) { const d = new Date(value + "T00:00:00"); return isNaN(d.getTime()) ? value : d.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }); };
+  const facts = [
+    words.toLocaleString("en-US") + " words",
+    minutes + " min read",
+    me.date ? "created " + day(me.date) : "",
+    me.updated && me.updated !== me.date ? "revised " + day(me.updated) : "",
+    (outPosts.length + outNotes.length) + (outPosts.length + outNotes.length === 1 ? " link out" : " links out"),
+    "linked from " + (fromPosts.length + fromNotes.length),
+    fromPosts.length + outPosts.length > 0 && posts.length > 2 ? "importance " + relOrdinal(place) + " of " + posts.length : ""
+  ].filter(Boolean);
+
+  const citing = fromPosts.map(function (item) {
+    const quotes = relQuotes(item.body, slug);
+
+    return '<li><a href="' + href(item) + '">' + escapeHtml(item.title) + "</a>" + quotes.map(function (quote) { return '<blockquote class="rel-quote">' + quote + "</blockquote>"; }).join("") + "</li>";
+  }).concat(fromNotes.map(function (item) {
+    const quotes = (item.quotes && item.quotes[slug]) || [];
+
+    return '<li><a class="is-note" href="' + href(item) + '">' + escapeHtml(item.title) + '</a> <span class="rel-tag">note</span>' + quotes.slice(0, 2).map(function (quote) { return '<blockquote class="rel-quote">' + relQuoteHtml(quote) + "</blockquote>"; }).join("") + "</li>";
+  }));
+
+  return '<aside class="see-also">' +
+    (citing.length ? '<section class="rel-from"><h2 class="w-label">linked from</h2><ul class="rel-list">' + citing.join("") + "</ul></section>" : "") +
+    (similar.length ? '<section><h2 class="w-label">similar, not linked</h2><ul class="rel-list">' + similar.map(function (entry) {
+      return '<li><a' + (entry.item.kind === "note" ? ' class="is-note"' : "") + ' href="' + href(entry.item) + '">' + escapeHtml(entry.item.title) + "</a>" + (entry.item.kind === "note" ? ' <span class="rel-tag">note</span>' : "") + (entry.terms.length ? '<span class="rel-terms">' + escapeHtml(entry.terms.join(", ")) + "</span>" : "") + "</li>";
+    }).join("") + "</ul></section>" : "") +
+    '<section class="rel-meta"><h2 class="w-label">about this post</h2><p>' + facts.map(escapeHtml).join(" \u00b7 ") + "</p></section></aside>";
+}
+
+
+/* ==========================================================================
+   Search (Ctrl+K, or / when not typing). Searches the published posts and the notes index.
+   Operators:  tag:linux  folder:setup  type:thought  maturity:seedling  kind:note  in:title
+               before:2026-06-01  after:2026-01-01  "exact phrase"  -word
+   ========================================================================== */
+
+function kbarParse(text) {
+  const query = { terms: [], not: [], filters: [] };
+  const re = /(-?)(?:([a-z]+):)?(?:"([^"]*)"|(\S+))/gi;
+  let m;
+
+  while ((m = re.exec(text))) {
+    const negative = m[1] === "-";
+    const field = (m[2] || "").toLowerCase();
+    const value = (m[3] !== undefined ? m[3] : m[4] || "").toLowerCase();
+
+    if (!value) { continue; }
+
+    if (field && ["tag", "folder", "type", "maturity", "kind", "in", "before", "after"].indexOf(field) !== -1) {
+      query.filters.push({ field: field, value: value, negative: negative });
+    } else {
+      const word = field ? field + ":" + value : value;
+
+      (negative ? query.not : query.terms).push(word);
+    }
+  }
+
+  return query;
+}
+
+function kbarPlain(item) {
+  if (item._plain === undefined) { item._plain = relPlain(item.body || "") ; }
+
+  return item._plain;
+}
+
+function kbarRun(items, text) {
+  const q = kbarParse(text);
+  const titleOnly = q.filters.some(function (f) { return f.field === "in" && f.value === "title"; });
+
+  if (!q.terms.length && !q.not.length && !q.filters.length) { return null; }
+
+  const out = [];
+
+  items.forEach(function (item) {
+    const title = (item.title + " " + (item.aliases || []).join(" ")).toLowerCase();
+    const tags = (item.tags || []).join(" ").toLowerCase();
+    const path = (item.path || []).join("/").toLowerCase();
+    const body = titleOnly ? "" : kbarPlain(item).toLowerCase();
+    const hay = title + " \n" + tags + " \n" + path + " \n" + body;
+
+    for (let i = 0; i < q.filters.length; i += 1) {
+      const f = q.filters[i];
+      let ok = true;
+
+      if (f.field === "tag") { ok = (item.tags || []).some(function (tag) { return tagWithin(tag, f.value); }); }
+      else if (f.field === "folder") { ok = path.indexOf(f.value) !== -1; }
+      else if (f.field === "type") { ok = f.value === "unsorted" ? !item.type : item.type === f.value; }
+      else if (f.field === "maturity") { ok = item.maturity === f.value; }
+      else if (f.field === "kind") { ok = item.kind === f.value; }
+      else if (f.field === "before") { ok = !!item.date && String(item.date) < f.value; }
+      else if (f.field === "after") { ok = !!item.date && String(item.date) > f.value; }
+
+      if (f.field !== "in" && ok === f.negative) { return; }
+    }
+
+    if (q.not.some(function (word) { return hay.indexOf(word) !== -1; })) { return; }
+
+    let score = 1;
+
+    for (let i = 0; i < q.terms.length; i += 1) {
+      const term = q.terms[i];
+
+      if (hay.indexOf(term) === -1) { return; }
+
+      if (title.indexOf(term) !== -1) { score += title.indexOf(term) === 0 ? 15 : 10; }
+      if (tags.indexOf(term) !== -1) { score += 6; }
+      if (path.indexOf(term) !== -1) { score += 3; }
+
+      if (body) { score += Math.min(5, body.split(term).length - 1); }
+    }
+
+    out.push({ item: item, score: score });
+  });
+
+  out.sort(function (a, b) { return b.score - a.score || String(b.item.date).localeCompare(String(a.item.date)); });
+
+  return { results: out, terms: q.terms };
+}
+
+function kbarSnippet(item, terms) {
+  const plain = kbarPlain(item) || item.excerpt || "";
+
+  if (!plain) { return ""; }
+
+  const low = plain.toLowerCase();
+  let at = -1;
+
+  for (let i = 0; i < terms.length && at === -1; i += 1) { at = low.indexOf(terms[i]); }
+
+  const from = Math.max(0, (at === -1 ? 0 : at) - 50);
+  let piece = (from > 0 ? "\u2026" : "") + plain.slice(from, from + 150) + (from + 150 < plain.length ? "\u2026" : "");
+  let html = escapeHtml(piece);
+
+  terms.forEach(function (term) {
+    html = html.replace(new RegExp("(" + relEscapeRegex(escapeHtml(term)) + ")", "ig"), "<mark>$1</mark>");
+  });
+
+  return html;
+}
+
+(function () {
+  let box = null;
+  let items = [];
+  let shown = [];
+  let active = 0;
+  let loaded = false;
+
+  function build() {
+    box = document.createElement("div");
+    box.className = "kbar";
+    box.hidden = true;
+    box.innerHTML = '<div class="kbar-back" data-close></div><div class="kbar-panel" role="dialog" aria-label="Search">' +
+      '<input class="kbar-input" type="search" placeholder="Search posts and notes" autocomplete="off" spellcheck="false">' +
+      '<ul class="kbar-list"></ul>' +
+      '<p class="kbar-help">tag: folder: type: maturity: kind:note in:title before:2026-06-01 after: "phrase" -word</p></div>';
+    document.body.appendChild(box);
+
+    const input = box.querySelector(".kbar-input");
+
+    input.addEventListener("input", draw);
+    box.addEventListener("click", function (event) {
+      if (event.target.closest("[data-close]")) { close(); }
+      else if (event.target.closest("a")) { close(); }
+    });
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        active = Math.max(0, Math.min(shown.length - 1, active + (event.key === "ArrowDown" ? 1 : -1)));
+        mark();
+      } else if (event.key === "Enter" && shown[active]) {
+        event.preventDefault();
+        const link = box.querySelectorAll(".kbar-list a")[active];
+
+        if (link) { link.click(); }
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+      }
+    });
+  }
+
+  function mark() {
+    box.querySelectorAll(".kbar-list li").forEach(function (li, index) {
+      li.classList.toggle("is-on", index === active);
+
+      if (index === active) { li.scrollIntoView({ block: "nearest" }); }
+    });
+  }
+
+  function draw() {
+    const text = box.querySelector(".kbar-input").value;
+    const list = box.querySelector(".kbar-list");
+    const found = kbarRun(items, text);
+    let terms = [];
+
+    active = 0;
+
+    if (!found) {
+      shown = items.slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 8).map(function (item) { return { item: item }; });
+    } else {
+      shown = found.results.slice(0, 20);
+      terms = found.terms;
+    }
+
+    list.innerHTML = !loaded ? '<li class="kbar-empty">Loading…</li>' : shown.length ? shown.map(function (entry) {
+      const item = entry.item;
+      const info = typeInfo(item.type);
+      const meta = [item.kind === "note" ? "note" : info ? info.one : "", item.path.join(" / "), item.date ? folderDateShort(item.date) : ""].filter(Boolean).join(" \u00b7 ");
+
+      return '<li><a href="' + escapeHtml(item.url) + '"><span class="kbar-title">' + escapeHtml(item.title) + '</span><span class="kbar-meta">' + escapeHtml(meta) + "</span>" +
+        (found ? '<span class="kbar-snip">' + kbarSnippet(item, terms) + "</span>" : "") + "</a></li>";
+    }).join("") : '<li class="kbar-empty">Nothing found.</li>';
+
+    mark();
+  }
+
+  function folderDateShort(value) {
+    const d = new Date(value + "T00:00:00");
+
+    return isNaN(d.getTime()) ? String(value) : d.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+  }
+
+  function open() {
+    if (!box) { build(); }
+
+    box.hidden = false;
+    document.body.classList.add("kbar-open");
+
+    const input = box.querySelector(".kbar-input");
+
+    input.value = "";
+    input.focus();
+    draw();
+
+    if (!loaded) {
+      libraryLoad().then(function (list) { items = list; loaded = true; if (!box.hidden) { draw(); } });
+    }
+  }
+
+  function close() {
+    if (box) { box.hidden = true; }
+
+    document.body.classList.remove("kbar-open");
+  }
+
+  document.addEventListener("keydown", function (event) {
+    const target = event.target;
+    const typing = target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
+    const key = (event.key || "").toLowerCase();
+
+    if (document.body.classList.contains("is-editor") && !(box && !box.hidden)) { return; }
+
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && key === "k") {
+      event.preventDefault();
+
+      if (box && !box.hidden) { close(); } else { open(); }
+    } else if (key === "/" && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      open();
+    } else if (key === "escape" && box && !box.hidden) {
+      close();
+    }
+  });
+
+  document.addEventListener("click", function (event) {
+    if (event.target.closest("[data-kbar]")) {
+      event.preventDefault();
+      open();
+    }
+  });
+})();

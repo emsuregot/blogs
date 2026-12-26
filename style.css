@@ -3635,3 +3635,44 @@ mark:not([class]) { --hl: var(--accent); }
 /* Engraving banner on the home page: the white of the picture disappears into the page */
 .about-home .ah-banner { display: block; width: 100%; height: auto; margin: -.4rem 0 .2rem; mix-blend-mode: multiply; pointer-events: none; user-select: none; }
 :root[data-theme="dark"] .about-home .ah-banner { filter: invert(1); mix-blend-mode: screen; opacity: .85; }
+
+/* Backlinks with quotes, similar posts, post facts */
+.see-also .rel-list li { margin: 0 0 12px; }
+.rel-quote { margin: 4px 0 0; padding: 0 0 0 .8rem; border-left: 2px solid var(--line, rgba(128,128,128,.35)); color: var(--muted); font-size: .88em; line-height: 1.5; }
+.rel-quote mark { background: transparent; color: var(--accent); font-weight: 600; }
+.rel-terms, .rel-tag { display: block; color: var(--muted); font: 400 .7rem var(--mono, "Fira Code", monospace); letter-spacing: .02em; margin-top: 2px; }
+.rel-tag { display: inline; }
+.see-also .rel-meta { grid-column: 1 / -1; }
+.see-also .rel-meta p { margin: 0; color: var(--muted); font: 400 .74rem/1.7 var(--mono, "Fira Code", monospace); }
+.rel-quote mark { padding: 0; margin: 0; }
+
+/* Search (Ctrl+K) */
+.kbar { position: fixed; inset: 0; z-index: 9000; display: flex; justify-content: center; align-items: flex-start; padding: 12vh 1rem 1rem; }
+.kbar[hidden] { display: none; }
+.kbar-back { position: absolute; inset: 0; background: rgba(0,0,0,.35); backdrop-filter: blur(2px); }
+.kbar-panel { position: relative; width: min(640px, 100%); max-height: 70vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); border: 1px solid var(--line, rgba(128,128,128,.35)); border-radius: 10px; box-shadow: 0 18px 60px rgba(0,0,0,.28); overflow: hidden; }
+.kbar-input { width: 100%; box-sizing: border-box; padding: .95rem 1.1rem; font: inherit; font-size: 1.05rem; color: inherit; background: transparent; border: 0; border-bottom: 1px solid var(--line, rgba(128,128,128,.3)); outline: none; }
+.kbar-list { list-style: none; margin: 0; padding: .3rem; overflow-y: auto; }
+.kbar-list li a { display: block; padding: .5rem .75rem; border-radius: 6px; text-decoration: none; color: inherit; border: 0; }
+.kbar-list li.is-on a, .kbar-list li a:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.kbar-title { display: block; font-family: var(--head-font, "Noto Serif", serif); font-weight: 600; color: var(--accent); }
+.kbar-meta { display: block; font: 400 .7rem var(--mono, "Fira Code", monospace); color: var(--muted); margin-top: 1px; }
+.kbar-snip { display: block; font-size: .85rem; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+.kbar-snip mark { background: transparent; color: var(--accent); font-weight: 600; padding: 0; }
+.kbar-empty { padding: .8rem .9rem; color: var(--muted); }
+.kbar-help { margin: 0; padding: .5rem .9rem; font: 400 .68rem var(--mono, "Fira Code", monospace); color: var(--muted); border-top: 1px solid var(--line, rgba(128,128,128,.3)); }
+
+/* Garden */
+.gd-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: .8rem; margin: .4rem 0 1rem; }
+.gd-stat b { display: block; font: 600 1.7rem var(--head-font, "Noto Serif", serif); }
+.gd-stat span { font: 400 .72rem var(--mono, "Fira Code", monospace); color: var(--muted); }
+.gd-actions { display: flex; flex-wrap: wrap; gap: 1.2rem; margin: 0 0 1rem; font-size: .92em; }
+.gd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 2.4rem; }
+.gd-bars, .gd-list { list-style: none; margin: 0; padding: 0; }
+.gd-bars li { display: grid; grid-template-columns: 7.5rem 1fr 2rem; gap: .6rem; align-items: center; margin: .28rem 0; font-size: .88em; }
+.gd-label { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gd-bar { height: 6px; background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 3px; overflow: hidden; }
+.gd-bar i { display: block; height: 100%; background: var(--accent); }
+.gd-num { font: 400 .75rem var(--mono, "Fira Code", monospace); color: var(--muted); text-align: right; }
+.gd-list li { display: flex; justify-content: space-between; gap: 1rem; margin: .3rem 0; }
+.gd-note { font: 400 .72rem var(--mono, "Fira Code", monospace); color: var(--muted); white-space: nowrap; }

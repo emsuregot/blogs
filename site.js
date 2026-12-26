@@ -1535,7 +1535,7 @@ function applyPageApp() {
     folderPath.slice(0, -1).forEach(function (name, index) { trail.push({ label: name, href: libHref(folderPath.slice(0, index + 1)) }); });
   }
 
-  if (current === "type" || current === "tag" || current === "tags" || current === "types") {
+  if (current === "type" || current === "tag" || current === "tags" || current === "types" || current === "garden") {
     trail.push({ label: "Library", href: libHref([]) });
   }
 
@@ -3565,8 +3565,25 @@ function noteParse(text) {
   return { meta: meta, body: body.replace(/^\n/, "") };
 }
 
+// "a, b", "[a, b]" or "#a #b" become a clean list.
+function noteList(value) {
+  return (Array.isArray(value) ? value : String(value || "").replace(/^\[|\]$/g, "").split(/[,\n]/)).map(function (item) { return String(item).trim().replace(/^["']|["']$/g, "").replace(/^#/, "").trim(); }).filter(Boolean);
+}
+
 function noteSerialize(note) {
   const head = ["title: " + JSON.stringify(note.title || "Untitled"), "date: " + note.date];
+
+  if (note.updated && note.updated !== note.date) {
+    head.push("updated: " + note.updated);
+  }
+
+  if (noteList(note.tags).length) {
+    head.push("tags: [" + noteList(note.tags).map(function (tag) { return JSON.stringify(tag); }).join(", ") + "]");
+  }
+
+  if (noteList(note.aliases).length) {
+    head.push("aliases: [" + noteList(note.aliases).map(function (tag) { return JSON.stringify(tag); }).join(", ") + "]");
+  }
 
   if (note.folder) {
     head.push("folder: " + JSON.stringify(note.folder));
@@ -3592,7 +3609,8 @@ function noteResolve(target) {
   const lower = wanted.toLowerCase();
 
   return editorNotes.filter(function (note) { return note.id === wanted; })[0] ||
-    editorNotes.filter(function (note) { return note.title.trim().toLowerCase() === lower; })[0] || null;
+    editorNotes.filter(function (note) { return note.title.trim().toLowerCase() === lower; })[0] ||
+    editorNotes.filter(function (note) { return noteList(note.aliases).some(function (alias) { return alias.toLowerCase() === lower; }); })[0] || null;
 }
 
 // Used by the writing format: null means "there is no such note", undefined means "can't tell".
@@ -3641,28 +3659,64 @@ function cleanFolder(text) {
   return String(text || "").replace(/[\r\n"\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
 }
 
+// The text of a note as visitors read it: no code blocks, pictures or markup.
+function notePublicText(body) {
+  return relPlain(String(body || "").replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g, " ").replace(/^---+$/gm, " ")).slice(0, 30000);
+}
+
+function noteHeadings(body) {
+  const out = [];
+
+  String(body || "").replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g, "").split("\n").forEach(function (line) {
+    const m = line.match(/^(#{1,6})\s+(.+?)\s*#*\s*$/);
+
+    if (m) { out.push({ level: m[1].length, text: relPlain(m[2]) }); }
+  });
+
+  return out;
+}
+
 function notesIndexJson() {
   const listed = editorNotes.filter(function (note) { return note.folder; });
 
   return JSON.stringify({
+    version: 2,
     notes: listed.map(function (note) {
       const links = [];
       const posts = [];
 
       noteTargets(note.body).forEach(function (target) {
         if (/^post:/i.test(target)) {
-          posts.push(target.slice(5).replace(/\|.*$/, ""));
+          const slug = target.slice(5).replace(/\|.*$/, "");
+
+          if (posts.indexOf(slug) === -1) { posts.push(slug); }
           return;
         }
 
-        const found = noteResolve(target);
+        const found = noteResolve(target.replace(/#.*$/, ""));
 
         if (found && found.id !== note.id && links.indexOf(found.id) === -1) {
           links.push(found.id);
         }
       });
 
-      return { id: note.id, title: note.title, folder: note.folder, date: note.date, links: links, posts: posts };
+      // The sentences in which this note links to a post, so the post can quote them.
+      const quotes = {};
+
+      posts.forEach(function (slug) {
+        const found = relQuotesRaw(note.body, slug);
+
+        if (found.length) { quotes[slug] = found; }
+      });
+
+      const text = notePublicText(note.body);
+
+      return {
+        id: note.id, title: note.title, aliases: noteList(note.aliases), folder: note.folder, tags: noteList(note.tags),
+        date: note.date, updated: note.updated || note.date, excerpt: text.length > 180 ? text.slice(0, 180).replace(/\s+\S*$/, "") + "\u2026" : text,
+        headings: noteHeadings(note.body), words: text ? text.split(/\s+/).length : 0, text: text,
+        links: links, posts: posts, quotes: quotes, url: notesAddress() + note.id
+      };
     })
   }, null, 1) + "\n";
 }
@@ -3691,7 +3745,7 @@ async function fetchNotes() {
     const full = await githubRequest(settings, "GET", file.path);
     const note = noteParse(fromBase64(full.content));
 
-    return { id: file.name.replace(/\.md$/, ""), sha: full.sha, title: note.meta.title || "Untitled", folder: note.meta.folder || "", date: note.meta.date || "", time: note.meta.time || "", body: note.body };
+    return { id: file.name.replace(/\.md$/, ""), sha: full.sha, title: note.meta.title || "Untitled", folder: note.meta.folder || "", date: note.meta.date || "", updated: note.meta.updated || "", tags: noteList(note.meta.tags).join(", "), aliases: noteList(note.meta.aliases).join(", "), time: note.meta.time || "", body: note.body };
   }));
 
   list.sort(function (a, b) { return entryStamp(b) < entryStamp(a) ? -1 : entryStamp(b) > entryStamp(a) ? 1 : 0; });
@@ -4165,6 +4219,8 @@ function setupNotesPane(env) {
   const time = $("n-time");
   const slug = $("n-slug");
   const folder = $("n-folder");
+  const nTags = $("n-tags");
+  const nAliases = $("n-aliases");
   const body = $("n-body");
 
   setTimeout(function () { attachLinkSuggest(body, "", null); }, 0);
@@ -4346,6 +4402,8 @@ function setupNotesPane(env) {
     body.value = "";
     slug.value = "";
     folder.value = "";
+    nTags.value = "";
+    nAliases.value = "";
     slug.disabled = false;
     date.value = todayLocal();
     time.value = nowTime();
@@ -4374,6 +4432,8 @@ function setupNotesPane(env) {
     slug.value = note.id;
     slug.disabled = true;
     folder.value = note.folder || "";
+    nTags.value = note.tags || "";
+    nAliases.value = note.aliases || "";
     dirty = false;
     say("");
     showLink();
@@ -4420,14 +4480,16 @@ function setupNotesPane(env) {
     say("Saving…");
 
     try {
+      // Saving an older note again records the day it was revised.
+      const revised = current && (date.value || todayLocal()) < todayLocal() ? todayLocal() : "";
       const result = await githubRequest(settings, "PUT", "n/" + id + ".md", {
         message: (current ? "Note (edit): " : "Note: ") + name,
-        content: toBase64(noteSerialize({ title: name, folder: cleanFolder(folder.value), date: date.value || todayLocal(), time: time.value, body: fixed })),
+        content: toBase64(noteSerialize({ title: name, folder: cleanFolder(folder.value), date: date.value || todayLocal(), updated: revised, tags: nTags.value, aliases: nAliases.value, time: time.value, body: fixed })),
         branch: settings.branch,
         sha: current ? current.sha : undefined
       });
 
-      const entry = { id: id, sha: result.content.sha, title: name, folder: cleanFolder(folder.value), date: date.value || todayLocal(), time: time.value, body: fixed };
+      const entry = { id: id, sha: result.content.sha, title: name, folder: cleanFolder(folder.value), date: date.value || todayLocal(), updated: revised, tags: noteList(nTags.value).join(", "), aliases: noteList(nAliases.value).join(", "), time: time.value, body: fixed };
       const at = editorNotes.findIndex(function (note) { return note.id === id; });
 
       if (at === -1) {
@@ -4716,7 +4778,7 @@ function setupNotesPane(env) {
 
   /* ---------- Wiring ---------- */
 
-  [title, date, time, body, slug, folder].forEach(function (field) { field.addEventListener("input", changed); });
+  [title, date, time, body, slug, folder, nTags, nAliases].forEach(function (field) { field.addEventListener("input", changed); });
   saveButton.addEventListener("click", save);
   $("n-delete").addEventListener("click", remove);
   $("n-new").addEventListener("click", blank);
@@ -5055,6 +5117,10 @@ function renderEditor() {
           </div>
           <label class="ed-folder">Folder (shows on the notes index; leave empty to keep this note unlisted) <input id="n-folder" type="text" list="n-folders" autocomplete="off" placeholder="e.g. Cameras"></label>
           <datalist id="n-folders"></datalist>
+          <div class="field-row">
+            <label>Tags (separated by commas, / for sub-tags) <input id="n-tags" type="text" autocomplete="off"></label>
+            <label>Other names (aliases, separated by commas) <input id="n-aliases" type="text" autocomplete="off"></label>
+          </div>
         </details>
         <p class="slug-hint" id="n-address"></p>
         <div class="editor-grid" id="n-split">
@@ -6639,6 +6705,9 @@ function handleRoute() {
       renderWriting(category);
       setActiveLink(category ? "writing/" + category.slug : "writing");
     }
+  } else if (page === "garden") {
+    renderGarden();
+    setActiveLink("writing");
   } else if (page === "types") {
     renderTypes();
     setActiveLink("writing");
@@ -7393,5 +7462,106 @@ function renderTags(wanted) {
     holder.innerHTML = '<p class="fl-meta"><span>' + hits.length + (hits.length === 1 ? " piece" : " pieces") + '</span> <a href="' + escapeHtml(libTagsHref()) + '">All tags</a></p>' + subs +
       (relatedKeys.length ? '<h2 class="fl-sub">Often together with</h2><ul class="tag-chips">' + relatedKeys.map(function (tag) { return '<li><a href="' + escapeHtml(libTagsHref(wanted.concat([tag]))) + '">+ #' + escapeHtml(tag) + " <i>" + related[tag] + "</i></a></li>"; }).join("") + "</ul>" : "") +
       (hits.length ? typeRowsHtml(hits) : "<p>Nothing carries all of these tags.</p>");
+  });
+}
+
+
+/* ==========================================================================
+   Garden: #/garden. Numbers and lists worked out from what is published.
+   ========================================================================== */
+
+function gardenBars(rows, total) {
+  return '<ul class="gd-bars">' + rows.map(function (row) {
+    return '<li><span class="gd-label">' + escapeHtml(row.label) + '</span><span class="gd-bar"><i style="width:' + Math.max(2, Math.round(row.count / Math.max(1, total) * 100)) + '%"></i></span><span class="gd-num">' + row.count + "</span></li>";
+  }).join("") + "</ul>";
+}
+
+function gardenList(items, extra) {
+  return '<ul class="gd-list">' + items.map(function (item) {
+    return '<li><a href="' + escapeHtml(item.url) + '">' + escapeHtml(item.title) + "</a>" + (extra ? '<span class="gd-note">' + escapeHtml(extra(item)) + "</span>" : "") + "</li>";
+  }).join("") + "</ul>";
+}
+
+function renderGarden() {
+  show('<h1 class="view-title">Garden</h1><div class="fl-intro"><p>The state of everything published here, worked out from the posts and notes themselves. <a href="#" data-kbar>Search</a> with Ctrl K.</p></div><div id="fl-body"><p class="muted">Loading…</p></div>');
+  setTitle("Garden");
+
+  libraryLoad().then(function (items) {
+    const holder = document.getElementById("fl-body");
+
+    if (!holder) { return; }
+
+    const posts = items.filter(function (item) { return item.kind === "post"; });
+    const notes = items.filter(function (item) { return item.kind === "note"; });
+    const words = items.reduce(function (sum, item) { return sum + (item.kind === "note" ? item.words || 0 : relPlain(item.body).split(/\s+/).filter(Boolean).length); }, 0);
+    const tagSet = {};
+
+    items.forEach(function (item) { item.tags.forEach(function (tag) { tagSet[tagKey(tag)] = true; }); });
+
+    const folders = {};
+
+    items.forEach(function (item) { for (let i = 1; i <= item.path.length; i += 1) { folders[item.path.slice(0, i).join("/").toLowerCase()] = true; } });
+
+    const typeRows = contentTypeList().map(function (type) { return { label: type.label, count: items.filter(function (item) { return item.type === type.key; }).length }; });
+    const unsorted = items.filter(function (item) { return !item.type; }).length;
+
+    if (unsorted) { typeRows.push({ label: "Unsorted", count: unsorted }); }
+
+    const matRows = MATURITY_STAGES.map(function (stage) { return { label: stage.glyph + " " + stage.label, count: posts.filter(function (item) { return item.maturity === stage.key; }).length }; });
+    const unset = posts.filter(function (item) { return !item.maturity; }).length;
+
+    if (unset) { matRows.push({ label: "not set", count: unset }); }
+
+    // Posts per month, the last 12 months.
+    const months = [];
+    const now = new Date();
+
+    for (let i = 11; i >= 0; i -= 1) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+
+      months.push({ label: d.toLocaleDateString("en-US", { month: "short", year: "2-digit" }), count: items.filter(function (item) { return String(item.date).slice(0, 7) === key; }).length });
+    }
+
+    const topTags = tagTree(items).children.slice(0, 12);
+    const ranks = relRanks(posts, function (a, b) { return relLinksTo(a.body, b.id); });
+    const incoming = {};
+    const outgoing = {};
+
+    posts.forEach(function (a) { posts.forEach(function (b) { if (a !== b && relLinksTo(a.body, b.id)) { outgoing[a.id] = (outgoing[a.id] || 0) + 1; incoming[b.id] = (incoming[b.id] || 0) + 1; } }); });
+    notes.forEach(function (note) { (note.posts || []).forEach(function (slug) { incoming[slug] = (incoming[slug] || 0) + 1; }); });
+
+    const linkedPosts = posts.filter(function (item) { return incoming[item.id] || outgoing[item.id]; });
+    const central = linkedPosts.slice().sort(function (a, b) { return ranks[b.id] - ranks[a.id]; }).slice(0, 5);
+    const orphans = posts.filter(function (item) { return !incoming[item.id] && !outgoing[item.id]; });
+    const seedlings = posts.filter(function (item) { return item.maturity === "seedling"; }).sort(function (a, b) { return String(a.updated).localeCompare(String(b.updated)); }).slice(0, 5);
+    const revised = posts.filter(function (item) { return item.updated && item.updated !== item.date; }).sort(function (a, b) { return String(b.updated).localeCompare(String(a.updated)); }).slice(0, 5);
+    const stat = function (n, label) { return '<div class="gd-stat"><b>' + n.toLocaleString("en-US") + "</b><span>" + label + "</span></div>"; };
+    const section = function (title, body) { return body ? '<section class="gd-sec"><h2 class="fl-sub">' + title + "</h2>" + body + "</section>" : ""; };
+
+    holder.innerHTML = '<div class="gd-stats">' + stat(posts.length, "posts") + stat(notes.length, "notes") + stat(words, "words") + stat(Object.keys(tagSet).length, "tags") + stat(Object.keys(folders).length, "folders") + stat(linkedPosts.length, "linked posts") + "</div>" +
+      '<p class="gd-actions"><a href="#" data-random>Surprise me</a>' + (seedlings.length ? ' <a href="#" data-random="seedling">Random seedling</a>' : "") + ' <a href="' + escapeHtml(libTypeHref("unsorted")) + '">Unsorted</a> <a href="' + escapeHtml(libTagsHref()) + '">All tags</a></p>' +
+      '<div class="gd-grid">' +
+      section("By type", gardenBars(typeRows, items.length)) +
+      section("By maturity", gardenBars(matRows, posts.length)) +
+      section("Written per month", gardenBars(months, Math.max.apply(null, months.map(function (m) { return m.count; })))) +
+      section("Top tags", topTags.length ? '<ul class="tag-chips">' + topTags.map(function (node) { return '<li><a href="' + escapeHtml(libTagsHref([node.name])) + '">#' + escapeHtml(node.name) + " <i>" + node.count + "</i></a></li>"; }).join("") + "</ul>" : "") +
+      section("Most central", central.length ? gardenList(central, function (item) { return (incoming[item.id] || 0) + " in, " + (outgoing[item.id] || 0) + " out"; }) : "") +
+      section("Seedlings to tend", gardenList(seedlings, function (item) { return "since " + folderDate(item.date); })) +
+      section("Recently revised", gardenList(revised, function (item) { return folderDate(item.updated); })) +
+      section("Not linked to anything", orphans.length ? gardenList(orphans.slice(0, 8)) : "") +
+      "</div>";
+
+    holder.addEventListener("click", function (event) {
+      const link = event.target.closest("[data-random]");
+
+      if (!link) { return; }
+
+      event.preventDefault();
+
+      const pool = link.dataset.random ? posts.filter(function (item) { return item.maturity === link.dataset.random; }) : posts;
+
+      if (pool.length) { window.location.href = pool[Math.floor(Math.random() * pool.length)].url; }
+    });
   });
 }
