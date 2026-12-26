@@ -1,5 +1,17 @@
 [
  {
+  "date": "2026-12-26T22:50:04+05:30",
+  "message": "Remove plain-text drafts"
+ },
+ {
+  "date": "2026-12-26T22:50:01+05:30",
+  "message": "Save drafts (encrypted)"
+ },
+ {
+  "date": "2026-12-26T16:02:14Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-26T21:29:29+05:30",
   "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
  },
@@ -1186,17 +1198,5 @@
  {
   "date": "2026-12-12T08:55:57+05:30",
   "message": "updated a friend's avatar"
- },
- {
-  "date": "2026-12-12T03:07:59Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-12T08:37:46+05:30",
-  "message": "Delete post: graphs-test"
- },
- {
-  "date": "2026-12-12T08:37:42+05:30",
-  "message": "Update sitemap"
  }
 ]
