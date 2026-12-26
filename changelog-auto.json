@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-26T23:02:26+05:30",
+  "message": "Save drafts (encrypted)"
+ },
+ {
+  "date": "2026-12-26T17:20:16Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-26T22:50:04+05:30",
   "message": "Remove plain-text drafts"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-12T03:26:14Z",
   "message": "Update site data"
- },
- {
-  "date": "2026-12-12T08:56:03+05:30",
-  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-12-12T08:55:57+05:30",
-  "message": "updated a friend's avatar"
  }
 ]
