@@ -867,7 +867,7 @@ const sheets = {
 const homeAbout = `
 
 ---
-Hi, my name is Juman Deep Bharati, although I've spent a considerable amount of my life on the internet going by Jeff. I'm an 18-year-old high school student from India, currently studying Mathematics, Physics and Chemistry. I'm still figuring out what I'd like to pursue academically, somewhere around Computer Science, Artificial Intelligence and Data Science, with an equally unreasonable affection for literature, history and cinema.
+Hi, my name is Juman, although I've spent a considerable amount of my life on the internet going by Jeff. I'm an 18-year-old high school student from India, currently studying Mathematics, Physics and Chemistry. I'm still figuring out what I'd like to pursue academically, somewhere around Computer Science, Artificial Intelligence and Data Science, with an equally unreasonable affection for literature, history and cinema.
 
 I'm particularly interested in how people make decisions and how seemingly insignificant choices alter the course of an individual's life. There's something fascinating about the sheer number of lives a person could potentially live, each separated by a series of decisions, circumstances and encounters, some of which we barely acknowledge at the time. I often wonder how much of who we become is deliberate, how much is ==circumstantial==, and how much of it we could have predicted had we understood ourselves a little better. This extends into my relatively recent interest in neuroscience, philosophy and human behaviour. I'm particularly curious about the origins of my own interests, considering I have very little understanding of how I develop half of them in the first place.
 
