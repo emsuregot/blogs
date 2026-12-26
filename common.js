@@ -2482,6 +2482,32 @@ function finishPostApp(article) {
         return post.slug && post.slug !== slug && ((post.body || "").indexOf("posts/" + slug + ".html") !== -1 || (post.body || "").indexOf("[[post:" + slug) !== -1);
       });
 
+      // At the end of the post: "see also" (posts on the same subject) and "linked from" (posts that link here).
+      (function () {
+        const mine = tagsOf(me || {});
+        const related = list.filter(function (post) {
+          return post.slug && post.slug !== slug && citing.indexOf(post) === -1;
+        }).map(function (post) {
+          const shared = tagsOf(post).filter(function (tag) { return mine.indexOf(tag) !== -1; }).length;
+          const score = shared * 2 + (me && me.category && post.category === me.category ? 1 : 0);
+
+          return { post: post, score: score };
+        }).filter(function (entry) { return entry.score > 0; }).sort(function (a, b) {
+          return b.score - a.score || String(b.post.date).localeCompare(String(a.post.date));
+        }).slice(0, 4).map(function (entry) { return entry.post; });
+
+        const link = function (post) { return '<li><a href="' + siteRoot + "posts/" + escapeHtml(post.slug) + '.html">' + escapeHtml(post.title || post.slug) + "</a></li>"; };
+
+        if ((!related.length && !citing.length) || article.querySelector(".see-also")) { return; }
+
+        const block = '<aside class="see-also">' +
+          (related.length ? '<section><h2 class="w-label">see also</h2><ul>' + related.map(link).join("") + "</ul></section>" : "") +
+          (citing.length ? '<section><h2 class="w-label">linked from</h2><ul>' + citing.map(link).join("") + "</ul></section>" : "") + "</aside>";
+        const anchor = article.querySelector(".share, .comments, .newsletter");
+
+        if (anchor) { anchor.insertAdjacentHTML("beforebegin", block); } else { article.insertAdjacentHTML("beforeend", block); }
+      })();
+
       if (citing.length) {
         right.insertAdjacentHTML("afterbegin", '<nav class="pa-cited" aria-label="Cited in"><h2 class="side-label">cited in</h2><ul>' + citing.map(function (post) {
           return '<li><a href="' + siteRoot + "posts/" + escapeHtml(post.slug) + '.html">' + escapeHtml(post.title || post.slug) + "</a></li>";
@@ -2886,4 +2912,199 @@ if (typeof pond === "undefined" || pond !== false) {
   }, true);
 
   window.addEventListener("hashchange", close);
+})();
+
+
+/* ==========================================================================
+   Link previews: hover a link to one of your other posts or notes and a small card fades in
+   with its title, a picture if it has one and the first lines. Works on touch-free screens only.
+   ========================================================================== */
+(function () {
+  if (!window.matchMedia || !window.matchMedia("(hover: hover)").matches) { return; }
+
+  const cache = {};
+  let card = null;
+  let showTimer = 0;
+  let hideTimer = 0;
+  let current = null;
+
+  function esc(text) {
+    return String(text).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; });
+  }
+
+  // What a link points to: {kind, url, key} or null
+  function target(a) {
+    const raw = a.getAttribute("href") || "";
+
+    if (a.classList.contains("fn-ref")) {
+      const li = document.getElementById(raw.slice(1));
+
+      return li ? { kind: "fn", key: "fn:" + a.id, li: li, n: a.textContent } : null;
+    }
+
+    if (!raw || raw.charAt(0) === "#" || /^(mailto|tel|javascript):/i.test(raw) || a.classList.contains("no-peek") || a.closest(".imgview, .images, nav.hp-nav, .pa-crumbs")) { return null; }
+
+    let url;
+
+    try { url = new URL(a.href, location.href); } catch (error) { return null; }
+
+    if (url.origin === location.origin && /\/posts\/[^/]+\.html$/.test(url.pathname) && url.pathname !== location.pathname) {
+      return { kind: "post", url: url.href.split("#")[0], key: url.pathname };
+    }
+
+    let notes = "";
+
+    try { notes = typeof notesSite === "string" && notesSite ? new URL(notesSite).origin : "https://notes.jeffnet.blog"; } catch (error) { notes = "https://notes.jeffnet.blog"; }
+
+    const id = url.origin === notes ? url.pathname.replace(/^\/+|\/+$/g, "").replace(/\.html$/, "") : "";
+
+    if (id && /^[A-Za-z0-9_-]+$/.test(id) && id !== "index") {
+      return { kind: "note", url: notes + "/n/" + id + ".md", key: notes + "/" + id };
+    }
+
+    return null;
+  }
+
+  function clip(text, n) {
+    text = String(text).replace(/\s+/g, " ").trim();
+
+    return text.length > n ? text.slice(0, n).replace(/\s+\S*$/, "") + "…" : text;
+  }
+
+  function fromPost(html, base) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const art = doc.querySelector(".article, article") || doc.body;
+    const title = (art.querySelector("h1") || doc.querySelector("title") || {}).textContent || "";
+    const meta = (art.querySelector(".meta") || {}).textContent || "";
+    const paras = Array.prototype.slice.call(art.querySelectorAll("p")).filter(function (p) { return !p.closest(".meta, .post-links, .comments, .newsletter, .share, .toc") && p.textContent.trim().length > 30; });
+    const img = Array.prototype.slice.call(art.querySelectorAll("img")).filter(function (i) { return !i.classList.contains("web-button") && !i.closest(".share"); })[0];
+    let src = img ? img.getAttribute("src") : "";
+
+    if (src) { try { src = new URL(src, base).href; } catch (error) { src = ""; } }
+
+    return { label: "post", title: title.trim(), meta: clip(meta.replace(/·.*$/, ""), 40), image: src, text: clip(paras.slice(0, 3).map(function (p) { return p.textContent; }).join(" "), 420) };
+  }
+
+  function fromNote(md, id) {
+    let body = String(md).replace(/\r\n?/g, "\n");
+    const fm = body.match(/^---\n([\s\S]*?)\n---\n?/);
+    const meta = {};
+
+    if (fm) {
+      fm[1].split("\n").forEach(function (line) { const kv = line.match(/^(\w+):\s*(.*)$/); if (kv) { meta[kv[1]] = kv[2].replace(/^"(.*)"$/, "$1"); } });
+      body = body.slice(fm[0].length);
+    }
+
+    const image = (body.match(/!\[[^\]]*\]\(([^)\s]+)/) || [])[1] || "";
+    const text = body
+      .replace(/```[\s\S]*?```/g, " ").replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, "$2")
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^#{1,6}\s*/gm, "").replace(/^>\s?/gm, "").replace(/[*_`=~]+/g, "").replace(/^\s*[-+]\s+/gm, "");
+
+    return { label: "note" + (meta.folder ? " · " + meta.folder : ""), title: meta.title || "Untitled", meta: meta.date || "", image: /^https?:|^\//.test(image) ? (image.charAt(0) === "/" ? new URL(id.key).origin + image : image) : "", text: clip(text, 420) };
+  }
+
+  function load(t) {
+    if (t.kind === "fn") {
+      return Promise.resolve({ label: "note " + t.n, title: "", meta: "", image: "", text: clip(t.li.textContent.replace(/\u21a9/g, ""), 700) });
+    }
+
+    if (cache[t.key]) { return cache[t.key]; }
+
+    cache[t.key] = fetch(t.url).then(function (r) { if (!r.ok) { throw new Error("missing"); } return r.text(); })
+      .then(function (text) { return t.kind === "post" ? fromPost(text, t.url) : fromNote(text, t); })
+      .catch(function () { delete cache[t.key]; return null; });
+
+    return cache[t.key];
+  }
+
+  function ensure() {
+    if (card) { return card; }
+
+    document.body.insertAdjacentHTML("beforeend", '<div class="linkpeek" role="tooltip" aria-hidden="true"></div>');
+    card = document.querySelector(".linkpeek");
+    card.addEventListener("mouseenter", function () { clearTimeout(hideTimer); });
+    card.addEventListener("mouseleave", hide);
+
+    return card;
+  }
+
+  function place(a) {
+    const box = a.getBoundingClientRect();
+    const w = card.offsetWidth;
+    const h = card.offsetHeight;
+    let left = Math.max(12, Math.min(box.left, window.innerWidth - w - 12));
+    let top = box.bottom + 10;
+
+    if (top + h > window.innerHeight - 10 && box.top - h - 10 > 10) { top = box.top - h - 10; }
+
+    card.style.left = left + window.scrollX + "px";
+    card.style.top = top + window.scrollY + "px";
+  }
+
+  function show(a, t) {
+    load(t).then(function (data) {
+      if (!data || current !== a) { return; }
+
+      ensure().innerHTML =
+        (data.image ? '<div class="linkpeek-img" style="background-image:url(\'' + esc(data.image).replace(/'/g, "%27") + '\')"></div>' : "") +
+        '<div class="linkpeek-body"><div class="linkpeek-label">' + esc(data.label) + (data.meta ? " · " + esc(data.meta) : "") + "</div>" +
+        (data.title ? '<div class="linkpeek-title">' + esc(data.title) + "</div>" : "") +
+        (data.text ? '<p class="linkpeek-text">' + esc(data.text) + "</p>" : "") + "</div>";
+
+      card.style.visibility = "hidden";
+      card.classList.add("is-on");
+      place(a);
+      card.style.visibility = "";
+      card.setAttribute("aria-hidden", "false");
+    });
+  }
+
+  function hide() {
+    clearTimeout(showTimer);
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(function () {
+      current = null;
+
+      if (card) { card.classList.remove("is-on"); card.setAttribute("aria-hidden", "true"); }
+    }, 160);
+  }
+
+  document.addEventListener("mouseover", function (event) {
+    const a = event.target.closest && event.target.closest("a[href]");
+
+    if (!a) { return; }
+
+    const t = target(a);
+
+    if (!t || a === current) { clearTimeout(hideTimer); return; }
+
+    clearTimeout(hideTimer);
+    clearTimeout(showTimer);
+    current = a;
+    showTimer = setTimeout(function () { show(a, t); }, 320);
+  });
+
+  document.addEventListener("mouseout", function (event) {
+    const a = event.target.closest && event.target.closest("a[href]");
+
+    if (a && a === current) { hide(); }
+  });
+
+  document.addEventListener("click", function (event) {
+    const jump = event.target.closest && event.target.closest("a.fn-ref, a.fn-back");
+
+    if (jump) {
+      const to = document.getElementById((jump.getAttribute("href") || "").slice(1));
+
+      if (to) {
+        event.preventDefault();
+        to.scrollIntoView({ block: "center", behavior: "smooth" });
+        to.classList.add("fn-flash");
+        setTimeout(function () { to.classList.remove("fn-flash"); }, 1600);
+      }
+    }
+  });
+
+  document.addEventListener("click", function () { clearTimeout(showTimer); if (card) { card.classList.remove("is-on"); } current = null; });
+  window.addEventListener("hashchange", function () { current = null; if (card) { card.classList.remove("is-on"); } });
 })();

@@ -54,6 +54,9 @@ function noteLinkHtml(target, label) {
 }
 
 // Handles links, images, bold, italic, code and bare web addresses inside a line.
+// Footnotes: [^1] in the text, and a line "[^1]: the note" anywhere in the post.
+let footnotes = { defs: {}, order: [] };
+
 function renderInline(text) {
   const saved = [];
 
@@ -64,6 +67,19 @@ function renderInline(text) {
   }
 
   let result = text;
+
+  // [^1]: a footnote mark that points to the References list
+  result = result.replace(/\[\^([^\]\s]+)\]/g, function (match, name) {
+    if (!Object.prototype.hasOwnProperty.call(footnotes.defs, name)) { return match; }
+
+    let n = footnotes.order.indexOf(name) + 1;
+
+    if (!n) { footnotes.order.push(name); n = footnotes.order.length; }
+
+    const id = slugify(name) || String(n);
+
+    return keep('<sup class="fn"><a class="fn-ref" id="fnref-' + id + '" href="#fn-' + id + '" aria-label="Note ' + n + '">[' + n + "]</a></sup>");
+  });
 
   // ![caption](link)
   result = result.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (match, alt, url) {
@@ -309,7 +325,15 @@ function renderTable(lines) {
 }
 
 function renderMarkdown(source) {
-  const lines = String(source).replace(/\r\n?/g, "\n").trim().split("\n");
+  footnotes = { defs: {}, order: [] };
+
+  // Take the footnote lines out first, so the marks in the text know their notes.
+  const body = String(source).replace(/\r\n?/g, "\n").replace(/^\[\^([^\]\s]+)\]:[ \t]*(.*(?:\n(?:[ \t]+\S.*))*)$/gm, function (match, name, text) {
+    footnotes.defs[name] = text.replace(/\n[ \t]+/g, " ").trim();
+
+    return "";
+  });
+  const lines = body.trim().split("\n");
   const out = [];
   let i = 0;
 
@@ -431,7 +455,18 @@ function renderMarkdown(source) {
       i += 1;
     }
 
-    out.push("<p>" + paragraph.map(renderInline).join("<br>") + "</p>");
+    const whole = paragraph.join(" ");
+    const isAside = /^\([^()]*\)$/.test(whole) || /^\(\([\s\S]+\)\)$/.test(whole);
+
+    out.push((isAside ? '<p class="aside">' : "<p>") + paragraph.map(function (line) { return renderInline(isAside ? line.replace(/^\(\(([\s\S]*)\)\)$/, "($1)") : line); }).join("<br>") + "</p>");
+  }
+
+  if (footnotes.order.length) {
+    out.push('<section class="footnotes"><h2>References</h2><ol>' + footnotes.order.map(function (name) {
+      const id = slugify(name) || "";
+
+      return '<li id="fn-' + id + '">' + renderInline(footnotes.defs[name]) + ' <a class="fn-back" href="#fnref-' + id + '" aria-label="Back to the text">\u21a9</a></li>';
+    }).join("") + "</ol></section>");
   }
 
   return out.join("\n");
