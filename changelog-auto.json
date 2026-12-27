@@ -1,5 +1,17 @@
 [
  {
+  "date": "2026-12-27T21:47:53+05:30",
+  "message": "Update JEFFNET digital garden"
+ },
+ {
+  "date": "2026-12-27T21:45:33+05:30",
+  "message": "lightweight digital garden ecosystem"
+ },
+ {
+  "date": "2026-12-27T11:00:13Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-27T16:29:50+05:30",
   "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
  },
@@ -1185,18 +1197,6 @@
  },
  {
   "date": "2026-12-15T03:35:26Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-15T09:05:18+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-15T09:05:16+05:30",
-  "message": "Publish: The philosophy of Lying"
- },
- {
-  "date": "2026-12-15T03:35:09Z",
   "message": "Update site data"
  }
 ]
