@@ -269,6 +269,10 @@ I think that's what I want more than anything. I don't want to outsource my atte
     title: "Jeffnet - Discord [info]",
     date: "2026-12-06",
     category: "articles",
+    folder: "project/guide",
+    type: "project",
+    maturity: "seedling",
+    updated: "2026-12-27",
     time: "10:20",
     cover: "https://sm.ign.com/ign_in/guide/w/what-is-di/what-is-discord-what-is-stream-attenuation_g3a7.jpg",
     body: `
