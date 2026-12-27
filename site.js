@@ -2676,97 +2676,289 @@ function graphPageOn() {
   return !(typeof graphPage !== "undefined" && graphPage === false);
 }
 
+function graphPrefsLoad(change) {
+  let prefs = { color: "type", size: "links", orphans: true, similar: false, threshold: 0.2, repulsion: 1400, distance: 80, gravity: 0.004 };
+
+  try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem("global-graph") || "{}")); } catch (error) { /* private mode */ }
+
+  if (change) {
+    Object.assign(prefs, change);
+
+    try { localStorage.setItem("global-graph", JSON.stringify(prefs)); } catch (error) { /* ignore */ }
+  }
+
+  return prefs;
+}
+
+const GRAPH_TYPE_COLORS = { blog: "#d9822b", writing: "#8a5cc2", thought: "#2f9e8f", note: "#4f6df0", project: "#c94f6d", library: "#7a9a2f", photography: "#c2a02f", "": "#8a8a8a" };
+const GRAPH_MATURITY_COLORS = { seedling: "#7a9a2f", budding: "#d9a52b", evergreen: "#2f7d4f", archived: "#8a8a8a", "": "#b0b0b0" };
+
+function graphColorOf(item, mode) {
+  if (mode === "maturity") { return GRAPH_MATURITY_COLORS[item.maturity || ""] || "#b0b0b0"; }
+
+  if (mode === "folder") {
+    const name = item.path && item.path.length ? item.path[0] : "";
+    let h = 0;
+
+    for (let i = 0; i < name.length; i += 1) { h = (h * 31 + name.charCodeAt(i)) % 360; }
+
+    return name ? "hsl(" + h + ",52%,50%)" : "#8a8a8a";
+  }
+
+  return GRAPH_TYPE_COLORS[item.kind === "note" ? "note" : (item.type || "")] || "#8a8a8a";
+}
+
 function renderGraphPage() {
   show('<h1 class="view-title">Graph</h1>' +
-    '<p class="pg-note">Posts are squares, notes are dots, lines are links between them. Drag a dot, click one to open it. Hold Ctrl and scroll to zoom.</p>' +
-    '<canvas id="site-graph" class="pg-canvas site-graph"></canvas>');
+    '<div class="gx">' +
+    '<div class="gx-bar">' +
+    '<input type="search" class="gx-search" placeholder="Find a title" aria-label="Find a title">' +
+    '<select class="gx-type" aria-label="Type"><option value="">all types</option></select>' +
+    '<select class="gx-folder" aria-label="Folder"><option value="">all folders</option></select>' +
+    '<select class="gx-tag" aria-label="Tag"><option value="">all tags</option></select>' +
+    '<label class="gx-date">from <input type="date" class="gx-from"></label><label class="gx-date">to <input type="date" class="gx-to"></label>' +
+    '<label class="gx-pick">colour <select class="gx-color"><option value="type">type</option><option value="maturity">maturity</option><option value="folder">folder</option></select></label>' +
+    '<label class="gx-pick">size <select class="gx-size"><option value="links">links</option><option value="words">length</option><option value="flat">equal</option></select></label>' +
+    '<label class="gx-check"><input type="checkbox" class="gx-orphans" checked> orphans</label>' +
+    '<label class="gx-check"><input type="checkbox" class="gx-similar"> similar</label>' +
+    '<label class="gx-pick gx-thr" hidden>min <input type="range" class="gx-threshold" min="0.1" max="0.6" step="0.05"></label>' +
+    '<span class="gx-tools"><button type="button" class="gx-btn gx-phys-btn" aria-expanded="false">physics</button><button type="button" class="gx-btn gx-reset">reset</button><button type="button" class="gx-btn gx-full">fullscreen</button></span>' +
+    '</div>' +
+    '<div class="gx-phys" hidden>' +
+    '<label>repel <input type="range" data-phys="repulsion" min="200" max="4000" step="100"></label>' +
+    '<label>distance <input type="range" data-phys="distance" min="30" max="200" step="5"></label>' +
+    '<label>centre pull <input type="range" data-phys="gravity" min="0" max="0.02" step="0.001"></label>' +
+    '<button type="button" class="gx-btn gx-phys-reset">defaults</button></div>' +
+    '<canvas id="site-graph" class="pg-canvas site-graph"></canvas>' +
+    '<p class="gx-info" aria-live="polite"></p><p class="gx-legend"></p>' +
+    '<p class="pg-note">Posts are squares, notes are dots. Solid lines are links (thicker when both link to each other), dashed lines are similar wording. Drag a dot, click one to open it. Hold Ctrl and scroll to zoom.</p>' +
+    '</div>');
 
   setTitle("Graph");
 
-  const posts = livePosts();
-  const nodes = [];
-  const byKey = {};
-  const edges = [];
-  const seen = {};
+  const root = document.querySelector(".gx");
+  const $ = function (sel) { return root.querySelector(sel); };
+  const prefs = graphPrefsLoad();
 
-  function connect(a, b) {
-    const id = a < b ? a + "|" + b : b + "|" + a;
+  $(".gx-color").value = prefs.color;
+  $(".gx-size").value = prefs.size;
+  $(".gx-orphans").checked = prefs.orphans;
+  $(".gx-similar").checked = prefs.similar;
+  $(".gx-threshold").value = prefs.threshold;
+  $(".gx-thr").hidden = !prefs.similar;
+  Array.prototype.forEach.call(root.querySelectorAll("[data-phys]"), function (input) { input.value = prefs[input.dataset.phys]; });
 
-    if (a !== b && byKey[a] && byKey[b] && !seen[id]) {
-      seen[id] = true;
-      edges.push({ a: byKey[a], b: byKey[b] });
-      byKey[a].degree += 1;
-      byKey[b].degree += 1;
+  const canvas = $("#site-graph");
+  const graph = createGraph({
+    canvas: canvas,
+    zoomWithKey: true,
+    arrows: false,
+    search: $(".gx-search"),
+    loose: $(".gx-orphans"),
+    info: null,
+    physics: { repulsion: prefs.repulsion, distance: prefs.distance, gravity: prefs.gravity },
+    open: function (node) {
+      if (node.url) {
+        if (/^https?:/i.test(node.url) && node.url.indexOf(location.origin) !== 0) { window.location.href = node.url; } else { window.location.href = node.url; }
+      }
     }
-  }
-
-  posts.forEach(function (post) {
-    const node = { key: "p:" + post.slug, kind: "post", label: (post.title || "").trim() || "Untitled", url: "posts/" + encodeURIComponent(post.slug) + ".html", degree: 1, body: post.body || "" };
-
-    nodes.push(node);
-    byKey[node.key] = node;
   });
 
-  function link(from, target) {
-    if (/^post:/i.test(target)) {
-      connect(from.key, "p:" + target.slice(5));
-    } else {
-      connect(from.key, "n:" + target);
-    }
+  let items = [];
+  let model = null;
+  let sim = null;
+  let simKey = "";
+
+  function fill(select, values, label) {
+    select.innerHTML = '<option value="">' + label + "</option>" + values.map(function (v) { return '<option value="' + escapeHtml(v) + '">' + escapeHtml(v) + "</option>"; }).join("");
   }
 
-  function links(node) {
-    const pattern = /\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/g;
-    let match;
+  function similarEdges(visible, threshold) {
+    const key = visible.map(function (i) { return i.key; }).join(",") + "|" + threshold;
 
-    while ((match = pattern.exec(node.body || ""))) {
-      link(node, match[1].trim());
-    }
+    if (key === simKey && sim) { return sim; }
 
-    const pages = /posts\/([a-z0-9-]+)\.html/gi;
+    simKey = key;
+    sim = [];
 
-    while ((match = pages.exec(node.body || ""))) {
-      connect(node.key, "p:" + match[1]);
-    }
-  }
+    if (visible.length > 1200) { return null; }
 
-  function draw() {
-    nodes.forEach(links);
+    const docs = relModel(visible.map(function (item) { return { key: item.key, title: item.title, body: item.body, tags: item.tags, excerpt: item.excerpt }; }));
+    const best = {};
 
-    const canvas = document.getElementById("site-graph");
+    for (let i = 0; i < docs.length; i += 1) {
+      for (let j = i + 1; j < docs.length; j += 1) {
+        const score = relCompare(docs[i], docs[j]).score;
 
-    if (!canvas) { return; }
-
-    createGraph({
-      canvas: canvas,
-      zoomWithKey: true,
-      open: function (node) {
-        if (node.url) {
-          if (/^https?:/i.test(node.url)) { window.open(node.url, "_blank", "noopener"); } else { window.location.href = node.url; }
+        if (score >= threshold) {
+          (best[i] = best[i] || []).push({ to: j, score: score });
+          (best[j] = best[j] || []).push({ to: i, score: score });
         }
       }
-    }).setData({ nodes: nodes, edges: edges });
+    }
+
+    const seen = {};
+
+    Object.keys(best).forEach(function (i) {
+      best[i].sort(function (x, y) { return y.score - x.score; }).slice(0, 3).forEach(function (hit) {
+        const id = Math.min(i, hit.to) + "|" + Math.max(i, hit.to);
+
+        if (!seen[id]) { seen[id] = true; sim.push({ a: visible[i].key, b: visible[hit.to].key, score: hit.score }); }
+      });
+    });
+
+    return sim;
   }
 
-  // Notes that sit in a folder (the notes site lists them in notes.json).
-  fetch(notesAddress() + "notes.json", { cache: "no-cache" })
-    .then(function (response) { return response.ok ? response.json() : { notes: [] }; })
-    .catch(function () { return { notes: [] }; })
-    .then(function (data) {
-      (Array.isArray(data.notes) ? data.notes : []).forEach(function (note) {
-        const node = { key: "n:" + note.id, kind: "note", label: note.title || "Untitled", url: notesAddress() + note.id, degree: 1, body: "" };
+  function build() {
+    const type = $(".gx-type").value;
+    const folder = $(".gx-folder").value;
+    const tag = $(".gx-tag").value;
+    const from = $(".gx-from").value;
+    const to = $(".gx-to").value;
+    const color = $(".gx-color").value;
+    const size = $(".gx-size").value;
+    const visible = items.filter(function (item) {
+      const day = String(item.date || "").slice(0, 10);
 
-        nodes.push(node);
-        byKey[node.key] = node;
-      });
-
-      (data.notes || []).forEach(function (note) {
-        (note.links || []).forEach(function (id) { connect("n:" + note.id, "n:" + id); });
-        (note.posts || []).forEach(function (slug) { connect("n:" + note.id, "p:" + slug); });
-      });
-
-      draw();
+      return (!type || (item.kind === "note" ? "note" : (item.type || "none")) === type) &&
+        (!folder || (item.path && item.path[0] === folder) || (folder === "(none)" && !(item.path && item.path.length))) &&
+        (!tag || (item.tags || []).some(function (t) { return tagWithin(t, tag); })) &&
+        (!from || (day && day >= from)) && (!to || (day && day <= to));
     });
+    const byKey = {};
+    const nodes = visible.map(function (item) {
+      const node = { key: item.key, kind: item.kind === "post" ? "post" : "note", label: item.title, url: item.url, degree: 0, color: graphColorOf(item, color), item: item };
+
+      byKey[item.key] = node;
+
+      return node;
+    });
+    const edges = [];
+
+    nodes.forEach(function (node) {
+      Object.keys(model.out[node.key] || {}).forEach(function (target) {
+        if (!byKey[target]) { return; }
+
+        const mutual = model.out[target] && model.out[target][node.key];
+
+        if (mutual && node.key > target) { return; }
+
+        edges.push({ a: node, b: byKey[target], w: mutual ? 0.6 : 0.2 });
+        node.degree += 1;
+        byKey[target].degree += 1;
+      });
+    });
+
+    let note = "";
+
+    if ($(".gx-similar").checked) {
+      const found = similarEdges(visible, Number($(".gx-threshold").value));
+
+      if (found === null) {
+        note = " Similar-wording lines need 1,200 dots or fewer: narrow the filters.";
+      } else {
+        found.forEach(function (hit) {
+          edges.push({ a: byKey[hit.a], b: byKey[hit.b], dashed: true, w: hit.score * 2 });
+          byKey[hit.a].degree += 1;
+          byKey[hit.b].degree += 1;
+        });
+      }
+    }
+
+    nodes.forEach(function (node) {
+      node.size = size === "flat" ? 6 : size === "words" ? 4 + 1.6 * Math.sqrt(Math.min(4000, node.item.words || String(node.item.body || "").split(/\s+/).length) / 40) : 0;
+    });
+
+    graph.setData({ nodes: nodes, edges: edges });
+
+    const orphans = nodes.filter(function (n) { return n.degree === 0; }).length;
+    const shownCount = $(".gx-orphans").checked ? nodes.length : nodes.length - orphans;
+
+    $(".gx-info").textContent = shownCount + " shown of " + items.length + ", " + edges.length + (edges.length === 1 ? " line" : " lines") + ", " + orphans + " with no connections" + (items.length - nodes.length ? ", " + (items.length - nodes.length) + " filtered out" : "") + "." + note;
+
+    // Legend of the colours in use.
+    const counts = {};
+
+    nodes.forEach(function (n) { counts[n.color] = counts[n.color] || { n: 0, label: "" }; counts[n.color].n += 1; counts[n.color].label = counts[n.color].label || (color === "type" ? (n.item.kind === "note" ? "note" : (n.item.type || "unsorted")) : color === "maturity" ? (n.item.maturity || "none") : (n.item.path && n.item.path[0]) || "no folder"); });
+    $(".gx-legend").innerHTML = Object.keys(counts).slice(0, 14).map(function (c) { return '<span><i style="background:' + c + '"></i>' + escapeHtml(counts[c].label) + " " + counts[c].n + "</span>"; }).join("");
+  }
+
+  function saveAndBuild() {
+    graphPrefsLoad({ color: $(".gx-color").value, size: $(".gx-size").value, orphans: $(".gx-orphans").checked, similar: $(".gx-similar").checked, threshold: Number($(".gx-threshold").value) });
+    $(".gx-thr").hidden = !$(".gx-similar").checked;
+    build();
+  }
+
+  Array.prototype.forEach.call(root.querySelectorAll(".gx-type, .gx-folder, .gx-tag, .gx-from, .gx-to, .gx-color, .gx-size, .gx-similar, .gx-threshold"), function (el) {
+    el.addEventListener(el.type === "range" ? "change" : "input", saveAndBuild);
+  });
+  $(".gx-orphans").addEventListener("change", function () { graphPrefsLoad({ orphans: this.checked }); setTimeout(build, 0); });
+
+  root.addEventListener("click", function (event) {
+    const button = event.target.closest && event.target.closest("button");
+
+    if (!button) { return; }
+
+    if (button.classList.contains("gx-reset")) {
+      Array.prototype.forEach.call(root.querySelectorAll(".gx-type, .gx-folder, .gx-tag, .gx-from, .gx-to, .gx-search"), function (el) { el.value = ""; });
+      $(".gx-orphans").checked = true;
+      saveAndBuild();
+      graph.refit();
+    } else if (button.classList.contains("gx-full")) {
+      const on = !root.classList.contains("is-full");
+
+      root.classList.toggle("is-full", on);
+      document.body.classList.toggle("lg-open", on);
+      button.textContent = on ? "exit" : "fullscreen";
+      graph.refit();
+    } else if (button.classList.contains("gx-phys-btn")) {
+      const box = $(".gx-phys");
+
+      box.hidden = !box.hidden;
+      button.setAttribute("aria-expanded", String(!box.hidden));
+    } else if (button.classList.contains("gx-phys-reset")) {
+      const d = { repulsion: 1400, distance: 80, gravity: 0.004 };
+
+      Object.assign(graph.physics, d);
+      graphPrefsLoad(d);
+      Array.prototype.forEach.call(root.querySelectorAll("[data-phys]"), function (input) { input.value = d[input.dataset.phys]; });
+      graph.reheat();
+    }
+  });
+
+  Array.prototype.forEach.call(root.querySelectorAll("[data-phys]"), function (input) {
+    input.addEventListener("input", function () {
+      graph.physics[input.dataset.phys] = Number(input.value);
+      graphPrefsLoad((function (o) { o[input.dataset.phys] = Number(input.value); return o; })({}));
+      graph.reheat();
+    });
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && root.classList.contains("is-full")) { $(".gx-full").click(); }
+  });
+
+  // Only published posts and notes (drafts and unlisted notes never reach the library).
+  libraryLoad().then(function (list) {
+    items = list;
+    model = libLinkMap(items);
+
+    const types = {};
+    const folders = {};
+    const tags = {};
+
+    items.forEach(function (item) {
+      types[item.kind === "note" ? "note" : (item.type || "none")] = true;
+      folders[item.path && item.path.length ? item.path[0] : "(none)"] = true;
+      (item.tags || []).forEach(function (t) { tags[t.split("/")[0]] = true; (function (parts) { for (let i = 1; i <= parts.length; i += 1) { tags[parts.slice(0, i).join("/")] = true; } })(t.split("/")); });
+    });
+
+    fill($(".gx-type"), Object.keys(types).sort(), "all types");
+    fill($(".gx-folder"), Object.keys(folders).sort(), "all folders");
+    fill($(".gx-tag"), Object.keys(tags).sort(), "all tags");
+    build();
+  });
 }
 
 function renderProjects() {
