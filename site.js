@@ -17,40 +17,224 @@ function notesAddress() {
   return typeof notesSite === "string" && notesSite.trim() ? notesSite.trim().replace(/\/*$/, "/") : "https://notes.jeffnet.blog/";
 }
 
-// [[post:address|words]] links to another post of this blog.
-function postLinkHtml(target, label) {
-  const slug = target.replace(/^post:/, "").replace(/[^a-z0-9-]/gi, "");
-  const found = typeof window.postResolver === "function" ? window.postResolver(slug) : undefined;
+/* Wiki-links, the way Obsidian writes them:
+     [[Title]]  [[Title|words]]  [[Title#Heading]]  [[Title#Heading|words]]  [[#Heading]]  ![[Title]]  ![[Title#Heading]]
+   A title can also be an alias, a link name (note id), post:address, or Folder/Title when two articles share a title.
+   When a note is saved they are rewritten to the permanent form ([[abc123#Heading|words]]), so renaming never breaks them. */
+function wikiParse(raw) {
+  let target = String(raw);
+  let label = "";
+  const bar = target.indexOf("|");
 
-  if (found === null) {
-    return '<span class="wiki-missing" title="No post with this address">' + escapeHtml(label || slug) + "</span>";
+  if (bar !== -1) { label = target.slice(bar + 1).trim(); target = target.slice(0, bar); }
+
+  let heading = "";
+  const hash = target.indexOf("#");
+
+  // "C#" is a title, not a heading link: a heading needs some text after the #.
+  if (hash !== -1 && target.slice(hash + 1).trim()) { heading = target.slice(hash + 1).trim(); target = target.slice(0, hash); }
+
+  return { target: target.trim(), heading: heading, label: label };
+}
+
+// What each article offers to a link: notes (when the editor has them) and this blog's posts.
+function wikiSources() {
+  const notes = typeof editorNotes !== "undefined" && editorNotesLoaded ? editorNotes.map(function (note) {
+    return { kind: "note", id: note.id, title: String(note.title || "").trim(), aliases: noteList(note.aliases), folder: note.folder || "", body: note.body || "" };
+  }) : [];
+  let list = [];
+
+  if (typeof window.wikiPosts === "function") {
+    list = window.wikiPosts();
+  } else if (typeof posts !== "undefined" && Array.isArray(posts)) {
+    list = posts.filter(function (post) { return post.slug && !post.draft; }).map(function (post) {
+      return { slug: post.slug, title: post.title, folder: post.folder || "", body: post.body || "", type: post.type || "" };
+    });
   }
 
-  return linkHtml(label || (found ? found.title : "") || slug, "/posts/" + slug + ".html", true);
+  return notes.concat(list.map(function (post) {
+    return { kind: "post", id: post.slug, title: String(post.title || "").trim(), aliases: [], folder: post.folder || "", body: post.body || "", type: post.type || "" };
+  }));
+}
+
+function wikiHeadings(body) {
+  return typeof noteHeadings === "function" ? noteHeadings(body) : [];
+}
+
+// Looks a link target up. status: ok, ambiguous, missing, unknown (notes not loaded yet, so it can't be checked).
+function wikiLookup(rawTarget) {
+  const text = String(rawTarget || "").trim();
+  const all = wikiSources();
+  const lower = text.toLowerCase();
+
+  if (/^post:/i.test(text)) {
+    const slug = text.slice(5).trim();
+    const post = all.filter(function (item) { return item.kind === "post" && item.id === slug; })[0];
+
+    if (post) { return { status: "ok", item: post }; }
+
+    const peek = typeof window.postResolver === "function" ? window.postResolver(slug) : undefined;
+
+    return peek === null || (peek === undefined && all.some(function (item) { return item.kind === "post"; })) ? { status: "missing" } : { status: "unknown", id: slug, kind: "post" };
+  }
+
+  const byId = all.filter(function (item) { return item.id === text; });
+
+  if (byId.length === 1) { return { status: "ok", item: byId[0] }; }
+
+  // Folder/Title: pick the article of that title inside that folder.
+  let wantedFolder = "";
+  let wantedTitle = lower;
+  const slash = text.lastIndexOf("/");
+
+  if (slash > 0) { wantedFolder = text.slice(0, slash).trim().toLowerCase(); wantedTitle = text.slice(slash + 1).trim().toLowerCase(); }
+
+  const found = all.filter(function (item) {
+    const names = [item.title.toLowerCase()].concat(item.aliases.map(function (alias) { return alias.toLowerCase(); }));
+
+    if (names.indexOf(wantedTitle) === -1) { return false; }
+
+    return !wantedFolder || String(item.folder || "").toLowerCase().replace(/\/+$/, "").endsWith(wantedFolder);
+  });
+
+  if (found.length === 1) { return { status: "ok", item: found[0] }; }
+  if (found.length > 1) { return { status: "ambiguous", candidates: found }; }
+
+  return !editorNotesLoaded && /^[a-z0-9_-]{4,}$/i.test(text) ? { status: "unknown", id: text, kind: "note" } : { status: "missing" };
+}
+
+function wikiHref(kind, id, heading) {
+  const slug = heading ? "#" + slugify(heading) : "";
+
+  return kind === "post" ? "/posts/" + id + ".html" + slug : notesAddress() + id + slug;
+}
+
+// One [[...]] link as HTML. "embed" is for a ![[...]] that sits inside a line of text: it becomes a plain link.
+function wikiLinkHtml(raw) {
+  const part = wikiParse(raw);
+
+  // [[#Heading]]: a jump inside this page.
+  if (!part.target && part.heading) {
+    return '<a class="wikilink wiki-jump" href="#' + escapeHtml(slugify(part.heading)) + '" data-jump="' + escapeHtml(slugify(part.heading)) + '">' + escapeHtml(part.label || part.heading) + "</a>";
+  }
+
+  const result = wikiLookup(part.target);
+
+  if (result.status === "ambiguous") {
+    return '<span class="wiki-missing wiki-ambiguous" title="Several articles are called this. Write Folder/Title, or pick one from the list when you type [[">' + escapeHtml(part.label || part.target) + "</span>";
+  }
+
+  if (result.status === "missing") {
+    return '<span class="wiki-missing" title="No article with this name">' + escapeHtml(part.label || part.target) + "</span>";
+  }
+
+  const kind = result.status === "ok" ? result.item.kind : result.kind;
+  const id = result.status === "ok" ? result.item.id : result.id.replace(/[^a-zA-Z0-9_-]/g, "");
+  const title = result.status === "ok" ? result.item.title : "";
+  const words = part.label || ((title || (kind === "post" ? id : "note")) + (part.heading ? " \u203a " + part.heading : ""));
+  const html = linkHtml(words, wikiHref(kind, id, part.heading), true);
+
+  // The heading has to exist in the article it points at.
+  if (part.heading && result.status === "ok" && result.item.body && !wikiHeadings(result.item.body).some(function (h) { return slugify(h.text) === slugify(part.heading); })) {
+    return html.replace("<a ", '<a data-badheading="1" title="No heading called ' + escapeHtml(part.heading) + ' in this article" ');
+  }
+
+  return html;
+}
+
+// [[post:address|words]] kept for older code paths.
+function postLinkHtml(target, label) {
+  return wikiLinkHtml(target + (label ? "|" + label : ""));
 }
 
 function noteLinkHtml(target, label) {
-  if (/^post:/i.test(target)) {
-    return postLinkHtml(target, label);
+  return wikiLinkHtml(target + (label ? "|" + label : ""));
+}
+
+// A heading's address on the page: its words, made safe, and numbered if another heading has the same words.
+function headingId(markup) {
+  const plain = String(markup).replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[*_`~=]/g, "");
+  const base = slugify(plain) || "section";
+  let id = base;
+  let number = 2;
+
+  while (mdState.used[id]) { id = base + "-" + number; number += 1; }
+
+  mdState.used[id] = true;
+
+  return mdState.prefix + id;
+}
+
+// The part of a markdown text under one heading, up to the next heading of the same or a higher level.
+function markdownSection(body, heading) {
+  const lines = String(body || "").replace(/\r\n?/g, "\n").split("\n");
+  const wanted = slugify(heading);
+  let start = -1;
+  let level = 0;
+  let fenced = false;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    if (/^\s*(```|~~~)/.test(lines[i])) { fenced = !fenced; continue; }
+    if (fenced) { continue; }
+
+    const m = lines[i].match(/^(#{1,6})\s+(.+?)\s*#*\s*$/);
+
+    if (!m) { continue; }
+
+    if (start === -1 && slugify(relPlain(m[2])) === wanted) { start = i + 1; level = m[1].length; continue; }
+
+    if (start !== -1 && m[1].length <= level) { return lines.slice(start, i).join("\n").trim(); }
   }
 
-  const name = target.replace(/^note:/, "");
-  const found = typeof window.noteResolver === "function" ? window.noteResolver(name) : undefined;
+  return start === -1 ? null : lines.slice(start).join("\n").trim();
+}
 
-  if (found === null) {
-    // A post with this title? Then it is a post link (it gets its address when you publish).
-    const post = typeof window.postFinder === "function" ? window.postFinder(name, true) : null;
+const EMBED_DEPTH = 3;
 
-    if (post) {
-      return postLinkHtml("post:" + post.slug, label || post.title);
-    }
+// ![[...]]: the other article, drawn inside this one. An article is never drawn inside itself, and nesting stops after a few levels.
+function embedHtml(raw) {
+  const part = wikiParse(raw);
+  const label = part.heading ? part.target + " \u203a " + part.heading : part.target;
+  const missing = function (text, why) { return '<div class="embed embed-missing"><span class="wiki-missing" title="' + escapeHtml(why) + '">' + escapeHtml(text) + "</span></div>"; };
 
-    return '<span class="wiki-missing" title="No note with this name">' + escapeHtml(label || name) + "</span>";
+  if (!part.target) { return missing(raw, "An embed needs an article name"); }
+
+  const result = wikiLookup(part.target);
+
+  if (result.status === "ambiguous") { return missing(label, "Several articles are called this. Write Folder/Title."); }
+  if (result.status === "missing") { return missing(label, "No article with this name"); }
+
+  const kind = result.status === "ok" ? result.item.kind : result.kind;
+  const id = result.status === "ok" ? result.item.id : result.id;
+  const key = kind + ":" + id;
+  const title = result.status === "ok" ? result.item.title : id;
+  const url = wikiHref(kind, id, part.heading);
+  const head = '<div class="embed-head"><a href="' + escapeHtml(url) + '">' + escapeHtml(title + (part.heading ? " \u203a " + part.heading : "")) + "</a></div>";
+
+  if (mdState.chain.indexOf(key) !== -1 || mdState.depth >= EMBED_DEPTH) {
+    return '<div class="embed embed-loop">' + head + '<p class="embed-note">Already shown above, so it isn\'t repeated here.</p></div>';
   }
 
-  const id = found ? found.id : name.replace(/[^a-zA-Z0-9_-]/g, "");
+  if (result.status !== "ok" || !result.item.body) {
+    // Not available here (the notes are not loaded). The page fills it in when it can.
+    return '<div class="embed embed-pending" data-embed="' + escapeHtml(key) + '" data-heading="' + escapeHtml(part.heading) + '" data-chain="' + escapeHtml(mdState.chain.concat(key).join(",")) + '">' + head + "</div>";
+  }
 
-  return linkHtml(label || (found ? found.title : "") || "note", notesAddress() + id, true);
+  let text = result.item.body;
+
+  if (part.heading) {
+    text = markdownSection(text, part.heading);
+
+    if (text === null) { return '<div class="embed embed-loop">' + head + '<p class="embed-note">There is no heading called \u201c' + escapeHtml(part.heading) + "\u201d in this article.</p></div>"; }
+  }
+
+  // Our own chain: the article we are inside of is added by the caller through mdState.chain.
+  return '<div class="embed" data-embed="' + escapeHtml(key) + '">' + head + '<div class="embed-body">' + renderMarkdown(text, { embedded: true, chain: mdState.chain.concat(key), prefix: "e" + (mdState.depth + 1) + "-" + slugify(id) + "-" }) + "</div></div>";
+}
+
+// An article being rendered is "in the chain", so embedding it inside itself is stopped.
+function renderArticle(source, key) {
+  return renderMarkdown(source, { chain: key ? [key] : [] });
 }
 
 // Handles links, images, bold, italic, code and bare web addresses inside a line.
@@ -87,8 +271,8 @@ function renderInline(text) {
   });
 
   // [[note]] or [[note|words]]: a link to one of your notes (see notes.jeffnet.blog).
-  result = result.replace(/\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/g, function (match, target, label) {
-    return keep(noteLinkHtml(target.trim(), (label || "").trim()));
+  result = result.replace(/!?\[\[((?:(?!\[\[)[^\]\n])+)\]\]/g, function (match, inner) {
+    return keep(wikiLinkHtml(inner));
   });
 
   // [text](link)
@@ -324,8 +508,31 @@ function renderTable(lines) {
     "</tr></thead><tbody>" + rows.join("") + "</tbody></table></div>";
 }
 
-function renderMarkdown(source) {
-  footnotes = { defs: {}, order: [] };
+// State of the render in progress. An embedded article is rendered inside another one, so each render keeps its own.
+let mdState = { used: {}, prefix: "", chain: [], depth: 0 };
+
+function renderMarkdown(source, options) {
+  const outer = mdState;
+  const outerNotes = footnotes;
+
+  options = options || {};
+
+  // A quote inside a text is part of the same page: same heading numbers, same footnotes.
+  if (options.inherit) { return renderMarkdownCore(source, true); }
+
+  mdState = { used: {}, prefix: options.prefix || "", chain: options.chain || [], depth: options.depth !== undefined ? options.depth : outer.depth + (options.embedded ? 1 : 0) };
+
+  try {
+    return renderMarkdownCore(source, false);
+  } finally {
+    mdState = outer;
+
+    if (options.embedded) { footnotes = outerNotes; }
+  }
+}
+
+function renderMarkdownCore(source, inherit) {
+  if (!inherit) { footnotes = { defs: {}, order: [] }; }
 
   // Take the footnote lines out first, so the marks in the text know their notes.
   const body = String(source).replace(/\r\n?/g, "\n").replace(/^\[\^([^\]\s]+)\]:[ \t]*(.*(?:\n(?:[ \t]+\S.*))*)$/gm, function (match, name, text) {
@@ -377,7 +584,9 @@ function renderMarkdown(source) {
     if (heading) {
       const level = Math.max(2, heading[1].length);
 
-      out.push("<h" + level + ">" + renderInline(heading[2]) + "</h" + level + ">");
+      const headId = headingId(heading[2]);
+
+      out.push("<h" + level + ' id="' + escapeHtml(headId) + '">' + renderInline(heading[2]) + "</h" + level + ">");
       i += 1;
       continue;
     }
@@ -396,7 +605,7 @@ function renderMarkdown(source) {
         i += 1;
       }
 
-      out.push("<blockquote>" + renderMarkdown(quote.join("\n")) + "</blockquote>");
+      out.push("<blockquote>" + renderMarkdown(quote.join("\n"), { inherit: true }) + "</blockquote>");
       continue;
     }
 
@@ -461,6 +670,14 @@ function renderMarkdown(source) {
 
     if (isRow) {
       out.push('<p class="linkrow">' + whole.split(/\s*\|\s*/).map(function (item) { return renderInline(item); }).join("") + "</p>");
+      continue;
+    }
+
+    // ![[Title]] or ![[Title#Heading]] on a line of its own shows that article (or that part of it) right here.
+    const embed = whole.match(/^!\[\[([^\]\n]+)\]\]$/);
+
+    if (embed) {
+      out.push(embedHtml(embed[1]));
       continue;
     }
 
@@ -562,7 +779,7 @@ function articleHtml(post) {
     "<h1>" + escapeHtml(post.title || "Untitled") + "</h1>",
     metaHtml(post.date, [readingTime(post.body), tagList(post).join(", ")], post.time),
     cover,
-    renderMarkdown(post.body || "")
+    renderMarkdown(post.body || "", { chain: post.slug ? ["post:" + post.slug] : [] })
   ].filter(Boolean).join("\n");
 
   return '<article class="article">\n' + indent(inner, 2) + "\n</article>";
@@ -1482,6 +1699,46 @@ function show(html, mode) {
 
   addPageBanner();
   applyPageApp();
+  hydrateEmbeds(app);
+}
+
+// Embeds that could not be drawn when the page was written (the note was not loaded) are fetched now.
+function hydrateEmbeds(root) {
+  Array.prototype.forEach.call(root.querySelectorAll(".embed-pending"), function (box) {
+    const key = box.getAttribute("data-embed") || "";
+    const chain = (box.getAttribute("data-chain") || key).split(",");
+    const heading = box.getAttribute("data-heading") || "";
+    const kind = key.split(":")[0];
+    const id = key.slice(kind.length + 1);
+
+    box.classList.remove("embed-pending");
+
+    const draw = function (text) {
+      if (heading) { text = markdownSection(text, heading); }
+
+      if (text === null) { box.insertAdjacentHTML("beforeend", '<p class="embed-note">That heading no longer exists.</p>'); return; }
+
+      box.insertAdjacentHTML("beforeend", '<div class="embed-body">' + renderMarkdown(text, { embedded: true, chain: chain, depth: chain.length, prefix: "e" + chain.length + "-" + slugify(id) + "-" }) + "</div>");
+      hydrateEmbeds(box);
+    };
+
+    if (chain.length > EMBED_DEPTH + 1) { return; }
+
+    if (kind === "post") {
+      const found = typeof posts !== "undefined" ? posts.filter(function (post) { return post.slug === id; })[0] : null;
+
+      if (found) { draw(found.body || ""); }
+      return;
+    }
+
+    fetch(notesAddress() + "n/" + encodeURIComponent(id) + ".md", { cache: "no-cache" }).then(function (response) {
+      if (!response.ok) { throw new Error("missing"); }
+
+      return response.text();
+    }).then(function (text) { draw(noteParse(text).body); }).catch(function () {
+      box.insertAdjacentHTML("beforeend", '<p class="embed-note">This note could not be loaded.</p>');
+    });
+  });
 }
 
 /* Wide screens: every page is a card that scrolls by itself, with a breadcrumb bar on top,
@@ -1535,7 +1792,7 @@ function applyPageApp() {
     folderPath.slice(0, -1).forEach(function (name, index) { trail.push({ label: name, href: libHref(folderPath.slice(0, index + 1)) }); });
   }
 
-  if (current === "type" || current === "tag" || current === "tags" || current === "types") {
+  if (current === "type" || current === "tag" || current === "tags" || current === "types" || current === "garden") {
     trail.push({ label: "Library", href: libHref([]) });
   }
 
@@ -2419,97 +2676,289 @@ function graphPageOn() {
   return !(typeof graphPage !== "undefined" && graphPage === false);
 }
 
+function graphPrefsLoad(change) {
+  let prefs = { color: "type", size: "links", orphans: true, similar: false, threshold: 0.2, repulsion: 1400, distance: 80, gravity: 0.004 };
+
+  try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem("global-graph") || "{}")); } catch (error) { /* private mode */ }
+
+  if (change) {
+    Object.assign(prefs, change);
+
+    try { localStorage.setItem("global-graph", JSON.stringify(prefs)); } catch (error) { /* ignore */ }
+  }
+
+  return prefs;
+}
+
+const GRAPH_TYPE_COLORS = { blog: "#d9822b", writing: "#8a5cc2", thought: "#2f9e8f", note: "#4f6df0", project: "#c94f6d", library: "#7a9a2f", photography: "#c2a02f", "": "#8a8a8a" };
+const GRAPH_MATURITY_COLORS = { seedling: "#7a9a2f", budding: "#d9a52b", evergreen: "#2f7d4f", archived: "#8a8a8a", "": "#b0b0b0" };
+
+function graphColorOf(item, mode) {
+  if (mode === "maturity") { return GRAPH_MATURITY_COLORS[item.maturity || ""] || "#b0b0b0"; }
+
+  if (mode === "folder") {
+    const name = item.path && item.path.length ? item.path[0] : "";
+    let h = 0;
+
+    for (let i = 0; i < name.length; i += 1) { h = (h * 31 + name.charCodeAt(i)) % 360; }
+
+    return name ? "hsl(" + h + ",52%,50%)" : "#8a8a8a";
+  }
+
+  return GRAPH_TYPE_COLORS[item.kind === "note" ? "note" : (item.type || "")] || "#8a8a8a";
+}
+
 function renderGraphPage() {
   show('<h1 class="view-title">Graph</h1>' +
-    '<p class="pg-note">Posts are squares, notes are dots, lines are links between them. Drag a dot, click one to open it. Hold Ctrl and scroll to zoom.</p>' +
-    '<canvas id="site-graph" class="pg-canvas site-graph"></canvas>');
+    '<div class="gx">' +
+    '<div class="gx-bar">' +
+    '<input type="search" class="gx-search" placeholder="Find a title" aria-label="Find a title">' +
+    '<select class="gx-type" aria-label="Type"><option value="">all types</option></select>' +
+    '<select class="gx-folder" aria-label="Folder"><option value="">all folders</option></select>' +
+    '<select class="gx-tag" aria-label="Tag"><option value="">all tags</option></select>' +
+    '<label class="gx-date">from <input type="date" class="gx-from"></label><label class="gx-date">to <input type="date" class="gx-to"></label>' +
+    '<label class="gx-pick">colour <select class="gx-color"><option value="type">type</option><option value="maturity">maturity</option><option value="folder">folder</option></select></label>' +
+    '<label class="gx-pick">size <select class="gx-size"><option value="links">links</option><option value="words">length</option><option value="flat">equal</option></select></label>' +
+    '<label class="gx-check"><input type="checkbox" class="gx-orphans" checked> orphans</label>' +
+    '<label class="gx-check"><input type="checkbox" class="gx-similar"> similar</label>' +
+    '<label class="gx-pick gx-thr" hidden>min <input type="range" class="gx-threshold" min="0.1" max="0.6" step="0.05"></label>' +
+    '<span class="gx-tools"><button type="button" class="gx-btn gx-phys-btn" aria-expanded="false">physics</button><button type="button" class="gx-btn gx-reset">reset</button><button type="button" class="gx-btn gx-full">fullscreen</button></span>' +
+    '</div>' +
+    '<div class="gx-phys" hidden>' +
+    '<label>repel <input type="range" data-phys="repulsion" min="200" max="4000" step="100"></label>' +
+    '<label>distance <input type="range" data-phys="distance" min="30" max="200" step="5"></label>' +
+    '<label>centre pull <input type="range" data-phys="gravity" min="0" max="0.02" step="0.001"></label>' +
+    '<button type="button" class="gx-btn gx-phys-reset">defaults</button></div>' +
+    '<canvas id="site-graph" class="pg-canvas site-graph"></canvas>' +
+    '<p class="gx-info" aria-live="polite"></p><p class="gx-legend"></p>' +
+    '<p class="pg-note">Posts are squares, notes are dots. Solid lines are links (thicker when both link to each other), dashed lines are similar wording. Drag a dot, click one to open it. Hold Ctrl and scroll to zoom.</p>' +
+    '</div>');
 
   setTitle("Graph");
 
-  const posts = livePosts();
-  const nodes = [];
-  const byKey = {};
-  const edges = [];
-  const seen = {};
+  const root = document.querySelector(".gx");
+  const $ = function (sel) { return root.querySelector(sel); };
+  const prefs = graphPrefsLoad();
 
-  function connect(a, b) {
-    const id = a < b ? a + "|" + b : b + "|" + a;
+  $(".gx-color").value = prefs.color;
+  $(".gx-size").value = prefs.size;
+  $(".gx-orphans").checked = prefs.orphans;
+  $(".gx-similar").checked = prefs.similar;
+  $(".gx-threshold").value = prefs.threshold;
+  $(".gx-thr").hidden = !prefs.similar;
+  Array.prototype.forEach.call(root.querySelectorAll("[data-phys]"), function (input) { input.value = prefs[input.dataset.phys]; });
 
-    if (a !== b && byKey[a] && byKey[b] && !seen[id]) {
-      seen[id] = true;
-      edges.push({ a: byKey[a], b: byKey[b] });
-      byKey[a].degree += 1;
-      byKey[b].degree += 1;
+  const canvas = $("#site-graph");
+  const graph = createGraph({
+    canvas: canvas,
+    zoomWithKey: true,
+    arrows: false,
+    search: $(".gx-search"),
+    loose: $(".gx-orphans"),
+    info: null,
+    physics: { repulsion: prefs.repulsion, distance: prefs.distance, gravity: prefs.gravity },
+    open: function (node) {
+      if (node.url) {
+        if (/^https?:/i.test(node.url) && node.url.indexOf(location.origin) !== 0) { window.location.href = node.url; } else { window.location.href = node.url; }
+      }
     }
-  }
-
-  posts.forEach(function (post) {
-    const node = { key: "p:" + post.slug, kind: "post", label: (post.title || "").trim() || "Untitled", url: "posts/" + encodeURIComponent(post.slug) + ".html", degree: 1, body: post.body || "" };
-
-    nodes.push(node);
-    byKey[node.key] = node;
   });
 
-  function link(from, target) {
-    if (/^post:/i.test(target)) {
-      connect(from.key, "p:" + target.slice(5));
-    } else {
-      connect(from.key, "n:" + target);
-    }
+  let items = [];
+  let model = null;
+  let sim = null;
+  let simKey = "";
+
+  function fill(select, values, label) {
+    select.innerHTML = '<option value="">' + label + "</option>" + values.map(function (v) { return '<option value="' + escapeHtml(v) + '">' + escapeHtml(v) + "</option>"; }).join("");
   }
 
-  function links(node) {
-    const pattern = /\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/g;
-    let match;
+  function similarEdges(visible, threshold) {
+    const key = visible.map(function (i) { return i.key; }).join(",") + "|" + threshold;
 
-    while ((match = pattern.exec(node.body || ""))) {
-      link(node, match[1].trim());
-    }
+    if (key === simKey && sim) { return sim; }
 
-    const pages = /posts\/([a-z0-9-]+)\.html/gi;
+    simKey = key;
+    sim = [];
 
-    while ((match = pages.exec(node.body || ""))) {
-      connect(node.key, "p:" + match[1]);
-    }
-  }
+    if (visible.length > 1200) { return null; }
 
-  function draw() {
-    nodes.forEach(links);
+    const docs = relModel(visible.map(function (item) { return { key: item.key, title: item.title, body: item.body, tags: item.tags, excerpt: item.excerpt }; }));
+    const best = {};
 
-    const canvas = document.getElementById("site-graph");
+    for (let i = 0; i < docs.length; i += 1) {
+      for (let j = i + 1; j < docs.length; j += 1) {
+        const score = relCompare(docs[i], docs[j]).score;
 
-    if (!canvas) { return; }
-
-    createGraph({
-      canvas: canvas,
-      zoomWithKey: true,
-      open: function (node) {
-        if (node.url) {
-          if (/^https?:/i.test(node.url)) { window.open(node.url, "_blank", "noopener"); } else { window.location.href = node.url; }
+        if (score >= threshold) {
+          (best[i] = best[i] || []).push({ to: j, score: score });
+          (best[j] = best[j] || []).push({ to: i, score: score });
         }
       }
-    }).setData({ nodes: nodes, edges: edges });
+    }
+
+    const seen = {};
+
+    Object.keys(best).forEach(function (i) {
+      best[i].sort(function (x, y) { return y.score - x.score; }).slice(0, 3).forEach(function (hit) {
+        const id = Math.min(i, hit.to) + "|" + Math.max(i, hit.to);
+
+        if (!seen[id]) { seen[id] = true; sim.push({ a: visible[i].key, b: visible[hit.to].key, score: hit.score }); }
+      });
+    });
+
+    return sim;
   }
 
-  // Notes that sit in a folder (the notes site lists them in notes.json).
-  fetch(notesAddress() + "notes.json", { cache: "no-cache" })
-    .then(function (response) { return response.ok ? response.json() : { notes: [] }; })
-    .catch(function () { return { notes: [] }; })
-    .then(function (data) {
-      (Array.isArray(data.notes) ? data.notes : []).forEach(function (note) {
-        const node = { key: "n:" + note.id, kind: "note", label: note.title || "Untitled", url: notesAddress() + note.id, degree: 1, body: "" };
+  function build() {
+    const type = $(".gx-type").value;
+    const folder = $(".gx-folder").value;
+    const tag = $(".gx-tag").value;
+    const from = $(".gx-from").value;
+    const to = $(".gx-to").value;
+    const color = $(".gx-color").value;
+    const size = $(".gx-size").value;
+    const visible = items.filter(function (item) {
+      const day = String(item.date || "").slice(0, 10);
 
-        nodes.push(node);
-        byKey[node.key] = node;
-      });
-
-      (data.notes || []).forEach(function (note) {
-        (note.links || []).forEach(function (id) { connect("n:" + note.id, "n:" + id); });
-        (note.posts || []).forEach(function (slug) { connect("n:" + note.id, "p:" + slug); });
-      });
-
-      draw();
+      return (!type || (item.kind === "note" ? "note" : (item.type || "none")) === type) &&
+        (!folder || (item.path && item.path[0] === folder) || (folder === "(none)" && !(item.path && item.path.length))) &&
+        (!tag || (item.tags || []).some(function (t) { return tagWithin(t, tag); })) &&
+        (!from || (day && day >= from)) && (!to || (day && day <= to));
     });
+    const byKey = {};
+    const nodes = visible.map(function (item) {
+      const node = { key: item.key, kind: item.kind === "post" ? "post" : "note", label: item.title, url: item.url, degree: 0, color: graphColorOf(item, color), item: item };
+
+      byKey[item.key] = node;
+
+      return node;
+    });
+    const edges = [];
+
+    nodes.forEach(function (node) {
+      Object.keys(model.out[node.key] || {}).forEach(function (target) {
+        if (!byKey[target]) { return; }
+
+        const mutual = model.out[target] && model.out[target][node.key];
+
+        if (mutual && node.key > target) { return; }
+
+        edges.push({ a: node, b: byKey[target], w: mutual ? 0.6 : 0.2 });
+        node.degree += 1;
+        byKey[target].degree += 1;
+      });
+    });
+
+    let note = "";
+
+    if ($(".gx-similar").checked) {
+      const found = similarEdges(visible, Number($(".gx-threshold").value));
+
+      if (found === null) {
+        note = " Similar-wording lines need 1,200 dots or fewer: narrow the filters.";
+      } else {
+        found.forEach(function (hit) {
+          edges.push({ a: byKey[hit.a], b: byKey[hit.b], dashed: true, w: hit.score * 2 });
+          byKey[hit.a].degree += 1;
+          byKey[hit.b].degree += 1;
+        });
+      }
+    }
+
+    nodes.forEach(function (node) {
+      node.size = size === "flat" ? 6 : size === "words" ? 4 + 1.6 * Math.sqrt(Math.min(4000, node.item.words || String(node.item.body || "").split(/\s+/).length) / 40) : 0;
+    });
+
+    graph.setData({ nodes: nodes, edges: edges });
+
+    const orphans = nodes.filter(function (n) { return n.degree === 0; }).length;
+    const shownCount = $(".gx-orphans").checked ? nodes.length : nodes.length - orphans;
+
+    $(".gx-info").textContent = shownCount + " shown of " + items.length + ", " + edges.length + (edges.length === 1 ? " line" : " lines") + ", " + orphans + " with no connections" + (items.length - nodes.length ? ", " + (items.length - nodes.length) + " filtered out" : "") + "." + note;
+
+    // Legend of the colours in use.
+    const counts = {};
+
+    nodes.forEach(function (n) { counts[n.color] = counts[n.color] || { n: 0, label: "" }; counts[n.color].n += 1; counts[n.color].label = counts[n.color].label || (color === "type" ? (n.item.kind === "note" ? "note" : (n.item.type || "unsorted")) : color === "maturity" ? (n.item.maturity || "none") : (n.item.path && n.item.path[0]) || "no folder"); });
+    $(".gx-legend").innerHTML = Object.keys(counts).slice(0, 14).map(function (c) { return '<span><i style="background:' + c + '"></i>' + escapeHtml(counts[c].label) + " " + counts[c].n + "</span>"; }).join("");
+  }
+
+  function saveAndBuild() {
+    graphPrefsLoad({ color: $(".gx-color").value, size: $(".gx-size").value, orphans: $(".gx-orphans").checked, similar: $(".gx-similar").checked, threshold: Number($(".gx-threshold").value) });
+    $(".gx-thr").hidden = !$(".gx-similar").checked;
+    build();
+  }
+
+  Array.prototype.forEach.call(root.querySelectorAll(".gx-type, .gx-folder, .gx-tag, .gx-from, .gx-to, .gx-color, .gx-size, .gx-similar, .gx-threshold"), function (el) {
+    el.addEventListener(el.type === "range" ? "change" : "input", saveAndBuild);
+  });
+  $(".gx-orphans").addEventListener("change", function () { graphPrefsLoad({ orphans: this.checked }); setTimeout(build, 0); });
+
+  root.addEventListener("click", function (event) {
+    const button = event.target.closest && event.target.closest("button");
+
+    if (!button) { return; }
+
+    if (button.classList.contains("gx-reset")) {
+      Array.prototype.forEach.call(root.querySelectorAll(".gx-type, .gx-folder, .gx-tag, .gx-from, .gx-to, .gx-search"), function (el) { el.value = ""; });
+      $(".gx-orphans").checked = true;
+      saveAndBuild();
+      graph.refit();
+    } else if (button.classList.contains("gx-full")) {
+      const on = !root.classList.contains("is-full");
+
+      root.classList.toggle("is-full", on);
+      document.body.classList.toggle("lg-open", on);
+      button.textContent = on ? "exit" : "fullscreen";
+      graph.refit();
+    } else if (button.classList.contains("gx-phys-btn")) {
+      const box = $(".gx-phys");
+
+      box.hidden = !box.hidden;
+      button.setAttribute("aria-expanded", String(!box.hidden));
+    } else if (button.classList.contains("gx-phys-reset")) {
+      const d = { repulsion: 1400, distance: 80, gravity: 0.004 };
+
+      Object.assign(graph.physics, d);
+      graphPrefsLoad(d);
+      Array.prototype.forEach.call(root.querySelectorAll("[data-phys]"), function (input) { input.value = d[input.dataset.phys]; });
+      graph.reheat();
+    }
+  });
+
+  Array.prototype.forEach.call(root.querySelectorAll("[data-phys]"), function (input) {
+    input.addEventListener("input", function () {
+      graph.physics[input.dataset.phys] = Number(input.value);
+      graphPrefsLoad((function (o) { o[input.dataset.phys] = Number(input.value); return o; })({}));
+      graph.reheat();
+    });
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && root.classList.contains("is-full")) { $(".gx-full").click(); }
+  });
+
+  // Only published posts and notes (drafts and unlisted notes never reach the library).
+  libraryLoad().then(function (list) {
+    items = list;
+    model = libLinkMap(items);
+
+    const types = {};
+    const folders = {};
+    const tags = {};
+
+    items.forEach(function (item) {
+      types[item.kind === "note" ? "note" : (item.type || "none")] = true;
+      folders[item.path && item.path.length ? item.path[0] : "(none)"] = true;
+      (item.tags || []).forEach(function (t) { tags[t.split("/")[0]] = true; (function (parts) { for (let i = 1; i <= parts.length; i += 1) { tags[parts.slice(0, i).join("/")] = true; } })(t.split("/")); });
+    });
+
+    fill($(".gx-type"), Object.keys(types).sort(), "all types");
+    fill($(".gx-folder"), Object.keys(folders).sort(), "all folders");
+    fill($(".gx-tag"), Object.keys(tags).sort(), "all tags");
+    build();
+  });
 }
 
 function renderProjects() {
@@ -3565,8 +4014,25 @@ function noteParse(text) {
   return { meta: meta, body: body.replace(/^\n/, "") };
 }
 
+// "a, b", "[a, b]" or "#a #b" become a clean list.
+function noteList(value) {
+  return (Array.isArray(value) ? value : String(value || "").replace(/^\[|\]$/g, "").split(/[,\n]/)).map(function (item) { return String(item).trim().replace(/^["']|["']$/g, "").replace(/^#/, "").trim(); }).filter(Boolean);
+}
+
 function noteSerialize(note) {
   const head = ["title: " + JSON.stringify(note.title || "Untitled"), "date: " + note.date];
+
+  if (note.updated && note.updated !== note.date) {
+    head.push("updated: " + note.updated);
+  }
+
+  if (noteList(note.tags).length) {
+    head.push("tags: [" + noteList(note.tags).map(function (tag) { return JSON.stringify(tag); }).join(", ") + "]");
+  }
+
+  if (noteList(note.aliases).length) {
+    head.push("aliases: [" + noteList(note.aliases).map(function (tag) { return JSON.stringify(tag); }).join(", ") + "]");
+  }
 
   if (note.folder) {
     head.push("folder: " + JSON.stringify(note.folder));
@@ -3592,7 +4058,8 @@ function noteResolve(target) {
   const lower = wanted.toLowerCase();
 
   return editorNotes.filter(function (note) { return note.id === wanted; })[0] ||
-    editorNotes.filter(function (note) { return note.title.trim().toLowerCase() === lower; })[0] || null;
+    editorNotes.filter(function (note) { return note.title.trim().toLowerCase() === lower; })[0] ||
+    editorNotes.filter(function (note) { return noteList(note.aliases).some(function (alias) { return alias.toLowerCase() === lower; }); })[0] || null;
 }
 
 // Used by the writing format: null means "there is no such note", undefined means "can't tell".
@@ -3606,33 +4073,130 @@ window.noteResolver = function (target) {
   return editorNotesLoaded || !/^[a-z0-9_-]{4,}$/i.test(String(target).trim()) ? null : undefined;
 };
 
-const NOTE_LINK = /\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/g;
+const NOTE_LINK = /(!?)\[\[((?:(?!\[\[)[^\]\n])+)\]\]/g;
 
-// [[Some title]] becomes [[linkname|Some title]], so the public page doesn't need a list of notes.
+// [[Some title]] becomes [[linkname|Some title]] (and [[Title#Heading]] becomes [[linkname#Heading|Title]]),
+// so the link keeps working when the article is renamed, and the public page doesn't need a list of notes.
 function normalizeNoteLinks(text) {
-  return String(text).replace(NOTE_LINK, function (match, target, label) {
-    const note = noteResolve(target);
+  return String(text).replace(NOTE_LINK, function (match, bang, inner) {
+    const part = wikiParse(inner);
 
-    if (!note) {
-      const post = !/^post:/i.test(target.trim()) && typeof window.postFinder === "function" ? window.postFinder(target) : null;
+    if (!part.target) { return match; }
 
-      return post ? "[[post:" + post.slug + "|" + ((label || "").trim() || post.title) + "]]" : match;
+    const result = wikiLookup(part.target);
+
+    if (result.status !== "ok") { return match; }
+
+    const item = result.item;
+    let id = item.id;
+
+    // A post that has not been published yet gets its address now.
+    if (item.kind === "post" && typeof window.postFinder === "function") {
+      const post = window.postFinder(item.title);
+
+      if (post && post.slug) { id = post.slug; }
     }
 
-    return "[[" + note.id + "|" + ((label || "").trim() || (target.trim() === note.id ? note.title : target.trim())) + "]]";
+    const typed = part.target === id || part.target === "post:" + id ? item.title : part.target.replace(/^.*\/(?=[^/]+$)/, "");
+    const label = bang ? "" : (part.label || typed);
+
+    return bang + "[[" + (item.kind === "post" ? "post:" : "") + id + (part.heading ? "#" + part.heading : "") + (label ? "|" + label : "") + "]]";
   });
 }
 
+// The link targets in a text (without headings and labels). [[#Heading]] has none.
 function noteTargets(text) {
   const found = [];
   const pattern = new RegExp(NOTE_LINK.source, "g");
   let match;
 
   while ((match = pattern.exec(text))) {
-    found.push(match[1].trim());
+    const part = wikiParse(match[2]);
+
+    if (part.target) { found.push(part.target); }
   }
 
   return found;
+}
+
+// Every problem with the links of a text: missing, ambiguous, or pointing at a heading that is not there.
+function wikiScan(text, ownText) {
+  const problems = [];
+  const seen = {};
+  const pattern = new RegExp(NOTE_LINK.source, "g");
+  let match;
+
+  while ((match = pattern.exec(text))) {
+    const part = wikiParse(match[2]);
+    const key = (match[1] || "") + match[2];
+
+    if (seen[key]) { continue; }
+
+    seen[key] = true;
+
+    if (!part.target) {
+      if (part.heading && !wikiHeadings(ownText !== undefined ? ownText : text).some(function (h) { return slugify(h.text) === slugify(part.heading); })) {
+        problems.push({ kind: "heading", target: "", heading: part.heading, raw: match[0] });
+      }
+
+      continue;
+    }
+
+    const result = wikiLookup(part.target);
+
+    if (result.status === "missing") {
+      problems.push({ kind: "missing", target: part.target, heading: part.heading, raw: match[0], embed: !!match[1] });
+    } else if (result.status === "ambiguous") {
+      problems.push({ kind: "ambiguous", target: part.target, heading: part.heading, raw: match[0], candidates: result.candidates });
+    } else if (result.status === "ok" && part.heading && result.item.body && !wikiHeadings(result.item.body).some(function (h) { return slugify(h.text) === slugify(part.heading); })) {
+      problems.push({ kind: "heading", target: part.target, heading: part.heading, raw: match[0], title: result.item.title });
+    }
+  }
+
+  return problems;
+}
+
+// The list of problems as a small panel. "create" makes a real note from a missing title.
+function wikiPanel(box, problems, create) {
+  box.innerHTML = "";
+
+  if (!problems.length) { return; }
+
+  const panel = document.createElement("div");
+
+  panel.className = "ed-panel wiki-panel";
+  panel.innerHTML = "<h3>Links to check</h3>";
+
+  problems.forEach(function (problem) {
+    const row = document.createElement("div");
+    const name = document.createElement("span");
+
+    row.className = "ed-miss";
+
+    if (problem.kind === "missing") {
+      name.textContent = "No article called \u201c" + problem.target + "\u201d" + (problem.embed ? " (embed)" : "");
+      row.appendChild(name);
+
+      if (create) {
+        const make = document.createElement("button");
+
+        make.type = "button";
+        make.textContent = "Create note";
+        make.addEventListener("click", function () { create(problem.target); });
+        row.appendChild(make);
+      }
+    } else if (problem.kind === "ambiguous") {
+      name.textContent = "\u201c" + problem.target + "\u201d is the name of " + problem.candidates.length + " articles: " + problem.candidates.map(function (c) { return (c.kind === "post" ? "post" : "note") + (c.folder ? " in " + c.folder : "") ; }).join(", ") + ". Write Folder/" + problem.target + " or pick one when you type [[.";
+      row.appendChild(name);
+    } else {
+      name.textContent = (problem.title ? "\u201c" + problem.title + "\u201d" : "This article") + " has no heading called \u201c" + problem.heading + "\u201d.";
+      row.appendChild(name);
+    }
+
+    panel.appendChild(row);
+  });
+
+  box.appendChild(panel);
 }
 
 /* The notes index: notes.json lists the notes that are in a folder (with what they link to), so the
@@ -3641,28 +4205,74 @@ function cleanFolder(text) {
   return String(text || "").replace(/[\r\n"\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
 }
 
+// The text of a note as visitors read it: no code blocks, pictures or markup.
+function notePublicText(body) {
+  return relPlain(String(body || "").replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g, " ").replace(/^---+$/gm, " ")).slice(0, 30000);
+}
+
+function noteHeadings(body) {
+  const out = [];
+
+  String(body || "").replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g, "").split("\n").forEach(function (line) {
+    const m = line.match(/^(#{1,6})\s+(.+?)\s*#*\s*$/);
+
+    if (m) { out.push({ level: m[1].length, text: relPlain(m[2]) }); }
+  });
+
+  return out;
+}
+
 function notesIndexJson() {
   const listed = editorNotes.filter(function (note) { return note.folder; });
+  // notes.json is public: it may only name posts that are published (not drafts, not waiting for their date).
+  const publicPost = function (slug) { return typeof window.postPublic !== "function" || window.postPublic(slug); };
 
   return JSON.stringify({
-    notes: listed.map(function (note) {
+    version: 2,
+    notes: listed.map(function (note0) {
+      // A link to a draft or a post waiting for its date becomes plain words in the public index.
+      const note = Object.assign({}, note0, { body: String(note0.body || "").replace(/(!?)\[\[post:([^\]|#\n]+)([^\]\n]*)\]\]/g, function (whole, bang, slug, rest) {
+        if (publicPost(slug.trim())) { return whole; }
+
+        const label = (rest.split("|")[1] || "").trim();
+
+        return label || "an unpublished post";
+      }) });
       const links = [];
       const posts = [];
 
       noteTargets(note.body).forEach(function (target) {
         if (/^post:/i.test(target)) {
-          posts.push(target.slice(5).replace(/\|.*$/, ""));
+          const slug = target.slice(5).replace(/\|.*$/, "");
+
+          if (posts.indexOf(slug) === -1 && publicPost(slug)) { posts.push(slug); }
           return;
         }
 
-        const found = noteResolve(target);
+        const found = noteResolve(target.replace(/#.*$/, ""));
 
         if (found && found.id !== note.id && links.indexOf(found.id) === -1) {
           links.push(found.id);
         }
       });
 
-      return { id: note.id, title: note.title, folder: note.folder, date: note.date, links: links, posts: posts };
+      // The sentences in which this note links to a post, so the post can quote them.
+      const quotes = {};
+
+      posts.forEach(function (slug) {
+        const found = relQuotesRaw(note.body, slug);
+
+        if (found.length) { quotes[slug] = found; }
+      });
+
+      const text = notePublicText(note.body);
+
+      return {
+        id: note.id, title: note.title, aliases: noteList(note.aliases), folder: note.folder, tags: noteList(note.tags),
+        date: note.date, updated: note.updated || note.date, excerpt: text.length > 180 ? text.slice(0, 180).replace(/\s+\S*$/, "") + "\u2026" : text,
+        headings: noteHeadings(note.body), words: text ? text.split(/\s+/).length : 0, text: text,
+        links: links, posts: posts, quotes: quotes, url: notesAddress() + note.id
+      };
     })
   }, null, 1) + "\n";
 }
@@ -3691,7 +4301,7 @@ async function fetchNotes() {
     const full = await githubRequest(settings, "GET", file.path);
     const note = noteParse(fromBase64(full.content));
 
-    return { id: file.name.replace(/\.md$/, ""), sha: full.sha, title: note.meta.title || "Untitled", folder: note.meta.folder || "", date: note.meta.date || "", time: note.meta.time || "", body: note.body };
+    return { id: file.name.replace(/\.md$/, ""), sha: full.sha, title: note.meta.title || "Untitled", folder: note.meta.folder || "", date: note.meta.date || "", updated: note.meta.updated || "", tags: noteList(note.meta.tags).join(", "), aliases: noteList(note.meta.aliases).join(", "), time: note.meta.time || "", body: note.body };
   }));
 
   list.sort(function (a, b) { return entryStamp(b) < entryStamp(a) ? -1 : entryStamp(b) > entryStamp(a) ? 1 : 0; });
@@ -3745,7 +4355,13 @@ function attachNoteSuggest(box, options) {
 
     const typed = before.slice(open + 2);
 
-    return /[\]\n|]/.test(typed) ? null : { start: open, query: typed, at: at };
+    if (/[\]\n|]/.test(typed)) { return null; }
+
+    // ![[ is an embed; [[Title#he is a link to a heading (the part after # picks the heading).
+    const embed = before.charAt(open - 1) === "!";
+    const hash = typed.indexOf("#");
+
+    return { start: embed ? open - 1 : open, query: hash === -1 ? typed : typed.slice(0, hash), heading: hash === -1 ? null : typed.slice(hash + 1), embed: embed, at: at };
   }
 
   function caretPoint(position) {
@@ -3790,19 +4406,44 @@ function attachNoteSuggest(box, options) {
     const query = place.query.trim().toLowerCase();
     const skip = options.exclude ? options.exclude() : "";
 
-    items = editorNotes
-      .filter(function (note) { return note.id !== skip && (!query || note.title.toLowerCase().indexOf(query) !== -1); })
-      .slice(0, 5)
-      .map(function (note) { return { id: note.id, title: note.title, date: note.date }; });
+    if (place.heading !== null) {
+      // After the #: the headings of the article that was named (or of this text, for [[#).
+      const found = query ? wikiLookup(place.query) : null;
+      const text = query ? (found && found.status === "ok" ? found.item.body : "") : box.value;
+      const wanted = place.heading.trim().toLowerCase();
 
-    // Posts can be linked too, in posts and in notes.
-    (options.posts ? options.posts() : [])
-      .filter(function (post) { return !query || post.title.toLowerCase().indexOf(query) !== -1; })
-      .slice(0, 4)
-      .forEach(function (post) { items.push({ post: post, title: post.title.trim() || "Untitled", date: "post" }); });
+      items = wikiHeadings(text || "").filter(function (h) { return !wanted || h.text.toLowerCase().indexOf(wanted) !== -1; }).slice(0, 12).map(function (h) {
+        return { heading: h.text, level: h.level, title: h.text, date: "h" + h.level, found: found };
+      });
+    } else {
+      // Notes (by title or alias) and posts, together. Duplicates show where they live, and the choice is always saved by its permanent address.
+      const rank = function (title) { return title.toLowerCase().indexOf(query) === 0 ? 0 : 1; };
 
-    if (options.create && query && !noteResolve(place.query) && !items.some(function (item) { return item.title.toLowerCase() === query; })) {
-      items.push({ create: true, title: place.query.trim() });
+      items = editorNotes
+        .filter(function (note) {
+          return note.id !== skip && (!query || note.title.toLowerCase().indexOf(query) !== -1 || noteList(note.aliases).some(function (alias) { return alias.toLowerCase().indexOf(query) !== -1; }));
+        })
+        .map(function (note) {
+          const alias = query ? noteList(note.aliases).filter(function (a) { return a.toLowerCase().indexOf(query) !== -1; })[0] : "";
+
+          return { id: note.id, title: note.title, date: "note" + (note.folder ? " \u00b7 " + note.folder : "") + (alias && note.title.toLowerCase().indexOf(query) === -1 ? " \u00b7 alias " + alias : "") };
+        });
+
+      // Posts can be linked too, in posts and in notes.
+      (options.posts ? options.posts() : [])
+        .filter(function (post) { return !query || post.title.toLowerCase().indexOf(query) !== -1; })
+        .forEach(function (post) {
+          const info = typeof typeInfo === "function" ? typeInfo(post.type) : null;
+
+          items.push({ post: post, title: post.title.trim() || "Untitled", date: (info ? info.one.toLowerCase() : "post") + (post.folder ? " \u00b7 " + post.folder : "") });
+        });
+
+      items.sort(function (a, b) { return rank(a.title) - rank(b.title); });
+      items = items.slice(0, 9);
+
+      if (options.create && query && !items.some(function (item) { return item.title.toLowerCase() === query; })) {
+        items.push({ create: true, title: place.query.trim() });
+      }
     }
 
     if (!items.length) {
@@ -3819,8 +4460,14 @@ function attachNoteSuggest(box, options) {
       button.type = "button";
       button.className = position === index ? "on" : "";
 
-      if (item.create) {
-        button.appendChild(document.createTextNode("Link to a new note: "));
+      if (item.heading) {
+        button.appendChild(document.createTextNode("\u00a0".repeat(Math.max(0, item.level - 1) * 2) + item.title + " "));
+        const small = document.createElement("small");
+
+        small.textContent = item.date;
+        button.appendChild(small);
+      } else if (item.create) {
+        button.appendChild(document.createTextNode("Create and link a new note: "));
         const strong = document.createElement("b");
 
         strong.textContent = item.title;
@@ -3874,7 +4521,22 @@ function attachNoteSuggest(box, options) {
       options.choosePost(item.post);
     }
 
-    const text = item.create ? "[[" + item.title + "]]" : item.post ? "[[post:" + item.post.slug + "|" + item.title + "]]" : "[[" + item.id + "|" + item.title + "]]";
+    let text;
+
+    if (item.heading) {
+      const hit = item.found && item.found.status === "ok" ? item.found.item : null;
+      const address = hit ? (hit.kind === "post" ? "post:" : "") + hit.id : "";
+
+      text = !hit ? "[[#" + item.heading + "]]" :
+        place.embed ? "![[" + address + "#" + item.heading + "]]" :
+        "[[" + address + "#" + item.heading + "|" + hit.title + " \u203a " + item.heading + "]]";
+    } else if (item.create) {
+      text = "[[" + item.title + "]]";
+    } else if (item.post) {
+      text = place.embed ? "![[post:" + item.post.slug + "]]" : "[[post:" + item.post.slug + "|" + item.title + "]]";
+    } else {
+      text = place.embed ? "![[" + item.id + "]]" : "[[" + item.id + "|" + item.title + "]]";
+    }
 
     boxReplace(box, place.start, end, text);
     box.setSelectionRange(place.start + text.length, place.start + text.length);
@@ -4165,6 +4827,8 @@ function setupNotesPane(env) {
   const time = $("n-time");
   const slug = $("n-slug");
   const folder = $("n-folder");
+  const nTags = $("n-tags");
+  const nAliases = $("n-aliases");
   const body = $("n-body");
 
   setTimeout(function () { attachLinkSuggest(body, "", null); }, 0);
@@ -4194,7 +4858,7 @@ function setupNotesPane(env) {
 
     const stamp = formatDate(date.value, time.value);
     let html = '<article class="article"><h1>' + escapeHtml(title.value.trim() || "Untitled") + "</h1>" +
-      (stamp ? '<span class="meta">' + escapeHtml(stamp) + "</span>" : "") + renderMarkdown(body.value) + "</article>";
+      (stamp ? '<span class="meta">' + escapeHtml(stamp) + "</span>" : "") + renderMarkdown(body.value, { chain: current ? ["note:" + current.id] : [] }) + "</article>";
 
     Object.keys(uploaded).forEach(function (address) {
       html = html.split(escapeHtml(address)).join(uploaded[address]);
@@ -4287,41 +4951,11 @@ function setupNotesPane(env) {
       }
     }
 
-    const seen = {};
-    const missing = noteTargets(body.value).filter(function (target) {
-      const key = target.toLowerCase();
+    const holder = document.createElement("div");
 
-      if (seen[key] || /^post:/i.test(target) || noteResolve(target) || (typeof window.postFinder === "function" && window.postFinder(target, true))) {
-        return false;
-      }
-
-      seen[key] = true;
-      return true;
-    });
-
-    if (missing.length) {
-      const panel = document.createElement("div");
-
-      panel.className = "ed-panel";
-      panel.innerHTML = "<h3>Links to notes that do not exist</h3>";
-
-      missing.forEach(function (target) {
-        const row = document.createElement("div");
-        const name = document.createElement("span");
-        const make = document.createElement("button");
-
-        row.className = "ed-miss";
-        name.textContent = target;
-        make.type = "button";
-        make.textContent = "Create";
-        make.addEventListener("click", function () { createStub(target); });
-        row.appendChild(name);
-        row.appendChild(make);
-        panel.appendChild(row);
-      });
-
-      box.appendChild(panel);
-    }
+    holder.className = "wiki-holder";
+    box.appendChild(holder);
+    wikiPanel(holder, wikiScan(body.value), createStub);
   }
 
   function showLink() {
@@ -4346,6 +4980,8 @@ function setupNotesPane(env) {
     body.value = "";
     slug.value = "";
     folder.value = "";
+    nTags.value = "";
+    nAliases.value = "";
     slug.disabled = false;
     date.value = todayLocal();
     time.value = nowTime();
@@ -4374,6 +5010,8 @@ function setupNotesPane(env) {
     slug.value = note.id;
     slug.disabled = true;
     folder.value = note.folder || "";
+    nTags.value = note.tags || "";
+    nAliases.value = note.aliases || "";
     dirty = false;
     say("");
     showLink();
@@ -4420,14 +5058,23 @@ function setupNotesPane(env) {
     say("Saving…");
 
     try {
+      // Renamed? The old title stays as an alias, so links typed with it keep working.
+      const previous = current ? editorNotes.filter(function (note) { return note.id === current.id; })[0] : null;
+
+      if (previous && previous.title && previous.title.trim() !== name && noteList(nAliases.value).map(function (alias) { return alias.toLowerCase(); }).indexOf(previous.title.trim().toLowerCase()) === -1) {
+        nAliases.value = noteList(nAliases.value).concat(previous.title.trim()).join(", ");
+      }
+
+      // Saving an older note again records the day it was revised.
+      const revised = current && (date.value || todayLocal()) < todayLocal() ? todayLocal() : "";
       const result = await githubRequest(settings, "PUT", "n/" + id + ".md", {
         message: (current ? "Note (edit): " : "Note: ") + name,
-        content: toBase64(noteSerialize({ title: name, folder: cleanFolder(folder.value), date: date.value || todayLocal(), time: time.value, body: fixed })),
+        content: toBase64(noteSerialize({ title: name, folder: cleanFolder(folder.value), date: date.value || todayLocal(), updated: revised, tags: nTags.value, aliases: nAliases.value, time: time.value, body: fixed })),
         branch: settings.branch,
         sha: current ? current.sha : undefined
       });
 
-      const entry = { id: id, sha: result.content.sha, title: name, folder: cleanFolder(folder.value), date: date.value || todayLocal(), time: time.value, body: fixed };
+      const entry = { id: id, sha: result.content.sha, title: name, folder: cleanFolder(folder.value), date: date.value || todayLocal(), updated: revised, tags: noteList(nTags.value).join(", "), aliases: noteList(nAliases.value).join(", "), time: time.value, body: fixed };
       const at = editorNotes.findIndex(function (note) { return note.id === id; });
 
       if (at === -1) {
@@ -4716,7 +5363,7 @@ function setupNotesPane(env) {
 
   /* ---------- Wiring ---------- */
 
-  [title, date, time, body, slug, folder].forEach(function (field) { field.addEventListener("input", changed); });
+  [title, date, time, body, slug, folder, nTags, nAliases].forEach(function (field) { field.addEventListener("input", changed); });
   saveButton.addEventListener("click", save);
   $("n-delete").addEventListener("click", remove);
   $("n-new").addEventListener("click", blank);
@@ -4828,7 +5475,8 @@ function setupNotesPane(env) {
         openNote(note);
       }
     },
-    refresh: function () { drawList(); renderPreview(); }
+    refresh: function () { drawList(); renderPreview(); },
+    createStub: createStub
   };
 }
 
@@ -4936,6 +5584,7 @@ function renderEditor() {
           <button type="button" class="is-on" data-tab="write" role="tab">Write</button>
           <button type="button" data-tab="graph" role="tab">Graph</button>
           <button type="button" data-tab="organise" role="tab">Organise</button>
+          <button type="button" data-tab="links" role="tab">Connections</button>
           <button type="button" data-tab="stats" role="tab">Analytics</button>
           <button type="button" id="e-theme" class="ghost" title="Switch between light and dark">Theme</button>
           ${editorLoginConfig() ? '<button type="button" id="e-logout" class="ghost">Log out</button>' : ""}
@@ -5018,6 +5667,7 @@ function renderEditor() {
             <button type="button" data-action="table">Table</button>
           </div>
           <textarea id="e-body" rows="18" placeholder="Start writing here. Paste an image link on its own line to add a photo, or drop or paste a picture to upload it."></textarea>
+          <div id="e-wiki"></div>
           <input id="e-pick" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml" multiple style="display:none">
           </div>
 
@@ -5055,6 +5705,10 @@ function renderEditor() {
           </div>
           <label class="ed-folder">Folder (shows on the notes index; leave empty to keep this note unlisted) <input id="n-folder" type="text" list="n-folders" autocomplete="off" placeholder="e.g. Cameras"></label>
           <datalist id="n-folders"></datalist>
+          <div class="field-row">
+            <label>Tags (separated by commas, / for sub-tags) <input id="n-tags" type="text" autocomplete="off"></label>
+            <label>Other names (aliases, separated by commas) <input id="n-aliases" type="text" autocomplete="off"></label>
+          </div>
         </details>
         <p class="slug-hint" id="n-address"></p>
         <div class="editor-grid" id="n-split">
@@ -5177,6 +5831,10 @@ function renderEditor() {
 
       <div class="ed-pane" id="pane-organise" hidden>
         <div id="e-organise"></div>
+      </div>
+
+      <div class="ed-pane" id="pane-links" hidden>
+        <div id="e-links"></div>
       </div>
 
       <div class="ed-pane" id="pane-stats" hidden>
@@ -5427,6 +6085,25 @@ function renderEditor() {
     });
 
     preview.innerHTML = html;
+    hydrateEmbeds(preview);
+    showWikiProblems();
+  }
+
+  // Links that don't work: missing, ambiguous or pointing at a heading that is not there.
+  function showWikiProblems() {
+    const box = document.getElementById("e-wiki");
+
+    if (!box) { return; }
+
+    wikiPanel(box, editorNotesLoaded || !/\[\[/.test(body.value) ? wikiScan(body.value) : [], notesReady() && notesPane ? function (title) {
+      notesPane.createStub(title).then(function () {
+        const fixed = normalizeNoteLinks(body.value);
+
+        if (fixed !== body.value) { body.value = fixed; body.dispatchEvent(new Event("input", { bubbles: true })); }
+
+        showWikiProblems();
+      });
+    } : null);
   }
 
   const picker = document.getElementById("e-pick");
@@ -5694,6 +6371,10 @@ function renderEditor() {
     publishButton.disabled = true;
 
     try {
+      if (!editorNotesLoaded && notesReady()) {
+        try { await fetchNotes(); } catch (error) { /* the notes can't be reached: links stay as they are */ }
+      }
+
       if (editorNotesLoaded) {
         state.posts.forEach(function (post) {
           const fixed = normalizeNoteLinks(post.body || "");
@@ -6339,6 +7020,290 @@ function renderEditor() {
     });
   }
 
+  /* ---------- Connections tab: unlinked mentions, broken links, unwritten notes, orphans, suggestions, duplicates ----------
+     Everything is a suggestion. A link is only written when you press its button, one at a time. */
+  const linksUi = { threshold: 0.2, open: {} };
+
+  function linkIgnored(change) {
+    let list = [];
+
+    try { list = JSON.parse(localStorage.getItem("links-ignore") || "[]"); } catch (error) { list = []; }
+
+    if (change) { list = list.filter(function (item) { return item !== change.id; }); if (change.add) { list.push(change.id); } try { localStorage.setItem("links-ignore", JSON.stringify(list)); } catch (error) { /* ignore */ } }
+
+    return list;
+  }
+
+  function linksItems() {
+    const items = [];
+
+    state.posts.forEach(function (post, index) {
+      if (!isUsed(post) && !post.draft) { return; }
+
+      const slug = post.slug || slugify(post.title || "");
+
+      if (!slug) { return; }
+
+      items.push({ kind: "post", key: "p:" + slug, id: slug, title: String(post.title || "").trim() || "Untitled", url: "posts/" + slug + ".html", date: post.date || "", path: [], tags: tagList(post), aliases: [], body: post.body || "", excerpt: post.excerpt || "", draft: !!post.draft, ref: index });
+    });
+
+    editorNotes.forEach(function (note) {
+      items.push({ kind: "note", key: "n:" + note.id, id: note.id, title: String(note.title || "").trim() || "Untitled", url: "", date: note.date || "", path: note.folder ? [note.folder] : [], tags: [], aliases: String(note.aliases || "").split(",").map(function (a) { return a.trim(); }).filter(Boolean), body: note.body || "", excerpt: "", scanBody: true, ref: note.id });
+    });
+
+    return items;
+  }
+
+  // The text with links, code and addresses blanked out (same length), so a mention only counts in plain prose.
+  function linksMask(text) {
+    const blank = function (m) { return m.replace(/[^\n]/g, " "); };
+
+    return String(text)
+      .replace(/```[\s\S]*?```/g, blank).replace(/`[^`\n]*`/g, blank)
+      .replace(/!?\[\[[^\]\n]*\]\]/g, blank).replace(/!?\[[^\]\n]*\]\([^)\n]*\)/g, blank)
+      .replace(/<[^>\n]+>/g, blank).replace(/https?:\/\/\S+/g, blank).replace(/^---[\s\S]*?\n---/m, blank);
+  }
+
+  function linksFindMentions(items) {
+    const titles = {};
+    const rows = [];
+
+    items.forEach(function (item) { [item.title].concat(item.aliases).forEach(function (name) { const k = name.toLowerCase(); titles[k] = (titles[k] || 0) + 1; }); });
+
+    const targets = [];
+
+    items.forEach(function (item) {
+      [item.title].concat(item.aliases).forEach(function (name) {
+        if (name.length >= 4 && titles[name.toLowerCase()] === 1 && name !== "Untitled") { targets.push({ item: item, name: name, re: new RegExp("(^|[^\\w])(" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+") + ")(?![\\w])", "gi") }); }
+      });
+    });
+
+    const ignored = linkIgnored();
+
+    items.forEach(function (source) {
+      const masked = linksMask(source.body);
+
+      targets.forEach(function (target) {
+        if (target.item === source || ignored.indexOf(source.key + ">" + target.item.key) !== -1 || (target.item.draft && !source.draft)) { return; }
+
+        const re = new RegExp(target.re.source, "gi");
+        let m;
+        let count = 0;
+
+        while ((m = re.exec(masked)) && count < 2) {
+          const at = m.index + m[1].length;
+
+          rows.push({ source: source, target: target.item, at: at, text: source.body.substr(at, m[2].length), name: target.name });
+          count += 1;
+        }
+      });
+    });
+
+    return rows;
+  }
+
+  function linksEditPost(post, text) {
+    if (state.posts[current] === post) {
+      body.value = text;
+      body.dispatchEvent(new Event("input", { bubbles: true }));
+    } else {
+      post.body = text;
+      post.dirty = true;
+      post.edited = new Date().toISOString();
+    }
+
+    saveState();
+  }
+
+  function linksOpen(item) {
+    if (item.kind === "post") {
+      setEditorMode("posts");
+      select.value = String(item.ref);
+      select.dispatchEvent(new Event("change"));
+    } else {
+      setEditorMode("notes");
+      notesPane.openId(item.ref);
+    }
+
+    showEditorTab("write");
+  }
+
+  function linkRef(item, label) {
+    return "[[" + (item.kind === "post" ? "post:" + item.id : item.id) + "|" + label + "]]";
+  }
+
+  async function drawLinksTab() {
+    const holder = document.getElementById("e-links");
+
+    holder.innerHTML = '<p class="hint">Reading your posts and notes…</p>';
+
+    if (notesReady() && !editorNotesLoaded) {
+      try { await fetchNotes(); } catch (error) { /* posts only */ }
+    }
+
+    const items = linksItems();
+    const byKey = {};
+    const model = libLinkMap(items);
+
+    items.forEach(function (item) { byKey[item.key] = item; });
+
+    const ctx = function (item, at, len) { const t = item.body.replace(/\n/g, " "); return escapeHtml(t.slice(Math.max(0, at - 50), at)) + "<mark>" + escapeHtml(t.substr(at, len)) + "</mark>" + escapeHtml(t.slice(at + len, at + len + 60)); };
+    const name = function (item) { return '<a href="#" class="lk-open" data-open="' + escapeHtml(item.key) + '">' + escapeHtml(item.title) + "</a>" + (item.kind === "note" ? ' <span class="rel-tag">note</span>' : "") + (item.draft ? ' <span class="rel-tag">draft</span>' : ""); };
+    const section = function (id, title, count, bodyHtml, hint) {
+      return '<details class="lk-sec" data-sec="' + id + '"' + (linksUi.open[id] !== false && count ? " open" : "") + "><summary><strong>" + title + "</strong> <span>" + count + "</span></summary>" + (hint ? '<p class="hint">' + hint + "</p>" : "") + (count ? bodyHtml : '<p class="lk-none">Nothing to show.</p>') + "</details>";
+    };
+
+    // 1. Unlinked mentions
+    const mentions = linksFindMentions(items);
+    const mentionHtml = '<ul class="lk-list">' + mentions.slice(0, 120).map(function (row, i) {
+      return '<li><div><span class="lk-ctx">…' + ctx(row.source, row.at, row.text.length) + '…</span></div><div class="lk-meta">in ' + name(row.source) + " mentions " + name(row.target) + "</div>" +
+        '<div class="lk-act">' + (row.source.kind === "post" ? '<button type="button" class="ghost" data-mention="' + i + '">Link it</button>' : '<span class="lk-note">open the note to link it</span>') + '<button type="button" class="ghost" data-ignore="' + i + '">Ignore</button></div></li>';
+    }).join("") + "</ul>" + (mentions.length > 120 ? '<p class="hint">Showing the first 120.</p>' : "");
+
+    // 2. Broken links and 3. unwritten notes
+    const broken = [];
+    const unwritten = {};
+    const postIds = {};
+
+    items.forEach(function (item) { if (item.kind === "post") { postIds[item.id] = true; } });
+
+    items.forEach(function (item) {
+      wikiScan(item.body).forEach(function (problem) {
+        if (problem.kind === "missing") {
+          (unwritten[problem.target] = unwritten[problem.target] || []).push(item);
+        } else {
+          broken.push({ item: item, text: problem.kind === "ambiguous" ? "\u201c" + problem.target + "\u201d matches several articles" : problem.kind === "heading" ? "no heading \u201c" + problem.heading + "\u201d" + (problem.title ? " in \u201c" + problem.title + "\u201d" : " here") : "", raw: problem.raw });
+        }
+      });
+
+      if (item.kind === "post") {
+        const re = /posts\/([a-z0-9-]+)\.html/gi;
+        let m;
+
+        while ((m = re.exec(item.body))) { if (!postIds[m[1]]) { broken.push({ item: item, text: "no post called \u201c" + m[1] + "\u201d", raw: m[0] }); } }
+      }
+    });
+
+    const brokenHtml = '<ul class="lk-list">' + broken.slice(0, 100).map(function (row) { return "<li><div><code>" + escapeHtml(row.raw) + "</code> \u2014 " + escapeHtml(row.text) + '</div><div class="lk-meta">in ' + name(row.item) + "</div></li>"; }).join("") + "</ul>";
+    const unwrittenNames = Object.keys(unwritten).sort();
+    const unwrittenHtml = '<ul class="lk-list">' + unwrittenNames.map(function (n, i) {
+      return "<li><div><strong>" + escapeHtml(n) + '</strong></div><div class="lk-meta">linked from ' + unwritten[n].map(function (item) { return name(item); }).join(", ") + '</div><div class="lk-act"><button type="button" class="ghost" data-stub="' + i + '"' + (notesReady() ? "" : " disabled") + ">Create note</button></div></li>";
+    }).join("") + "</ul>";
+
+    // 4. Orphans
+    const orphans = items.filter(function (item) { return !(model.out[item.key] && Object.keys(model.out[item.key]).length) && !(model.inn[item.key] && Object.keys(model.inn[item.key]).length) && !item.draft; });
+    const orphanHtml = '<ul class="lk-list">' + orphans.map(function (item) { return "<li>" + name(item) + "</li>"; }).join("") + "</ul>";
+
+    // 5. Suggested connections
+    let suggestions = [];
+
+    if (items.length <= 700) {
+      const docs = relModel(items.filter(function (item) { return item.body; }));
+
+      for (let i = 0; i < docs.length; i += 1) {
+        for (let j = i + 1; j < docs.length; j += 1) {
+          const a = docs[i].item;
+          const b = docs[j].item;
+
+          if ((model.out[a.key] && model.out[a.key][b.key]) || (model.out[b.key] && model.out[b.key][a.key])) { continue; }
+          if ((a.draft && !b.draft) || (b.draft && !a.draft)) { continue; }
+
+          const r = relCompare(docs[i], docs[j]);
+
+          if (r.score >= linksUi.threshold) { suggestions.push({ a: a, b: b, score: r.score, terms: r.terms }); }
+        }
+      }
+
+      suggestions.sort(function (x, y) { return y.score - x.score; });
+      suggestions = suggestions.slice(0, 30);
+    }
+
+    const suggestHtml = '<p class="hint">Minimum match <select id="lk-thr"><option value="0.12">12%</option><option value="0.2">20%</option><option value="0.3">30%</option><option value="0.45">45%</option></select></p><ul class="lk-list">' + suggestions.map(function (row, i) {
+      return "<li><div>" + name(row.a) + " \u2194 " + name(row.b) + ' <span class="rel-pct">' + Math.round(row.score * 100) + "%</span></div>" + (row.terms.length ? '<div class="lk-meta">' + escapeHtml(row.terms.join(", ")) + "</div>" : "") +
+        '<div class="lk-act">' + (row.a.kind === "post" ? '<button type="button" class="ghost" data-lksuggest="' + i + ':a">Add link in \u201c' + escapeHtml(row.a.title) + "\u201d</button>" : "") + (row.b.kind === "post" ? '<button type="button" class="ghost" data-lksuggest="' + i + ':b">Add link in \u201c' + escapeHtml(row.b.title) + "\u201d</button>" : "") + "</div></li>";
+    }).join("") + "</ul>";
+
+    // 6. Duplicate titles
+    const groups = {};
+
+    items.forEach(function (item) { [item.title].concat(item.aliases).forEach(function (n) { const k = n.toLowerCase(); (groups[k] = groups[k] || []).indexOf(item) === -1 && groups[k].push(item); }); });
+
+    const dupes = Object.keys(groups).filter(function (k) { return groups[k].length > 1; });
+    const dupeHtml = '<ul class="lk-list">' + dupes.map(function (k) { return "<li><div><strong>" + escapeHtml(groups[k][0].title) + '</strong></div><div class="lk-meta">' + groups[k].map(function (item) { return name(item) + (item.path.length ? " in " + escapeHtml(item.path[0]) : ""); }).join(" \u00b7 ") + "</div></li>"; }).join("") + "</ul>";
+
+    holder.innerHTML =
+      '<p class="hint">' + items.length + " articles read. Nothing here changes your writing until you press a button, and each button changes one place. Changes to posts stay as drafts until you press Publish.</p>" +
+      section("mentions", "Unlinked mentions", mentions.length, mentionHtml, "A title or alias written in plain text where there is no link yet.") +
+      section("broken", "Broken links", broken.length, brokenHtml) +
+      section("unwritten", "Unwritten notes", unwrittenNames.length, unwrittenHtml, "Links to a note that doesn\u2019t exist yet.") +
+      section("orphans", "Orphans", orphans.length, orphanHtml, "Nothing links to these and they link to nothing.") +
+      section("suggest", "Suggested connections", suggestions.length, suggestHtml, "Pairs with similar wording that don\u2019t link to each other.") +
+      section("dupes", "Duplicate titles", dupes.length, dupeHtml, "Two articles with the same title or alias can\u2019t be linked by name alone; write Folder/Title or use the picker.");
+
+    Array.prototype.forEach.call(holder.querySelectorAll("details.lk-sec"), function (d) { d.addEventListener("toggle", function () { linksUi.open[d.dataset.sec] = d.open; }); });
+
+    const thr = holder.querySelector("#lk-thr");
+
+    if (thr) {
+      thr.value = String(linksUi.threshold);
+      if (thr.value !== String(linksUi.threshold)) { thr.value = "0.2"; }
+      thr.addEventListener("change", function () { linksUi.threshold = Number(thr.value); drawLinksTab(); });
+    }
+
+    holder.onclick = function (event) {
+      const t = event.target;
+      const open = t.closest && t.closest("[data-open]");
+
+      if (open) { event.preventDefault(); linksOpen(byKey[open.dataset.open]); return; }
+
+      const ment = t.closest && t.closest("[data-mention]");
+
+      if (ment) {
+        const row = mentions[Number(ment.dataset.mention)];
+        const post = state.posts[row.source.ref];
+        const text = post.body || "";
+
+        // Make sure the text is still where it was before changing it.
+        if (text.substr(row.at, row.text.length) !== row.text) { drawLinksTab(); return; }
+
+        linksEditPost(post, text.slice(0, row.at) + linkRef(row.target, row.text) + text.slice(row.at + row.text.length));
+        drawLinksTab();
+        return;
+      }
+
+      const ign = t.closest && t.closest("[data-ignore]");
+
+      if (ign) {
+        const row = mentions[Number(ign.dataset.ignore)];
+
+        linkIgnored({ id: row.source.key + ">" + row.target.key, add: true });
+        drawLinksTab();
+        return;
+      }
+
+      const stub = t.closest && t.closest("[data-stub]");
+
+      if (stub && notesPane) {
+        stub.disabled = true;
+        notesPane.createStub(unwrittenNames[Number(stub.dataset.stub)]).then(function () { drawLinksTab(); });
+        return;
+      }
+
+      const sug = t.closest && t.closest("[data-lksuggest]");
+
+      if (sug) {
+        const parts = sug.dataset.lksuggest.split(":");
+        const row = suggestions[Number(parts[0])];
+        const from = parts[1] === "a" ? row.a : row.b;
+        const to = parts[1] === "a" ? row.b : row.a;
+        const post = state.posts[from.ref];
+
+        linksEditPost(post, String(post.body || "").replace(/\s+$/, "") + "\n\nSee also: " + linkRef(to, to.title) + "\n");
+        drawLinksTab();
+      }
+    };
+  }
+
   function showEditorTab(name) {
     document.querySelectorAll(".ed-tabs [data-tab]").forEach(function (button) {
       button.classList.toggle("is-on", button.dataset.tab === name);
@@ -6348,6 +7313,7 @@ function renderEditor() {
     document.getElementById("pane-notes").hidden = !(name === "write" && editorMode === "notes");
     document.getElementById("pane-stats").hidden = name !== "stats";
     document.getElementById("pane-organise").hidden = name !== "organise";
+    document.getElementById("pane-links").hidden = name !== "links";
     document.getElementById("pane-graph").hidden = name !== "graph";
     document.getElementById("settings-wrap").hidden = name !== "write";
     document.querySelector(".ed-layout").classList.toggle("tab-wide", name !== "write");
@@ -6358,6 +7324,10 @@ function renderEditor() {
 
     if (name === "organise") {
       drawOrganise();
+    }
+
+    if (name === "links") {
+      drawLinksTab();
     }
 
     if (name === "stats") {
@@ -6475,6 +7445,19 @@ function renderEditor() {
     assignSlugs(state.posts);
     saveState();
   }
+
+  // Every published post, for [[links]] and ![[embeds]] (the one being written is included).
+  window.wikiPosts = function () {
+    return state.posts.filter(function (post) { return isUsed(post) && !post.draft; }).map(function (post) {
+      return { slug: post.slug || slugify(post.title), title: post.title.trim() || "Untitled", folder: post.folder || "", body: post.body || "", type: post.type || "" };
+    });
+  };
+
+  window.postPublic = function (slug) {
+    const found = state.posts.filter(function (post) { return post.slug === slug && isUsed(post) && !post.draft; })[0];
+
+    return Boolean(found) && !isScheduled(found);
+  };
 
   window.postResolver = function (slug) {
     const found = state.posts.filter(function (post) { return post.slug === slug && isUsed(post) && !post.draft; })[0];
@@ -6639,6 +7622,9 @@ function handleRoute() {
       renderWriting(category);
       setActiveLink(category ? "writing/" + category.slug : "writing");
     }
+  } else if (page === "garden") {
+    renderGarden();
+    setActiveLink("writing");
   } else if (page === "types") {
     renderTypes();
     setActiveLink("writing");
@@ -7393,5 +8379,106 @@ function renderTags(wanted) {
     holder.innerHTML = '<p class="fl-meta"><span>' + hits.length + (hits.length === 1 ? " piece" : " pieces") + '</span> <a href="' + escapeHtml(libTagsHref()) + '">All tags</a></p>' + subs +
       (relatedKeys.length ? '<h2 class="fl-sub">Often together with</h2><ul class="tag-chips">' + relatedKeys.map(function (tag) { return '<li><a href="' + escapeHtml(libTagsHref(wanted.concat([tag]))) + '">+ #' + escapeHtml(tag) + " <i>" + related[tag] + "</i></a></li>"; }).join("") + "</ul>" : "") +
       (hits.length ? typeRowsHtml(hits) : "<p>Nothing carries all of these tags.</p>");
+  });
+}
+
+
+/* ==========================================================================
+   Garden: #/garden. Numbers and lists worked out from what is published.
+   ========================================================================== */
+
+function gardenBars(rows, total) {
+  return '<ul class="gd-bars">' + rows.map(function (row) {
+    return '<li><span class="gd-label">' + escapeHtml(row.label) + '</span><span class="gd-bar"><i style="width:' + Math.max(2, Math.round(row.count / Math.max(1, total) * 100)) + '%"></i></span><span class="gd-num">' + row.count + "</span></li>";
+  }).join("") + "</ul>";
+}
+
+function gardenList(items, extra) {
+  return '<ul class="gd-list">' + items.map(function (item) {
+    return '<li><a href="' + escapeHtml(item.url) + '">' + escapeHtml(item.title) + "</a>" + (extra ? '<span class="gd-note">' + escapeHtml(extra(item)) + "</span>" : "") + "</li>";
+  }).join("") + "</ul>";
+}
+
+function renderGarden() {
+  show('<h1 class="view-title">Garden</h1><div class="fl-intro"><p>The state of everything published here, worked out from the posts and notes themselves. <a href="#" data-kbar>Search</a> with Ctrl K.</p></div><div id="fl-body"><p class="muted">Loading…</p></div>');
+  setTitle("Garden");
+
+  libraryLoad().then(function (items) {
+    const holder = document.getElementById("fl-body");
+
+    if (!holder) { return; }
+
+    const posts = items.filter(function (item) { return item.kind === "post"; });
+    const notes = items.filter(function (item) { return item.kind === "note"; });
+    const words = items.reduce(function (sum, item) { return sum + (item.kind === "note" ? item.words || 0 : relPlain(item.body).split(/\s+/).filter(Boolean).length); }, 0);
+    const tagSet = {};
+
+    items.forEach(function (item) { item.tags.forEach(function (tag) { tagSet[tagKey(tag)] = true; }); });
+
+    const folders = {};
+
+    items.forEach(function (item) { for (let i = 1; i <= item.path.length; i += 1) { folders[item.path.slice(0, i).join("/").toLowerCase()] = true; } });
+
+    const typeRows = contentTypeList().map(function (type) { return { label: type.label, count: items.filter(function (item) { return item.type === type.key; }).length }; });
+    const unsorted = items.filter(function (item) { return !item.type; }).length;
+
+    if (unsorted) { typeRows.push({ label: "Unsorted", count: unsorted }); }
+
+    const matRows = MATURITY_STAGES.map(function (stage) { return { label: stage.glyph + " " + stage.label, count: posts.filter(function (item) { return item.maturity === stage.key; }).length }; });
+    const unset = posts.filter(function (item) { return !item.maturity; }).length;
+
+    if (unset) { matRows.push({ label: "not set", count: unset }); }
+
+    // Posts per month, the last 12 months.
+    const months = [];
+    const now = new Date();
+
+    for (let i = 11; i >= 0; i -= 1) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+
+      months.push({ label: d.toLocaleDateString("en-US", { month: "short", year: "2-digit" }), count: items.filter(function (item) { return String(item.date).slice(0, 7) === key; }).length });
+    }
+
+    const topTags = tagTree(items).children.slice(0, 12);
+    const ranks = relRanks(posts, function (a, b) { return relLinksTo(a.body, b.id); });
+    const incoming = {};
+    const outgoing = {};
+
+    posts.forEach(function (a) { posts.forEach(function (b) { if (a !== b && relLinksTo(a.body, b.id)) { outgoing[a.id] = (outgoing[a.id] || 0) + 1; incoming[b.id] = (incoming[b.id] || 0) + 1; } }); });
+    notes.forEach(function (note) { (note.posts || []).forEach(function (slug) { incoming[slug] = (incoming[slug] || 0) + 1; }); });
+
+    const linkedPosts = posts.filter(function (item) { return incoming[item.id] || outgoing[item.id]; });
+    const central = linkedPosts.slice().sort(function (a, b) { return ranks[b.id] - ranks[a.id]; }).slice(0, 5);
+    const orphans = posts.filter(function (item) { return !incoming[item.id] && !outgoing[item.id]; });
+    const seedlings = posts.filter(function (item) { return item.maturity === "seedling"; }).sort(function (a, b) { return String(a.updated).localeCompare(String(b.updated)); }).slice(0, 5);
+    const revised = posts.filter(function (item) { return item.updated && item.updated !== item.date; }).sort(function (a, b) { return String(b.updated).localeCompare(String(a.updated)); }).slice(0, 5);
+    const stat = function (n, label) { return '<div class="gd-stat"><b>' + n.toLocaleString("en-US") + "</b><span>" + label + "</span></div>"; };
+    const section = function (title, body) { return body ? '<section class="gd-sec"><h2 class="fl-sub">' + title + "</h2>" + body + "</section>" : ""; };
+
+    holder.innerHTML = '<div class="gd-stats">' + stat(posts.length, "posts") + stat(notes.length, "notes") + stat(words, "words") + stat(Object.keys(tagSet).length, "tags") + stat(Object.keys(folders).length, "folders") + stat(linkedPosts.length, "linked posts") + "</div>" +
+      '<p class="gd-actions"><a href="#" data-random>Surprise me</a>' + (seedlings.length ? ' <a href="#" data-random="seedling">Random seedling</a>' : "") + ' <a href="' + escapeHtml(libTypeHref("unsorted")) + '">Unsorted</a> <a href="' + escapeHtml(libTagsHref()) + '">All tags</a></p>' +
+      '<div class="gd-grid">' +
+      section("By type", gardenBars(typeRows, items.length)) +
+      section("By maturity", gardenBars(matRows, posts.length)) +
+      section("Written per month", gardenBars(months, Math.max.apply(null, months.map(function (m) { return m.count; })))) +
+      section("Top tags", topTags.length ? '<ul class="tag-chips">' + topTags.map(function (node) { return '<li><a href="' + escapeHtml(libTagsHref([node.name])) + '">#' + escapeHtml(node.name) + " <i>" + node.count + "</i></a></li>"; }).join("") + "</ul>" : "") +
+      section("Most central", central.length ? gardenList(central, function (item) { return (incoming[item.id] || 0) + " in, " + (outgoing[item.id] || 0) + " out"; }) : "") +
+      section("Seedlings to tend", gardenList(seedlings, function (item) { return "since " + folderDate(item.date); })) +
+      section("Recently revised", gardenList(revised, function (item) { return folderDate(item.updated); })) +
+      section("Not linked to anything", orphans.length ? gardenList(orphans.slice(0, 8)) : "") +
+      "</div>";
+
+    holder.addEventListener("click", function (event) {
+      const link = event.target.closest("[data-random]");
+
+      if (!link) { return; }
+
+      event.preventDefault();
+
+      const pool = link.dataset.random ? posts.filter(function (item) { return item.maturity === link.dataset.random; }) : posts;
+
+      if (pool.length) { window.location.href = pool[Math.floor(Math.random() * pool.length)].url; }
+    });
   });
 }

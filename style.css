@@ -3635,3 +3635,132 @@ mark:not([class]) { --hl: var(--accent); }
 /* Engraving banner on the home page: the white of the picture disappears into the page */
 .about-home .ah-banner { display: block; width: 100%; height: auto; margin: -.4rem 0 .2rem; mix-blend-mode: multiply; pointer-events: none; user-select: none; }
 :root[data-theme="dark"] .about-home .ah-banner { filter: invert(1); mix-blend-mode: screen; opacity: .85; }
+
+/* Backlinks with quotes, similar posts, post facts */
+.see-also .rel-list li { margin: 0 0 12px; }
+.rel-quote { margin: 4px 0 0; padding: 0 0 0 .8rem; border-left: 2px solid var(--line, rgba(128,128,128,.35)); color: var(--muted); font-size: .88em; line-height: 1.5; }
+.rel-quote mark { background: transparent; color: var(--accent); font-weight: 600; }
+.rel-terms, .rel-tag { display: block; color: var(--muted); font: 400 .7rem var(--mono, "Fira Code", monospace); letter-spacing: .02em; margin-top: 2px; }
+.rel-tag { display: inline; }
+.see-also .rel-meta { grid-column: 1 / -1; }
+.see-also .rel-meta p { margin: 0; color: var(--muted); font: 400 .74rem/1.7 var(--mono, "Fira Code", monospace); }
+.rel-quote mark { padding: 0; margin: 0; }
+
+/* Search (Ctrl+K) */
+.kbar { position: fixed; inset: 0; z-index: 9000; display: flex; justify-content: center; align-items: flex-start; padding: 12vh 1rem 1rem; }
+.kbar[hidden] { display: none; }
+.kbar-back { position: absolute; inset: 0; background: rgba(0,0,0,.35); backdrop-filter: blur(2px); }
+.kbar-panel { position: relative; width: min(640px, 100%); max-height: 70vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); border: 1px solid var(--line, rgba(128,128,128,.35)); border-radius: 10px; box-shadow: 0 18px 60px rgba(0,0,0,.28); overflow: hidden; }
+.kbar-input { width: 100%; box-sizing: border-box; padding: .95rem 1.1rem; font: inherit; font-size: 1.05rem; color: inherit; background: transparent; border: 0; border-bottom: 1px solid var(--line, rgba(128,128,128,.3)); outline: none; }
+.kbar-list { list-style: none; margin: 0; padding: .3rem; overflow-y: auto; }
+.kbar-list li a { display: block; padding: .5rem .75rem; border-radius: 6px; text-decoration: none; color: inherit; border: 0; }
+.kbar-list li.is-on a, .kbar-list li a:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.kbar-title { display: block; font-family: var(--head-font, "Noto Serif", serif); font-weight: 600; color: var(--accent); }
+.kbar-meta { display: block; font: 400 .7rem var(--mono, "Fira Code", monospace); color: var(--muted); margin-top: 1px; }
+.kbar-snip { display: block; font-size: .85rem; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+.kbar-snip mark { background: transparent; color: var(--accent); font-weight: 600; padding: 0; }
+.kbar-empty { padding: .8rem .9rem; color: var(--muted); }
+.kbar-help { margin: 0; padding: .5rem .9rem; font: 400 .68rem var(--mono, "Fira Code", monospace); color: var(--muted); border-top: 1px solid var(--line, rgba(128,128,128,.3)); }
+
+/* Garden */
+.gd-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: .8rem; margin: .4rem 0 1rem; }
+.gd-stat b { display: block; font: 600 1.7rem var(--head-font, "Noto Serif", serif); }
+.gd-stat span { font: 400 .72rem var(--mono, "Fira Code", monospace); color: var(--muted); }
+.gd-actions { display: flex; flex-wrap: wrap; gap: 1.2rem; margin: 0 0 1rem; font-size: .92em; }
+.gd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 2.4rem; }
+.gd-bars, .gd-list { list-style: none; margin: 0; padding: 0; }
+.gd-bars li { display: grid; grid-template-columns: 7.5rem 1fr 2rem; gap: .6rem; align-items: center; margin: .28rem 0; font-size: .88em; }
+.gd-label { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gd-bar { height: 6px; background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 3px; overflow: hidden; }
+.gd-bar i { display: block; height: 100%; background: var(--accent); }
+.gd-num { font: 400 .75rem var(--mono, "Fira Code", monospace); color: var(--muted); text-align: right; }
+.gd-list li { display: flex; justify-content: space-between; gap: 1rem; margin: .3rem 0; }
+.gd-note { font: 400 .72rem var(--mono, "Fira Code", monospace); color: var(--muted); white-space: nowrap; }
+
+/* Wiki-links: headings, embeds, problems */
+.wiki-ambiguous { border-bottom-style: dotted; cursor: help; }
+a[data-badheading] { text-decoration-style: wavy; text-decoration-line: underline; text-decoration-color: #c9a227; }
+.wikilink.wiki-jump { color: var(--accent); }
+.embed { margin: 1.4rem 0; padding: .1rem 0 .1rem 1rem; border-left: 2px solid var(--line, rgba(128,128,128,.4)); }
+.embed-head { font: 400 .72rem var(--mono, "Fira Code", monospace); letter-spacing: .03em; margin: 0 0 .5rem; }
+.embed-head a { color: var(--muted); text-decoration: none; border: 0; }
+.embed-head a:hover { color: var(--accent); }
+.embed-body > :first-child { margin-top: 0; }
+.embed-body > :last-child { margin-bottom: 0; }
+.embed-body h2, .embed-body h3 { font-size: 1.05em; }
+.embed-note { color: var(--muted); font-size: .85em; margin: 0; }
+.embed-missing { border-left-color: #c9a227; }
+.wiki-panel .ed-miss span { flex: 1 1 auto; }
+.pop button small { opacity: .6; margin-left: .3rem; }
+
+/* Link previews (Group 3): type, section, tags */
+.linkpeek { background: #000; color: #eee; border-color: #3a3a3a; border-radius: 4px; }
+.linkpeek-label { color: #9a9a9a; }
+.linkpeek-text { color: #b8b8b8; }
+.linkpeek-img { border-bottom-color: #2a2a2a; }
+.linkpeek-section { margin-top: 4px; color: #9a9a9a; font: .72rem var(--font-mono); }
+.linkpeek-tags { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 0 0 12px; color: #8a8a8a; font: .7rem var(--font-mono); }
+.linkpeek:focus-within { outline: 1px solid var(--accent, #888); }
+@media (max-width: 600px) { .linkpeek { width: calc(100vw - 24px); } .linkpeek-img { height: 100px; } }
+
+/* Local graph (Group 4) */
+.local-graph { margin: 0 0 22px; }
+.lg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.lg-head .side-label { margin: 0; }
+.lg-tools { display: flex; align-items: center; gap: 2px; }
+.lg-tools button { min-width: 22px; height: 22px; padding: 0 5px; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--muted); font: .72rem var(--font-mono); cursor: pointer; }
+.lg-tools button:hover, .lg-tools button:focus-visible { border-color: var(--border); color: var(--text); }
+.lg-tools .lg-depth.is-on { border-color: var(--border); color: var(--text); }
+.lg-canvas { display: block; width: 100%; height: 230px; border: 1px solid var(--border); border-radius: 4px; cursor: grab; touch-action: pan-y; }
+.lg-info, .lg-key { margin: 6px 0 0; color: var(--muted); font: .68rem var(--font-mono); }
+.lg-key { display: flex; gap: 12px; margin-top: 2px; }
+.lg-sq, .lg-dot { display: inline-block; width: 7px; height: 7px; margin-right: 4px; background: var(--text); }
+.lg-dot { border-radius: 50%; background: #4f6df0; }
+[data-theme="dark"] .lg-dot { background: #8fa8ff; }
+.local-graph.is-collapsed .lg-body { display: none; }
+.local-graph.is-full { position: fixed; z-index: 200; inset: 16px; display: flex; flex-direction: column; margin: 0; padding: 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
+.local-graph.is-full .lg-body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.local-graph.is-full .lg-canvas { flex: 1; height: auto; min-height: 0; touch-action: none; }
+body.lg-open { overflow: hidden; }
+
+/* The ruled strip: segments keep their words whole and wrap onto a new line instead of being squeezed */
+body.post-app .article .meta { flex-wrap: wrap; }
+body.post-app .article .meta .pa-seg { flex: 0 0 auto; white-space: nowrap; padding-left: 12px; padding-right: 12px; }
+body.post-app .article .meta .pa-seg:first-child { padding-left: 2px; }
+@media (max-width: 1099px) { body.post-app .article .meta .pa-seg { padding-top: 7px; padding-bottom: 7px; } }
+
+/* Global graph (Group 5) */
+.gx-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 10px; font: .74rem var(--font-mono); color: var(--muted); }
+.gx-bar input, .gx-bar select { padding: 4px 6px; border: 1px solid var(--border); border-radius: 3px; background: var(--bg); color: var(--text); font: inherit; }
+.gx-search { width: 150px; }
+.gx-date input { width: 118px; }
+.gx-check { display: inline-flex; align-items: center; gap: 4px; }
+.gx-tools { margin-left: auto; display: inline-flex; gap: 4px; }
+.gx-btn { padding: 4px 9px; border: 1px solid var(--border); border-radius: 3px; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+.gx-btn:hover, .gx-btn:focus-visible { color: var(--text); border-color: var(--text); }
+.gx-phys { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0 0 10px; color: var(--muted); font: .74rem var(--font-mono); }
+.gx-phys[hidden], .gx-thr[hidden] { display: none; }
+.gx .site-graph { width: 100%; height: 560px; border: 1px solid var(--border); border-radius: 4px; cursor: grab; }
+.gx-info { margin: 8px 0 0; color: var(--muted); font: .72rem var(--font-mono); }
+.gx-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 0; color: var(--muted); font: .7rem var(--font-mono); }
+.gx-legend i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; }
+.gx.is-full { position: fixed; z-index: 200; inset: 0; display: flex; flex-direction: column; padding: 14px; background: var(--bg); overflow: auto; }
+.gx.is-full .site-graph { flex: 1; height: auto; min-height: 300px; }
+@media (max-width: 600px) { .gx .site-graph { height: 420px; } .gx-search { width: 100%; } .gx-tools { margin-left: 0; } }
+
+/* Neighbourhood (Group 6) */
+.rel-pct, .rel-count { color: var(--muted); font: 400 .7rem var(--mono, "Fira Code", monospace); }
+.see-also .rel-topics { grid-column: 1 / -1; }
+.see-also .rel-topics p { margin: 0; line-height: 1.8; font: 400 .82rem/1.8 var(--mono, "Fira Code", monospace); }
+
+/* Connections tab (Group 7) */
+.lk-sec { margin: 0 0 14px; border: 1px solid var(--border); border-radius: 4px; padding: 8px 12px; }
+.lk-sec > summary { cursor: pointer; }
+.lk-sec > summary span { color: var(--muted); font: .72rem var(--font-mono); margin-left: 6px; }
+.lk-list { margin: 10px 0 0; padding: 0; list-style: none; }
+.lk-list li { padding: 8px 0; border-top: 1px solid var(--border); }
+.lk-ctx { color: var(--muted); font-size: .9em; }
+.lk-ctx mark { background: transparent; color: var(--accent); font-weight: 600; }
+.lk-meta, .lk-note, .lk-none { color: var(--muted); font: .72rem var(--font-mono); margin-top: 3px; }
+.lk-act { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.lk-act button { padding: 3px 9px; font-size: .78rem; }

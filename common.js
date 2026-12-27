@@ -1957,9 +1957,11 @@ function createGraph(options) {
   let fitted = false;
   let width = 0;
   let height = 0;
+  // Forces can be changed while it runs: graph.physics.repulsion / distance / pull / gravity.
+  const phys = Object.assign({ repulsion: 1400, distance: 80, pull: 0.02, gravity: 0.004 }, options.physics || {});
 
   function radius(node) {
-    return 5 + 2.2 * Math.sqrt(node.degree);
+    return node.size || 5 + 2.2 * Math.sqrt(node.degree);
   }
 
   function query() {
@@ -2010,23 +2012,47 @@ function createGraph(options) {
       return;
     }
 
-    for (let i = 0; i < shown.length; i++) {
-      const a = shown[i];
+    function push(a, b) {
+      let dx = a.x - b.x;
+      let dy = a.y - b.y;
+      let d2 = dx * dx + dy * dy;
 
-      for (let j = i + 1; j < shown.length; j++) {
-        const b = shown[j];
-        let dx = a.x - b.x;
-        let dy = a.y - b.y;
-        let d2 = dx * dx + dy * dy;
+      if (d2 < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d2 = 1; }
+      if (d2 > 90000) { return; }
 
-        if (d2 < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d2 = 1; }
-        if (d2 > 90000) { continue; }
+      const force = phys.repulsion / d2;
+      const d = Math.sqrt(d2);
 
-        const force = 1400 / d2;
-        const d = Math.sqrt(d2);
+      a.vx += dx / d * force; a.vy += dy / d * force;
+      b.vx -= dx / d * force; b.vy -= dy / d * force;
+    }
 
-        a.vx += dx / d * force; a.vy += dy / d * force;
-        b.vx -= dx / d * force; b.vy -= dy / d * force;
+    if (shown.length > 250) {
+      // Big graphs: only compare dots in neighbouring cells instead of every pair.
+      const grid = {};
+
+      shown.forEach(function (node, i) {
+        node.gi = i;
+        const key = Math.floor(node.x / 300) + "," + Math.floor(node.y / 300);
+
+        (grid[key] = grid[key] || []).push(node);
+      });
+
+      shown.forEach(function (a) {
+        const cx = Math.floor(a.x / 300);
+        const cy = Math.floor(a.y / 300);
+
+        for (let gx = cx - 1; gx <= cx + 1; gx++) {
+          for (let gy = cy - 1; gy <= cy + 1; gy++) {
+            const cell = grid[gx + "," + gy];
+
+            if (cell) { cell.forEach(function (b) { if (b.gi > a.gi) { push(a, b); } }); }
+          }
+        }
+      });
+    } else {
+      for (let i = 0; i < shown.length; i++) {
+        for (let j = i + 1; j < shown.length; j++) { push(shown[i], shown[j]); }
       }
     }
 
@@ -2034,15 +2060,15 @@ function createGraph(options) {
       const dx = edge.b.x - edge.a.x;
       const dy = edge.b.y - edge.a.y;
       const d = Math.sqrt(dx * dx + dy * dy) || 1;
-      const pull = (d - 80) * 0.02;
+      const pull = (d - phys.distance) * phys.pull * (edge.w ? Math.min(2.5, 0.6 + edge.w) : 1);
 
       edge.a.vx += dx / d * pull; edge.a.vy += dy / d * pull;
       edge.b.vx -= dx / d * pull; edge.b.vy -= dy / d * pull;
     });
 
     shown.forEach(function (node) {
-      node.vx -= node.x * 0.004;
-      node.vy -= node.y * 0.004;
+      node.vx -= node.x * phys.gravity;
+      node.vy -= node.y * phys.gravity;
 
       if (drag && drag.node === node) {
         node.vx = 0; node.vy = 0;
@@ -2138,11 +2164,35 @@ function createGraph(options) {
 
       ctx.globalAlpha = focus ? (lit ? 1 : 0.08) : 0.5;
       ctx.strokeStyle = lit ? c.text : c.muted;
-      ctx.lineWidth = (lit ? 1.6 : 1) / view.k;
+      ctx.lineWidth = (lit ? 1.6 : 1) * (edge.w ? Math.min(3, 0.6 + edge.w) : 1) / view.k;
+      ctx.setLineDash(edge.dashed ? [4 / view.k, 4 / view.k] : []);
       ctx.beginPath();
       ctx.moveTo(edge.a.x, edge.a.y);
       ctx.lineTo(edge.b.x, edge.b.y);
       ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Optional arrowhead at the end an edge points to (edge.dir = "ab" or "ba", or "both").
+      if (options.arrows && edge.dir) {
+        const heads = edge.dir === "both" ? [[edge.a, edge.b], [edge.b, edge.a]] : edge.dir === "ba" ? [[edge.b, edge.a]] : [[edge.a, edge.b]];
+
+        heads.forEach(function (pair) {
+          const from = pair[0];
+          const to = pair[1];
+          const ang = Math.atan2(to.y - from.y, to.x - from.x);
+          const tipX = to.x - Math.cos(ang) * (radius(to) + 2);
+          const tipY = to.y - Math.sin(ang) * (radius(to) + 2);
+          const s = 5 / Math.sqrt(view.k);
+
+          ctx.fillStyle = lit ? c.text : c.muted;
+          ctx.beginPath();
+          ctx.moveTo(tipX, tipY);
+          ctx.lineTo(tipX - Math.cos(ang - 0.45) * s * 1.6, tipY - Math.sin(ang - 0.45) * s * 1.6);
+          ctx.lineTo(tipX - Math.cos(ang + 0.45) * s * 1.6, tipY - Math.sin(ang + 0.45) * s * 1.6);
+          ctx.closePath();
+          ctx.fill();
+        });
+      }
     });
 
     ctx.font = (12 / view.k) + "px Georgia, serif";
@@ -2153,8 +2203,8 @@ function createGraph(options) {
       const dim = (focus && !focus[node.key]) || (q && !match);
       const r = radius(node);
 
-      ctx.globalAlpha = dim ? 0.15 : 1;
-      ctx.fillStyle = node.kind === "post" ? c.post : node.kind === "here" ? c.text : c.note;
+      ctx.globalAlpha = dim ? 0.15 : (node.dist > 1 ? (node.dist > 2 ? 0.5 : 0.75) : 1);
+      ctx.fillStyle = node.color || (node.kind === "post" ? c.post : node.kind === "here" ? c.text : c.note);
       ctx.beginPath();
 
       if (node.kind === "post") {
@@ -2165,7 +2215,15 @@ function createGraph(options) {
 
       ctx.fill();
 
-      if (match || node === hover || (focus && focus[node.key]) || (view.k > 0.7 && !dim)) {
+      if (node.current) {
+        ctx.strokeStyle = c.text;
+        ctx.lineWidth = 1.5 / view.k;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, r + 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (match || node === hover || (focus && focus[node.key]) || (view.k > (shown.length > 300 ? 1.6 : 0.7) && !dim)) {
         ctx.fillStyle = c.text;
         ctx.fillText(node.label.length > 28 ? node.label.slice(0, 27) + "…" : node.label, node.x, node.y + r + 14 / view.k);
       }
@@ -2275,7 +2333,7 @@ function createGraph(options) {
 
   requestAnimationFrame(frame);
 
-  return { setData: setData, refit: function () { fitted = false; } };
+  return { setData: setData, physics: phys, reheat: function () { heat = Math.max(heat, 0.8); }, refit: function () { fitted = false; }, fit: fit, zoom: function (f) { view.x = width / 2 - (width / 2 - view.x) * Math.min(4, Math.max(0.15, view.k * f)) / view.k; view.y = height / 2 - (height / 2 - view.y) * Math.min(4, Math.max(0.15, view.k * f)) / view.k; view.k = Math.min(4, Math.max(0.15, view.k * f)); } };
 }
 
 
@@ -2490,31 +2548,20 @@ function finishPostApp(article) {
         return post.slug && post.slug !== slug && ((post.body || "").indexOf("posts/" + slug + ".html") !== -1 || (post.body || "").indexOf("[[post:" + slug) !== -1);
       });
 
-      // At the end of the post: "see also" (posts on the same subject) and "linked from" (posts that link here).
-      (function () {
-        const mine = tagsOf(me || {});
-        const related = list.filter(function (post) {
-          return post.slug && post.slug !== slug && citing.indexOf(post) === -1;
-        }).map(function (post) {
-          const shared = tagsOf(post).filter(function (tag) { return mine.indexOf(tag) !== -1; }).length;
-          const score = shared * 2 + (me && me.category && post.category === me.category ? 1 : 0);
+      // At the end of the post: where it is linked from (with the sentence), similar posts that are not linked, and its numbers.
+      const library = libraryLoad(list);
 
-          return { post: post, score: score };
-        }).filter(function (entry) { return entry.score > 0; }).sort(function (a, b) {
-          return b.score - a.score || String(b.post.date).localeCompare(String(a.post.date));
-        }).slice(0, 4).map(function (entry) { return entry.post; });
+      library.then(function (items) {
+        if (article.querySelector(".see-also")) { return; }
 
-        const link = function (post) { return '<li><a href="' + siteRoot + "posts/" + escapeHtml(post.slug) + '.html">' + escapeHtml(post.title || post.slug) + "</a></li>"; };
+        const block = relationsHtml(items, slug);
 
-        if ((!related.length && !citing.length) || article.querySelector(".see-also")) { return; }
+        if (!block) { return; }
 
-        const block = '<aside class="see-also">' +
-          (related.length ? '<section><h2 class="w-label">see also</h2><ul>' + related.map(link).join("") + "</ul></section>" : "") +
-          (citing.length ? '<section><h2 class="w-label">linked from</h2><ul>' + citing.map(link).join("") + "</ul></section>" : "") + "</aside>";
         const anchor = article.querySelector(".share, .comments, .newsletter");
 
         if (anchor) { anchor.insertAdjacentHTML("beforebegin", block); } else { article.insertAdjacentHTML("beforeend", block); }
-      })();
+      });
 
       if (citing.length) {
         right.insertAdjacentHTML("afterbegin", '<nav class="pa-cited" aria-label="Cited in"><h2 class="side-label">cited in</h2><ul>' + citing.map(function (post) {
@@ -2532,7 +2579,12 @@ function finishPostApp(article) {
         groups[name].push(post);
       });
 
-      libraryLoad(list).then(function (items) {
+      library.then(function (items) {
+        // The local graph replaces the small star in the left column when the post has links.
+        if (localGraphMount(right, items, "p:" + slug) && left) {
+          Array.prototype.forEach.call(left.querySelectorAll(".post-graph"), function (node) { node.remove(); });
+        }
+
         right.insertAdjacentHTML("beforeend", libraryTypesHtml(items) + libraryExploreHtml(libraryTree(items), "posts/" + here, []));
 
         const current = right.querySelector(".is-current");
@@ -2917,8 +2969,7 @@ if (typeof pond === "undefined" || pond !== false) {
    with its title, a picture if it has one and the first lines. Works on touch-free screens only.
    ========================================================================== */
 (function () {
-  if (!window.matchMedia || !window.matchMedia("(hover: hover)").matches) { return; }
-
+  const canHover = !!(window.matchMedia && window.matchMedia("(hover: hover)").matches);
   const cache = {};
   let card = null;
   let showTimer = 0;
@@ -2946,7 +2997,7 @@ if (typeof pond === "undefined" || pond !== false) {
     try { url = new URL(a.href, location.href); } catch (error) { return null; }
 
     if (url.origin === location.origin && /\/posts\/[^/]+\.html$/.test(url.pathname) && url.pathname !== location.pathname) {
-      return { kind: "post", url: url.href.split("#")[0], key: url.pathname };
+      return { kind: "post", url: url.href.split("#")[0], key: url.pathname, id: url.pathname.replace(/^.*\/|\.html$/g, ""), heading: decodeURIComponent(url.hash.slice(1)) };
     }
 
     let notes = "";
@@ -2956,7 +3007,7 @@ if (typeof pond === "undefined" || pond !== false) {
     const id = url.origin === notes ? url.pathname.replace(/^\/+|\/+$/g, "").replace(/\.html$/, "") : "";
 
     if (id && /^[A-Za-z0-9_-]+$/.test(id) && id !== "index") {
-      return { kind: "note", url: notes + "/n/" + id + ".md", key: notes + "/" + id };
+      return { kind: "note", url: notes + "/n/" + id + ".md", key: notes + "/" + id, id: id, heading: decodeURIComponent(url.hash.slice(1)) };
     }
 
     return null;
@@ -3000,18 +3051,99 @@ if (typeof pond === "undefined" || pond !== false) {
     return { label: "note" + (meta.folder ? " · " + meta.folder : ""), title: meta.title || "Untitled", meta: meta.date || "", image: /^https?:|^\//.test(image) ? (image.charAt(0) === "/" ? new URL(id.key).origin + image : image) : "", text: clip(text, 420) };
   }
 
+  // The text under one heading of a markdown body (up to the next heading of the same or a higher level).
+  function sectionOf(body, slug) {
+    const lines = String(body || "").replace(/\r\n?/g, "\n").split("\n");
+    let level = 0;
+    let title = "";
+    const out = [];
+    let fence = false;
+
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i];
+
+      if (/^\s*```/.test(line)) { fence = !fence; if (level) { continue; } }
+
+      const h = !fence && line.match(/^(#{1,6})\s+(.+?)\s*#*\s*$/);
+
+      if (!level) {
+        if (h && slugify(relPlain(h[2])) === slug) { level = h[1].length; title = relPlain(h[2]); }
+      } else if (h && h[1].length <= level) {
+        break;
+      } else if (!fence) {
+        out.push(line);
+      }
+    }
+
+    return level ? { title: title, text: out.join("\n") } : null;
+  }
+
+  function firstImage(body, cover, base) {
+    let src = cover || (String(body || "").match(/!\[[^\]]*\]\(([^)\s]+)/) || [])[1] || "";
+
+    if (!src) { return ""; }
+
+    try { src = new URL(src, base).href; } catch (error) { return ""; }
+
+    return /^https?:/.test(src) ? src : "";
+  }
+
+  // A card built from the library (posts and notes.json), so it needs no extra request.
+  function fromItem(item, t) {
+    const info = item.kind === "post" ? typeInfo(item.type) : null;
+    const stage = item.kind === "post" ? maturityInfo(item.maturity) : null;
+    const words = item.words || relPlain(item.body || "").split(/\s+/).filter(Boolean).length;
+    const part = [];
+    let text = "";
+    let heading = "";
+
+    if (t.heading) {
+      const sec = sectionOf(item.body, slugify(t.heading));
+
+      if (sec) { heading = sec.title; text = relPlain(sec.text); }
+    }
+
+    if (!text) { text = item.excerpt && item.excerpt.length > 40 ? item.excerpt : relPlain(item.body || ""); }
+
+    if (stage) { part.push(stage.label.toLowerCase()); }
+    if (item.date) { part.push(String(item.date).slice(0, 10)); }
+    if (words >= 30) { part.push(Math.max(1, Math.round(words / 200)) + " min read"); }
+
+    return {
+      label: item.kind === "note" ? "note" + (item.path && item.path.length ? " \u00b7 " + item.path.join(" / ") : "") : (info ? info.one || info.label : "post"),
+      title: item.title,
+      meta: part.join(" \u00b7 "),
+      heading: heading,
+      tags: (item.tags || []).slice(0, 4),
+      image: firstImage(item.body, item.cover, item.url),
+      text: clip(text, heading ? 360 : 420)
+    };
+  }
+
   function load(t) {
     if (t.kind === "fn") {
       return Promise.resolve({ label: "note " + t.n, title: "", meta: "", image: "", text: clip(t.li.textContent.replace(/\u21a9/g, ""), 700) });
     }
 
-    if (cache[t.key]) { return cache[t.key]; }
+    const ck = t.key + "#" + (t.heading || "");
 
-    cache[t.key] = fetch(t.url).then(function (r) { if (!r.ok) { throw new Error("missing"); } return r.text(); })
-      .then(function (text) { return t.kind === "post" ? fromPost(text, t.url) : fromNote(text, t); })
-      .catch(function () { delete cache[t.key]; return null; });
+    if (cache[ck]) { return cache[ck]; }
 
-    return cache[t.key];
+    const fallback = function () {
+      return fetch(t.url).then(function (r) { if (!r.ok) { throw new Error("missing"); } return r.text(); })
+        .then(function (text) { return t.kind === "post" ? fromPost(text, t.url) : fromNote(text, t); });
+    };
+
+    cache[ck] = (typeof libraryLoad === "function" ? libraryLoad() : Promise.resolve([]))
+      .then(function (items) {
+        const hit = (items || []).filter(function (item) { return item.kind === t.kind && item.id === t.id; })[0];
+
+        return hit ? fromItem(hit, t) : fallback();
+      })
+      .catch(function () { return fallback(); })
+      .catch(function () { delete cache[ck]; return null; });
+
+    return cache[ck];
   }
 
   function ensure() {
@@ -3034,6 +3166,8 @@ if (typeof pond === "undefined" || pond !== false) {
 
     if (top + h > window.innerHeight - 10 && box.top - h - 10 > 10) { top = box.top - h - 10; }
 
+    top = Math.max(10, Math.min(top, window.innerHeight - h - 10));
+
     card.style.left = left + window.scrollX + "px";
     card.style.top = top + window.scrollY + "px";
   }
@@ -3046,7 +3180,9 @@ if (typeof pond === "undefined" || pond !== false) {
         (data.image ? '<div class="linkpeek-img" style="background-image:url(\'' + esc(data.image).replace(/'/g, "%27") + '\')"></div>' : "") +
         '<div class="linkpeek-body"><div class="linkpeek-label">' + esc(data.label) + (data.meta ? " · " + esc(data.meta) : "") + "</div>" +
         (data.title ? '<div class="linkpeek-title">' + esc(data.title) + "</div>" : "") +
-        (data.text ? '<p class="linkpeek-text">' + esc(data.text) + "</p>" : "") + "</div>";
+        (data.heading ? '<div class="linkpeek-section">\u00a7 ' + esc(data.heading) + "</div>" : "") +
+        (data.text ? '<p class="linkpeek-text">' + esc(data.text) + "</p>" : "") +
+        (data.tags && data.tags.length ? '<div class="linkpeek-tags">' + data.tags.map(function (tag) { return "<span>#" + esc(tag) + "</span>"; }).join("") + "</div>" : "") + "</div>";
 
       card.style.visibility = "hidden";
       card.classList.add("is-on");
@@ -3066,26 +3202,80 @@ if (typeof pond === "undefined" || pond !== false) {
     }, 160);
   }
 
-  document.addEventListener("mouseover", function (event) {
-    const a = event.target.closest && event.target.closest("a[href]");
-
-    if (!a) { return; }
-
+  function begin(a, delay) {
     const t = target(a);
 
-    if (!t || a === current) { clearTimeout(hideTimer); return; }
+    if (!t) { return false; }
+
+    if (a === current && card && card.classList.contains("is-on")) { clearTimeout(hideTimer); return false; }
 
     clearTimeout(hideTimer);
     clearTimeout(showTimer);
     current = a;
-    showTimer = setTimeout(function () { show(a, t); }, 320);
-  });
+    showTimer = setTimeout(function () { show(a, t); }, delay);
 
-  document.addEventListener("mouseout", function (event) {
+    return true;
+  }
+
+  function close() {
+    clearTimeout(showTimer);
+    current = null;
+
+    if (card) { card.classList.remove("is-on"); card.setAttribute("aria-hidden", "true"); }
+  }
+
+  if (canHover) {
+    document.addEventListener("mouseover", function (event) {
+      const a = event.target.closest && event.target.closest("a[href]");
+
+      if (a) { begin(a, 320); }
+    });
+
+    document.addEventListener("mouseout", function (event) {
+      const a = event.target.closest && event.target.closest("a[href]");
+
+      if (a && a === current) { hide(); }
+    });
+  }
+
+  // Keyboard: tabbing to a link shows the card, Escape closes it.
+  document.addEventListener("focusin", function (event) {
+    const a = event.target.closest && event.target.closest("a[href]");
+
+    if (a && a.matches(":focus-visible")) { begin(a, 250); }
+  });
+  document.addEventListener("focusout", function (event) {
     const a = event.target.closest && event.target.closest("a[href]");
 
     if (a && a === current) { hide(); }
   });
+  document.addEventListener("keydown", function (event) { if (event.key === "Escape") { close(); } });
+
+  // Touch: press and hold a link to see the card; the tap that follows does not open the link.
+  let holdTimer = 0;
+  let held = null;
+
+  document.addEventListener("touchstart", function (event) {
+    const a = event.target.closest && event.target.closest("a[href]");
+
+    clearTimeout(holdTimer);
+
+    if (!a || !target(a)) { if (!(card && card.contains(event.target))) { close(); } return; }
+
+    holdTimer = setTimeout(function () { held = a; begin(a, 0); }, 480);
+  }, { passive: true });
+  document.addEventListener("touchmove", function () { clearTimeout(holdTimer); }, { passive: true });
+  document.addEventListener("touchend", function () { clearTimeout(holdTimer); }, { passive: true });
+  document.addEventListener("contextmenu", function (event) {
+    const a = event.target.closest && event.target.closest("a[href]");
+
+    if (a && held === a) { event.preventDefault(); }
+  });
+  document.addEventListener("click", function (event) {
+    const a = event.target.closest && event.target.closest("a[href]");
+
+    if (held && a === held) { event.preventDefault(); event.stopPropagation(); held = null; }
+  }, true);
 
   document.addEventListener("click", function (event) {
     const jump = event.target.closest && event.target.closest("a.fn-ref, a.fn-back");
@@ -3102,9 +3292,215 @@ if (typeof pond === "undefined" || pond !== false) {
     }
   });
 
-  document.addEventListener("click", function () { clearTimeout(showTimer); if (card) { card.classList.remove("is-on"); } current = null; });
+  document.addEventListener("click", function () { close(); });
   window.addEventListener("hashchange", function () { current = null; if (card) { card.classList.remove("is-on"); } });
 })();
+
+
+/* ==========================================================================
+   Local graph: the current article in the middle and what it links to / is linked from, 1 to 3 steps out.
+   ========================================================================== */
+function libLinkMap(items) {
+  const byKey = {};
+  const names = {};
+  const out = {};
+  const inn = {};
+
+  items.forEach(function (item) {
+    byKey[item.key] = item;
+    [item.title].concat(item.aliases || []).concat(item.path && item.path.length ? [item.path.join("/") + "/" + item.title] : []).forEach(function (name) {
+      const k = String(name).trim().toLowerCase();
+
+      if (k && !names[k]) { names[k] = item.key; }
+    });
+    if (item.kind === "note") { names[item.id.toLowerCase()] = item.key; }
+  });
+
+  function link(from, to) {
+    if (!to || to === from || !byKey[to]) { return; }
+
+    (out[from] = out[from] || {})[to] = true;
+    (inn[to] = inn[to] || {})[from] = true;
+  }
+
+  items.forEach(function (item) {
+    if (item.kind === "note" && !item.scanBody) {
+      (item.links || []).forEach(function (id) { link(item.key, "n:" + id); });
+      (item.posts || []).forEach(function (slug) { link(item.key, "p:" + slug); });
+
+      return;
+    }
+
+    const text = item.body || "";
+    const wiki = /!?\[\[((?:(?!\[\[)[^\]\n])+)\]\]/g;
+    let match;
+
+    while ((match = wiki.exec(text))) {
+      const target = match[1].split("|")[0].split("#")[0].trim();
+
+      if (!target) { continue; }
+
+      link(item.key, /^post:/i.test(target) ? "p:" + target.slice(5).trim() : names[target.toLowerCase()]);
+    }
+
+    const pages = /posts\/([a-z0-9-]+)\.html/gi;
+
+    while ((match = pages.exec(text))) { link(item.key, "p:" + match[1]); }
+
+    const notes = /notes\.jeffnet\.blog\/(?:n\/)?([A-Za-z0-9_-]+)/g;
+
+    while ((match = notes.exec(text))) { link(item.key, "n:" + match[1]); }
+  });
+
+  return { byKey: byKey, out: out, inn: inn };
+}
+
+// Everything within "depth" steps of "key" (links followed in both directions).
+function localGraphData(model, key, depth, cap) {
+  const dist = {};
+  let ring = [key];
+
+  dist[key] = 0;
+
+  for (let d = 1; d <= depth; d += 1) {
+    const next = [];
+
+    ring.forEach(function (from) {
+      Object.keys(model.out[from] || {}).concat(Object.keys(model.inn[from] || {})).forEach(function (to) {
+        if (dist[to] === undefined && Object.keys(dist).length < cap) { dist[to] = d; next.push(to); }
+      });
+    });
+
+    ring = next;
+  }
+
+  const nodes = [];
+  const byKey = {};
+
+  Object.keys(dist).forEach(function (k) {
+    const item = model.byKey[k];
+    const node = { key: k, kind: item.kind === "post" ? "post" : "note", label: item.title, url: item.url, degree: 0, dist: dist[k], current: k === key };
+
+    nodes.push(node);
+    byKey[k] = node;
+  });
+
+  const edges = [];
+
+  Object.keys(dist).forEach(function (from) {
+    Object.keys(model.out[from] || {}).forEach(function (to) {
+      if (!byKey[to]) { return; }
+
+      const back = model.out[to] && model.out[to][from];
+
+      if (back && from > to) { return; }
+
+      edges.push({ a: byKey[from], b: byKey[to], dir: back ? "both" : "ab" });
+      byKey[from].degree += 1;
+      byKey[to].degree += 1;
+    });
+  });
+
+  return { nodes: nodes, edges: edges, counts: [0, 1, 2, 3].map(function (d) { return nodes.filter(function (n) { return n.dist === d; }).length; }) };
+}
+
+function localGraphPrefs(change) {
+  let prefs = { depth: 1, collapsed: false };
+
+  try { prefs = Object.assign(prefs, JSON.parse(localStorage.getItem("local-graph") || "{}")); } catch (error) { /* private mode */ }
+
+  if (change) {
+    Object.assign(prefs, change);
+
+    try { localStorage.setItem("local-graph", JSON.stringify(prefs)); } catch (error) { /* ignore */ }
+  }
+
+  return prefs;
+}
+
+// Puts the local graph at the top of "column" for the library item "key". Returns false when it has no links to show.
+function localGraphMount(column, items, key) {
+  if (!column || column.querySelector(".local-graph")) { return false; }
+
+  if (!items._linkMap) { items._linkMap = libLinkMap(items); }
+
+  const model = items._linkMap;
+
+  if (!model.byKey[key] || !localGraphData(model, key, 1, 80).edges.length) { return false; }
+
+  const prefs = localGraphPrefs();
+  const section = document.createElement("section");
+
+  section.className = "local-graph" + (prefs.collapsed ? " is-collapsed" : "");
+  section.setAttribute("aria-label", "Local graph");
+  section.innerHTML =
+    '<div class="lg-head"><h2 class="side-label">local graph</h2><div class="lg-tools">' +
+    [1, 2, 3].map(function (d) { return '<button type="button" class="lg-depth' + (d === prefs.depth ? " is-on" : "") + '" data-depth="' + d + '" aria-label="Show links ' + d + (d === 1 ? " step" : " steps") + ' away" title="' + d + (d === 1 ? " step" : " steps") + '">' + d + "</button>"; }).join("") +
+    '<button type="button" class="lg-btn lg-fit" aria-label="Reset view" title="Reset view">\u21ba</button>' +
+    '<button type="button" class="lg-btn lg-full" aria-label="Fullscreen" title="Fullscreen">\u2922</button>' +
+    '<button type="button" class="lg-btn lg-fold" aria-label="Collapse" aria-expanded="' + (prefs.collapsed ? "false" : "true") + '" title="Collapse">' + (prefs.collapsed ? "+" : "\u2013") + "</button></div></div>" +
+    '<div class="lg-body"><canvas class="pg-canvas lg-canvas"></canvas><p class="lg-info"></p>' +
+    '<p class="lg-key"><span><i class="lg-sq"></i>post</span><span><i class="lg-dot"></i>note</span><span>\u2192 links to</span></p></div>';
+
+  column.insertAdjacentElement("afterbegin", section);
+
+  const canvas = section.querySelector(".lg-canvas");
+  const info = section.querySelector(".lg-info");
+  const graph = createGraph({
+    canvas: canvas,
+    zoomWithKey: true,
+    arrows: true,
+    open: function (node) { if (node.url && !node.current) { window.location.href = node.url; } }
+  });
+
+  function render() {
+    const depth = localGraphPrefs().depth;
+    const data = localGraphData(model, key, depth, 80);
+
+    graph.setData(data);
+    graph.refit();
+    info.textContent = (data.nodes.length - 1) + (data.nodes.length === 2 ? " connection" : " connections") + " within " + depth + (depth === 1 ? " step" : " steps");
+  }
+
+  function setFull(on) {
+    section.classList.toggle("is-full", on);
+    document.body.classList.toggle("lg-open", on);
+    section.querySelector(".lg-full").setAttribute("aria-label", on ? "Exit fullscreen" : "Fullscreen");
+    graph.refit();
+  }
+
+  section.addEventListener("click", function (event) {
+    const button = event.target.closest && event.target.closest("button");
+
+    if (!button) { return; }
+
+    if (button.classList.contains("lg-depth")) {
+      localGraphPrefs({ depth: Number(button.dataset.depth) });
+      Array.prototype.forEach.call(section.querySelectorAll(".lg-depth"), function (b) { b.classList.toggle("is-on", b === button); });
+      render();
+    } else if (button.classList.contains("lg-fit")) {
+      graph.refit();
+    } else if (button.classList.contains("lg-full")) {
+      setFull(!section.classList.contains("is-full"));
+    } else if (button.classList.contains("lg-fold")) {
+      const folded = !section.classList.contains("is-collapsed");
+
+      section.classList.toggle("is-collapsed", folded);
+      button.textContent = folded ? "+" : "\u2013";
+      button.setAttribute("aria-expanded", folded ? "false" : "true");
+      localGraphPrefs({ collapsed: folded });
+      if (!folded) { graph.refit(); }
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && section.classList.contains("is-full")) { setFull(false); }
+  });
+
+  render();
+
+  return true;
+}
 
 
 /* ==========================================================================
@@ -3145,34 +3541,43 @@ function libHref(parts) {
 }
 
 let libraryCache = null;
+let libNotesFetch = null;
 
 function libraryLoad(list) {
   if (libraryCache && !list) { return libraryCache; }
 
   const done = function (posts) {
-    return fetch(libNotesBase() + "notes.json", { cache: "no-cache" })
-      .then(function (response) { return response.ok ? response.json() : { notes: [] }; })
-      .catch(function () { return { notes: [] }; })
+    if (!libNotesFetch) {
+      libNotesFetch = fetch(libNotesBase() + "notes.json", { cache: "no-cache" })
+        .then(function (response) { return response.ok ? response.json() : { notes: [] }; })
+        .catch(function () { return { notes: [] }; });
+    }
+
+    return libNotesFetch
       .then(function (data) {
         const notes = Array.isArray(data.notes) ? data.notes : [];
         const items = [];
 
         posts.forEach(function (post) {
-          if (!post.slug || post.draft) { return; }
+          // Drafts and posts waiting for their date never reach the library.
+          if (!post.slug || post.draft || isScheduled(post)) { return; }
 
           items.push({
             kind: "post", key: "p:" + post.slug, id: post.slug, title: String(post.title || "").trim() || "Untitled",
             url: siteRoot + "posts/" + post.slug + ".html", date: post.date || "", path: libPostPath(post),
             tags: (Array.isArray(post.tags) ? post.tags : String(post.tags || "").split(",")).map(function (tag) { return String(tag).trim(); }).filter(Boolean),
             type: post.type || "", maturity: post.maturity || "", updated: post.updated || post.date || "",
-            body: post.body || "", excerpt: post.excerpt || ""
+            body: post.body || "", excerpt: post.excerpt || "", cover: post.cover || ""
           });
         });
 
         notes.forEach(function (note) {
           items.push({
             kind: "note", key: "n:" + note.id, id: note.id, title: String(note.title || "").trim() || "Untitled",
-            url: libNotesBase() + note.id, date: note.date || "", path: libParts(note.folder), tags: [], type: "note", maturity: "", updated: note.date || "", body: "",
+            url: note.url || libNotesBase() + note.id, date: note.date || "", path: libParts(note.folder),
+            tags: (note.tags || []).map(function (tag) { return String(tag).trim(); }).filter(Boolean), aliases: note.aliases || [],
+            type: "note", maturity: "", updated: note.updated || note.date || "", body: note.text || "", excerpt: note.excerpt || "",
+            headings: note.headings || [], words: note.words || 0, quotes: note.quotes || {},
             links: note.links || [], posts: note.posts || []
           });
         });
@@ -3481,6 +3886,550 @@ function libraryTypesHtml(items) {
   if (unsorted && rows.length) { rows.push('<li><a href="' + escapeHtml(libTypeHref("unsorted")) + '">Unsorted <i>' + unsorted + "</i></a></li>"); }
 
   rows.push('<li><a href="' + escapeHtml(libTagsHref()) + '">All tags</a></li>');
+  rows.push('<li><a href="' + escapeHtml((document.body.dataset.page === "post" ? siteRoot + "index.html" : "") + "#/garden") + '">Garden</a></li>');
+  rows.push('<li><a href="#" data-kbar>Search <i>Ctrl K</i></a></li>');
 
   return '<nav class="pa-explore pa-types" aria-label="Types"><h2 class="side-label">types</h2><ul>' + rows.join("") + "</ul></nav>";
 }
+
+
+/* ==========================================================================
+   Relations: backlinks with the sentence that links, similar posts that are not linked, and a few numbers.
+   Everything is computed from the published posts (and the notes index), never from drafts.
+   ========================================================================== */
+
+function relEscapeRegex(text) { return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+
+// Regexes that find a link to a post inside markdown: [[post:slug|Label]] and [Label](.../posts/slug.html).
+function relLinkPatterns(slug) {
+  const safe = relEscapeRegex(slug);
+
+  return [
+    { re: new RegExp("\\[\\[post:" + safe + "(?:#[^\\]|]*)?(?:\\|([^\\]]*))?\\]\\]", "g"), label: 1 },
+    { re: new RegExp("\\[([^\\]]+)\\]\\([^)\\s]*posts/" + safe + "\\.html[^)\\s]*\\)", "g"), label: 1 }
+  ];
+}
+
+function relLinksTo(body, slug) {
+  return relLinkPatterns(slug).some(function (pattern) { return new RegExp(pattern.re.source).test(body || ""); });
+}
+
+function relPlain(text) {
+  return String(text)
+    .replace(/<[^>]+>/g, " ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/\[\^[^\]]+\]/g, "")
+    .replace(/^\s{0,3}(?:#{1,6}|>|[-*+]|\d+\.)\s+/gm, "")
+    .replace(/(\*\*|__|==|~~|`|\*|_)/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// The sentences of "body" that link to the post, as safe HTML with the link text marked.
+function relQuotes(body, slug) {
+  return relQuotesRaw(body, slug).map(relQuoteHtml);
+}
+
+function relQuoteHtml(plain) {
+  return escapeHtml(plain).replace(/[\u0001\u27e6]/g, "<mark>").replace(/[\u0002\u27e7]/g, "</mark>");
+}
+
+// The sentences that link to a post, as plain text with the link text between \u27e6 and \u27e7.
+function relQuotesRaw(body, slug) {
+  const quotes = [];
+  const marked = String(body || "").replace(/\r/g, "");
+
+  marked.split(/\n\s*\n/).forEach(function (paragraph) {
+    let text = paragraph;
+    let hit = false;
+
+    relLinkPatterns(slug).forEach(function (pattern) {
+      text = text.replace(pattern.re, function (all, label) { hit = true; return "\u0001" + (label || slug) + "\u0002"; });
+    });
+
+    if (!hit) { return; }
+
+    // Split into sentences; keep the ones holding a marked link. Links never contain spaces, so URLs stay whole.
+    const sentences = text.split(/(?<=[.!?\u2026])\s+(?=[A-Z"\u201c(\u0001\[])/);
+
+    sentences.forEach(function (sentence) {
+      if (sentence.indexOf("\u0001") === -1) { return; }
+
+      let plain = relPlain(sentence);
+
+      if (plain.length > 240) {
+        const at = plain.indexOf("\u0001");
+        const from = Math.max(0, at - 110);
+
+        plain = (from > 0 ? "\u2026" : "") + plain.slice(from, from + 230) + (from + 230 < plain.length ? "\u2026" : "");
+      }
+
+      quotes.push(plain.replace(/\u0001/g, "\u27e6").replace(/\u0002/g, "\u27e7"));
+    });
+  });
+
+  return quotes.slice(0, 2);
+}
+
+const REL_STOP = new Set(("the and for that with this from have has had was were are but not you your they them their there then than what when which who how why can could would should will just about into over also very more most some such only other its our out one two all any been being his her she him its get got like make made use used using really much many even still too own same each both few those these here where while after before because through between during again further once off per via").split(" "));
+
+function relTokens(item) {
+  const text = (String(item.title) + " ").repeat(3) + (item.tags || []).join(" ").repeat(1).concat(" ").repeat(3) + " " + relPlain(item.body || "");
+  const words = text.toLowerCase().match(/[\p{L}][\p{L}\p{N}'-]{2,}/gu) || [];
+  const counts = {};
+
+  words.forEach(function (word) {
+    word = word.replace(/'s$/, "");
+
+    if (word.length > 4 && /s$/.test(word) && !/ss$/.test(word)) { word = word.slice(0, -1); }
+    if (REL_STOP.has(word) || word.length < 3) { return; }
+
+    counts[word] = (counts[word] || 0) + 1;
+  });
+
+  return counts;
+}
+
+// TF-IDF vectors for the posts, and cosine similarity between two of them.
+function relModel(posts) {
+  const docs = posts.map(function (item) { return { item: item, tf: relTokens(item) }; });
+  const df = {};
+
+  docs.forEach(function (doc) { Object.keys(doc.tf).forEach(function (term) { df[term] = (df[term] || 0) + 1; }); });
+
+  docs.forEach(function (doc) {
+    let norm = 0;
+
+    doc.vec = {};
+
+    Object.keys(doc.tf).forEach(function (term) {
+      const weight = (1 + Math.log(doc.tf[term])) * (Math.log((docs.length + 1) / (df[term] + 1)) + 1);
+
+      doc.vec[term] = weight;
+      norm += weight * weight;
+    });
+
+    doc.norm = Math.sqrt(norm) || 1;
+  });
+
+  return docs;
+}
+
+function relCompare(a, b) {
+  let dot = 0;
+  const shared = [];
+
+  Object.keys(a.vec).forEach(function (term) {
+    if (b.vec[term]) { dot += a.vec[term] * b.vec[term]; shared.push({ term: term, weight: a.vec[term] * b.vec[term] }); }
+  });
+
+  shared.sort(function (x, y) { return y.weight - x.weight; });
+
+  return { score: dot / (a.norm * b.norm), terms: shared.slice(0, 3).map(function (entry) { return entry.term; }) };
+}
+
+// How central each post is in the web of links between posts (PageRank).
+function relRanks(posts, linked) {
+  const n = posts.length;
+  const rank = {};
+  const out = {};
+
+  posts.forEach(function (post) { rank[post.id] = 1 / n; out[post.id] = posts.filter(function (other) { return other !== post && linked(post, other); }); });
+
+  for (let round = 0; round < 25; round += 1) {
+    const next = {};
+
+    posts.forEach(function (post) { next[post.id] = 0.15 / n; });
+    posts.forEach(function (post) {
+      const targets = out[post.id];
+
+      if (!targets.length) { posts.forEach(function (other) { next[other.id] += 0.85 * rank[post.id] / n; }); return; }
+
+      targets.forEach(function (other) { next[other.id] += 0.85 * rank[post.id] / targets.length; });
+    });
+    Object.assign(rank, next);
+  }
+
+  return rank;
+}
+
+function relOrdinal(n) { const v = n % 100; return n + (["th", "st", "nd", "rd"][(v - 20) % 10] || ["th", "st", "nd", "rd"][v] || "th"); }
+
+function relationsHtml(items, slug) {
+  const posts = items.filter(function (item) { return item.kind === "post"; });
+  const me = posts.filter(function (item) { return item.id === slug; })[0];
+
+  if (!me) { return ""; }
+
+  if (!items._linkMap) { items._linkMap = libLinkMap(items); }
+
+  const links = items._linkMap;
+  const href = function (item) { return escapeHtml(item.url); };
+  const tagFor = function (item) { return item.kind === "note" ? ' <span class="rel-tag">note</span>' : ""; };
+  const keysOf = function (map) { return Object.keys(map || {}).map(function (key) { return links.byKey[key]; }).filter(Boolean); };
+  const seen = {};
+
+  seen[me.key] = true;
+
+  // Directly connected: who links here (with the sentence) and what this links to.
+  const incoming = keysOf(links.inn[me.key]);
+  const outgoing = keysOf(links.out[me.key]);
+
+  incoming.concat(outgoing).forEach(function (item) { seen[item.key] = true; });
+
+  // Wording match, but not linked either way. Notes with published text take part too.
+  const docsAll = items.filter(function (item) { return item.kind === "post" || (item.kind === "note" && item.body); });
+  if (!items._relModel) { items._relModel = relModel(docsAll); }
+
+  const model = items._relModel;
+  const mine = model.filter(function (doc) { return doc.item === me; })[0];
+  const similar = model.filter(function (doc) { return !seen[doc.item.key]; }).map(function (doc) {
+    const result = relCompare(mine, doc);
+    const sharedTags = doc.item.tags.filter(function (tag) { return me.tags.some(function (own) { return tagKey(own) === tagKey(tag); }); }).length;
+
+    return { item: doc.item, score: result.score + sharedTags * 0.03, terms: result.terms, pure: result.score };
+  }).filter(function (entry) { return entry.pure >= 0.07; }).sort(function (a, b) { return b.score - a.score; }).slice(0, 4);
+
+  similar.forEach(function (entry) { seen[entry.item.key] = true; });
+
+  // Two steps away: reached through one of the direct connections, with the one it goes through.
+  const twoSteps = [];
+
+  incoming.concat(outgoing).forEach(function (mid) {
+    keysOf(links.out[mid.key]).concat(keysOf(links.inn[mid.key])).forEach(function (far) {
+      if (!seen[far.key]) {
+        seen[far.key] = true;
+        twoSteps.push({ item: far, via: mid });
+      }
+    });
+  });
+
+  // Nearby: same folder (or category), closest in date first.
+  const place = (me.path || []).join("/");
+  const stamp = function (item) { return Date.parse(item.date || "") || 0; };
+  const near = items.filter(function (item) { return !seen[item.key] && place && (item.path || []).join("/") === place; })
+    .sort(function (a, b) { return Math.abs(stamp(a) - stamp(me)) - Math.abs(stamp(b) - stamp(me)); }).slice(0, 4);
+
+  // Shared topics: this post's tags, folder and type, with how many others share them.
+  const topics = [];
+
+  (me.tags || []).forEach(function (tag) {
+    const count = items.filter(function (item) { return item !== me && (item.tags || []).some(function (other) { return tagWithin(other, tag); }); }).length;
+
+    if (count) { topics.push('<a href="' + escapeHtml(libTagsHref([tag])) + '">#' + escapeHtml(tag) + "</a> <span class=\"rel-count\">" + count + "</span>"); }
+  });
+
+  if (me.type && typeInfo(me.type)) {
+    const count = posts.filter(function (item) { return item !== me && item.type === me.type; }).length;
+
+    if (count) { topics.push('<a href="' + escapeHtml(libTypeHref(me.type)) + '">' + escapeHtml(typeInfo(me.type).label.toLowerCase()) + "</a> <span class=\"rel-count\">" + count + "</span>"); }
+  }
+
+  // The numbers.
+  const ranks = relRanks(posts, function (a, b) { return links.out[a.key] && links.out[a.key][b.key]; });
+  const order = posts.slice().sort(function (a, b) { return ranks[b.id] - ranks[a.id]; });
+  const rank = order.indexOf(me) + 1;
+  const words = relPlain(me.body).split(/\s+/).filter(Boolean).length;
+  const minutes = Math.max(1, Math.round(words / 200));
+  const day = function (value) { const d = new Date(value + "T00:00:00"); return isNaN(d.getTime()) ? value : d.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }); };
+  const facts = [
+    words.toLocaleString("en-US") + " words",
+    minutes + " min read",
+    me.date ? "created " + day(me.date) : "",
+    me.updated && me.updated !== me.date ? "revised " + day(me.updated) : "",
+    outgoing.length + (outgoing.length === 1 ? " link out" : " links out"),
+    "linked from " + incoming.length,
+    incoming.length + outgoing.length > 0 && posts.length > 2 ? "importance " + relOrdinal(rank) + " of " + posts.length : ""
+  ].filter(Boolean);
+
+  const citing = incoming.map(function (item) {
+    const quotes = item.kind === "post" ? relQuotes(item.body, slug) : ((item.quotes && item.quotes[slug]) || []).slice(0, 2).map(relQuoteHtml);
+
+    return '<li><a' + (item.kind === "note" ? ' class="is-note"' : "") + ' href="' + href(item) + '">' + escapeHtml(item.title) + "</a>" + tagFor(item) + (links.out[me.key] && links.out[me.key][item.key] ? ' <span class="rel-tag">\u2194 both ways</span>' : "") + quotes.map(function (quote) { return '<blockquote class="rel-quote">' + quote + "</blockquote>"; }).join("") + "</li>";
+  });
+  const list = function (title, rows, cls) { return rows.length ? '<section' + (cls ? ' class="' + cls + '"' : "") + '><h2 class="w-label">' + title + '</h2><ul class="rel-list">' + rows.join("") + "</ul></section>" : ""; };
+  const plain = function (item) { return '<li><a' + (item.kind === "note" ? ' class="is-note"' : "") + ' href="' + href(item) + '">' + escapeHtml(item.title) + "</a>" + tagFor(item) + "</li>"; };
+
+  return '<aside class="see-also">' +
+    list("linked from", citing, "rel-from") +
+    list("links to", outgoing.filter(function (item) { return !(links.inn[me.key] && links.inn[me.key][item.key]); }).map(plain)) +
+    list("similar, not linked", similar.map(function (entry) {
+      return '<li><a' + (entry.item.kind === "note" ? ' class="is-note"' : "") + ' href="' + href(entry.item) + '">' + escapeHtml(entry.item.title) + "</a>" + tagFor(entry.item) + ' <span class="rel-pct">' + Math.round(entry.pure * 100) + "%</span>" + (entry.terms.length ? '<span class="rel-terms">' + escapeHtml(entry.terms.join(", ")) + "</span>" : "") + "</li>";
+    })) +
+    list("two steps away", twoSteps.slice(0, 5).map(function (entry) { return '<li><a' + (entry.item.kind === "note" ? ' class="is-note"' : "") + ' href="' + href(entry.item) + '">' + escapeHtml(entry.item.title) + "</a>" + tagFor(entry.item) + '<span class="rel-terms">via ' + escapeHtml(entry.via.title) + "</span></li>"; })) +
+    list("nearby" + (place ? " in " + escapeHtml(place) : ""), near.map(plain)) +
+    (topics.length ? '<section class="rel-topics"><h2 class="w-label">shared topics</h2><p>' + topics.join(" \u00b7 ") + "</p></section>" : "") +
+    '<section class="rel-meta"><h2 class="w-label">about this post</h2><p>' + facts.map(escapeHtml).join(" \u00b7 ") + "</p></section></aside>";
+}
+
+
+/* ==========================================================================
+   Search (Ctrl+K, or / when not typing). Searches the published posts and the notes index.
+   Operators:  tag:linux  folder:setup  type:thought  maturity:seedling  kind:note  in:title
+               before:2026-06-01  after:2026-01-01  "exact phrase"  -word
+   ========================================================================== */
+
+function kbarParse(text) {
+  const query = { terms: [], not: [], filters: [] };
+  const re = /(-?)(?:([a-z]+):)?(?:"([^"]*)"|(\S+))/gi;
+  let m;
+
+  while ((m = re.exec(text))) {
+    const negative = m[1] === "-";
+    const field = (m[2] || "").toLowerCase();
+    const value = (m[3] !== undefined ? m[3] : m[4] || "").toLowerCase();
+
+    if (!value) { continue; }
+
+    if (field && ["tag", "folder", "type", "maturity", "kind", "in", "before", "after"].indexOf(field) !== -1) {
+      query.filters.push({ field: field, value: value, negative: negative });
+    } else {
+      const word = field ? field + ":" + value : value;
+
+      (negative ? query.not : query.terms).push(word);
+    }
+  }
+
+  return query;
+}
+
+function kbarPlain(item) {
+  if (item._plain === undefined) { item._plain = relPlain(item.body || "") ; }
+
+  return item._plain;
+}
+
+function kbarRun(items, text) {
+  const q = kbarParse(text);
+  const titleOnly = q.filters.some(function (f) { return f.field === "in" && f.value === "title"; });
+
+  if (!q.terms.length && !q.not.length && !q.filters.length) { return null; }
+
+  const out = [];
+
+  items.forEach(function (item) {
+    const title = (item.title + " " + (item.aliases || []).join(" ")).toLowerCase();
+    const tags = (item.tags || []).join(" ").toLowerCase();
+    const path = (item.path || []).join("/").toLowerCase();
+    const body = titleOnly ? "" : kbarPlain(item).toLowerCase();
+    const hay = title + " \n" + tags + " \n" + path + " \n" + body;
+
+    for (let i = 0; i < q.filters.length; i += 1) {
+      const f = q.filters[i];
+      let ok = true;
+
+      if (f.field === "tag") { ok = (item.tags || []).some(function (tag) { return tagWithin(tag, f.value); }); }
+      else if (f.field === "folder") { ok = path.indexOf(f.value) !== -1; }
+      else if (f.field === "type") { ok = f.value === "unsorted" ? !item.type : item.type === f.value; }
+      else if (f.field === "maturity") { ok = item.maturity === f.value; }
+      else if (f.field === "kind") { ok = item.kind === f.value; }
+      else if (f.field === "before") { ok = !!item.date && String(item.date) < f.value; }
+      else if (f.field === "after") { ok = !!item.date && String(item.date) > f.value; }
+
+      if (f.field !== "in" && ok === f.negative) { return; }
+    }
+
+    if (q.not.some(function (word) { return hay.indexOf(word) !== -1; })) { return; }
+
+    let score = 1;
+
+    for (let i = 0; i < q.terms.length; i += 1) {
+      const term = q.terms[i];
+
+      if (hay.indexOf(term) === -1) { return; }
+
+      if (title.indexOf(term) !== -1) { score += title.indexOf(term) === 0 ? 15 : 10; }
+      if (tags.indexOf(term) !== -1) { score += 6; }
+      if (path.indexOf(term) !== -1) { score += 3; }
+
+      if (body) { score += Math.min(5, body.split(term).length - 1); }
+    }
+
+    out.push({ item: item, score: score });
+  });
+
+  out.sort(function (a, b) { return b.score - a.score || String(b.item.date).localeCompare(String(a.item.date)); });
+
+  return { results: out, terms: q.terms };
+}
+
+function kbarSnippet(item, terms) {
+  const plain = kbarPlain(item) || item.excerpt || "";
+
+  if (!plain) { return ""; }
+
+  const low = plain.toLowerCase();
+  let at = -1;
+
+  for (let i = 0; i < terms.length && at === -1; i += 1) { at = low.indexOf(terms[i]); }
+
+  const from = Math.max(0, (at === -1 ? 0 : at) - 50);
+  let piece = (from > 0 ? "\u2026" : "") + plain.slice(from, from + 150) + (from + 150 < plain.length ? "\u2026" : "");
+  let html = escapeHtml(piece);
+
+  terms.forEach(function (term) {
+    html = html.replace(new RegExp("(" + relEscapeRegex(escapeHtml(term)) + ")", "ig"), "<mark>$1</mark>");
+  });
+
+  return html;
+}
+
+(function () {
+  let box = null;
+  let items = [];
+  let shown = [];
+  let active = 0;
+  let loaded = false;
+
+  function build() {
+    box = document.createElement("div");
+    box.className = "kbar";
+    box.hidden = true;
+    box.innerHTML = '<div class="kbar-back" data-close></div><div class="kbar-panel" role="dialog" aria-label="Search">' +
+      '<input class="kbar-input" type="search" placeholder="Search posts and notes" autocomplete="off" spellcheck="false">' +
+      '<ul class="kbar-list"></ul>' +
+      '<p class="kbar-help">tag: folder: type: maturity: kind:note in:title before:2026-06-01 after: "phrase" -word</p></div>';
+    document.body.appendChild(box);
+
+    const input = box.querySelector(".kbar-input");
+
+    input.addEventListener("input", draw);
+    box.addEventListener("click", function (event) {
+      if (event.target.closest("[data-close]")) { close(); }
+      else if (event.target.closest("a")) { close(); }
+    });
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        active = Math.max(0, Math.min(shown.length - 1, active + (event.key === "ArrowDown" ? 1 : -1)));
+        mark();
+      } else if (event.key === "Enter" && shown[active]) {
+        event.preventDefault();
+        const link = box.querySelectorAll(".kbar-list a")[active];
+
+        if (link) { link.click(); }
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+      }
+    });
+  }
+
+  function mark() {
+    box.querySelectorAll(".kbar-list li").forEach(function (li, index) {
+      li.classList.toggle("is-on", index === active);
+
+      if (index === active) { li.scrollIntoView({ block: "nearest" }); }
+    });
+  }
+
+  function draw() {
+    const text = box.querySelector(".kbar-input").value;
+    const list = box.querySelector(".kbar-list");
+    const found = kbarRun(items, text);
+    let terms = [];
+
+    active = 0;
+
+    if (!found) {
+      shown = items.slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 8).map(function (item) { return { item: item }; });
+    } else {
+      shown = found.results.slice(0, 20);
+      terms = found.terms;
+    }
+
+    list.innerHTML = !loaded ? '<li class="kbar-empty">Loading…</li>' : shown.length ? shown.map(function (entry) {
+      const item = entry.item;
+      const info = typeInfo(item.type);
+      const meta = [item.kind === "note" ? "note" : info ? info.one : "", item.path.join(" / "), item.date ? folderDateShort(item.date) : ""].filter(Boolean).join(" \u00b7 ");
+
+      return '<li><a href="' + escapeHtml(item.url) + '"><span class="kbar-title">' + escapeHtml(item.title) + '</span><span class="kbar-meta">' + escapeHtml(meta) + "</span>" +
+        (found ? '<span class="kbar-snip">' + kbarSnippet(item, terms) + "</span>" : "") + "</a></li>";
+    }).join("") : '<li class="kbar-empty">Nothing found.</li>';
+
+    mark();
+  }
+
+  function folderDateShort(value) {
+    const d = new Date(value + "T00:00:00");
+
+    return isNaN(d.getTime()) ? String(value) : d.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+  }
+
+  function open() {
+    if (!box) { build(); }
+
+    box.hidden = false;
+    document.body.classList.add("kbar-open");
+
+    const input = box.querySelector(".kbar-input");
+
+    input.value = "";
+    input.focus();
+    draw();
+
+    if (!loaded) {
+      libraryLoad().then(function (list) { items = list; loaded = true; if (!box.hidden) { draw(); } });
+    }
+  }
+
+  function close() {
+    if (box) { box.hidden = true; }
+
+    document.body.classList.remove("kbar-open");
+  }
+
+  document.addEventListener("keydown", function (event) {
+    const target = event.target;
+    const typing = target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
+    const key = (event.key || "").toLowerCase();
+
+    if (document.body.classList.contains("is-editor") && !(box && !box.hidden)) { return; }
+
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && key === "k") {
+      event.preventDefault();
+
+      if (box && !box.hidden) { close(); } else { open(); }
+    } else if (key === "/" && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      open();
+    } else if (key === "escape" && box && !box.hidden) {
+      close();
+    }
+  });
+
+  document.addEventListener("click", function (event) {
+    if (event.target.closest("[data-kbar]")) {
+      event.preventDefault();
+      open();
+    }
+  });
+})();
+
+
+/* [[#Heading]] jumps inside the page without touching the address (the site's pages are #/routes). */
+document.addEventListener("click", function (event) {
+  const link = event.target.closest ? event.target.closest("a[data-jump]") : null;
+
+  if (!link) { return; }
+
+  const scope = link.closest(".article, .preview, .view, main") || document;
+  const id = link.getAttribute("data-jump");
+  const target = (scope.querySelector ? scope.querySelector('[id="' + id.replace(/"/g, "") + '"]') : null) || document.getElementById(id);
+
+  if (target) {
+    event.preventDefault();
+    target.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+});
+
+/* When a page is opened at an address with a heading (posts/x.html#heading), scroll to it once the page is drawn. */
+window.addEventListener("load", function () {
+  const hash = decodeURIComponent((window.location.hash || "").replace(/^#/, ""));
+
+  if (hash && !hash.startsWith("/")) {
+    setTimeout(function () { const el = document.getElementById(hash); if (el) { el.scrollIntoView({ block: "start" }); } }, 400);
+  }
+});
