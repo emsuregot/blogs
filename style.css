@@ -3676,3 +3676,19 @@ mark:not([class]) { --hl: var(--accent); }
 .gd-num { font: 400 .75rem var(--mono, "Fira Code", monospace); color: var(--muted); text-align: right; }
 .gd-list li { display: flex; justify-content: space-between; gap: 1rem; margin: .3rem 0; }
 .gd-note { font: 400 .72rem var(--mono, "Fira Code", monospace); color: var(--muted); white-space: nowrap; }
+
+/* Wiki-links: headings, embeds, problems */
+.wiki-ambiguous { border-bottom-style: dotted; cursor: help; }
+a[data-badheading] { text-decoration-style: wavy; text-decoration-line: underline; text-decoration-color: #c9a227; }
+.wikilink.wiki-jump { color: var(--accent); }
+.embed { margin: 1.4rem 0; padding: .1rem 0 .1rem 1rem; border-left: 2px solid var(--line, rgba(128,128,128,.4)); }
+.embed-head { font: 400 .72rem var(--mono, "Fira Code", monospace); letter-spacing: .03em; margin: 0 0 .5rem; }
+.embed-head a { color: var(--muted); text-decoration: none; border: 0; }
+.embed-head a:hover { color: var(--accent); }
+.embed-body > :first-child { margin-top: 0; }
+.embed-body > :last-child { margin-bottom: 0; }
+.embed-body h2, .embed-body h3 { font-size: 1.05em; }
+.embed-note { color: var(--muted); font-size: .85em; margin: 0; }
+.embed-missing { border-left-color: #c9a227; }
+.wiki-panel .ed-miss span { flex: 1 1 auto; }
+.pop button small { opacity: .6; margin-left: .3rem; }

@@ -3490,7 +3490,7 @@ function relLinkPatterns(slug) {
   const safe = relEscapeRegex(slug);
 
   return [
-    { re: new RegExp("\\[\\[post:" + safe + "(?:\\|([^\\]]*))?\\]\\]", "g"), label: 1 },
+    { re: new RegExp("\\[\\[post:" + safe + "(?:#[^\\]|]*)?(?:\\|([^\\]]*))?\\]\\]", "g"), label: 1 },
     { re: new RegExp("\\[([^\\]]+)\\]\\([^)\\s]*posts/" + safe + "\\.html[^)\\s]*\\)", "g"), label: 1 }
   ];
 }
@@ -3957,3 +3957,29 @@ function kbarSnippet(item, terms) {
     }
   });
 })();
+
+
+/* [[#Heading]] jumps inside the page without touching the address (the site's pages are #/routes). */
+document.addEventListener("click", function (event) {
+  const link = event.target.closest ? event.target.closest("a[data-jump]") : null;
+
+  if (!link) { return; }
+
+  const scope = link.closest(".article, .preview, .view, main") || document;
+  const id = link.getAttribute("data-jump");
+  const target = (scope.querySelector ? scope.querySelector('[id="' + id.replace(/"/g, "") + '"]') : null) || document.getElementById(id);
+
+  if (target) {
+    event.preventDefault();
+    target.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+});
+
+/* When a page is opened at an address with a heading (posts/x.html#heading), scroll to it once the page is drawn. */
+window.addEventListener("load", function () {
+  const hash = decodeURIComponent((window.location.hash || "").replace(/^#/, ""));
+
+  if (hash && !hash.startsWith("/")) {
+    setTimeout(function () { const el = document.getElementById(hash); if (el) { el.scrollIntoView({ block: "start" }); } }, 400);
+  }
+});
