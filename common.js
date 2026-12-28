@@ -3573,7 +3573,7 @@ function libraryLoad(list) {
             kind: "post", key: "p:" + post.slug, id: post.slug, title: String(post.title || "").trim() || "Untitled",
             url: siteRoot + "posts/" + post.slug + ".html", date: post.date || "", path: libPostPath(post),
             tags: (Array.isArray(post.tags) ? post.tags : String(post.tags || "").split(",")).map(function (tag) { return String(tag).trim(); }).filter(Boolean),
-            type: post.type || "", maturity: post.maturity || "", updated: post.updated || post.date || "",
+            type: post.type || typeFromCategory(post.category), maturity: post.maturity || "", updated: post.updated || post.date || "",
             template: post.template || "", props: post.props || {},
             aliases: (Array.isArray(post.aliases) ? post.aliases : String(post.aliases || "").split(",")).map(function (a) { return String(a).trim(); }).filter(Boolean),
             body: post.body || "", excerpt: post.excerpt || "", cover: post.cover || ""
@@ -3780,6 +3780,8 @@ document.addEventListener("click", function (event) {
 
 const CONTENT_TYPES = [
   { key: "blog", label: "Blogs", one: "Blog", desc: "Personal experiences, life updates, events, memories and chronological entries." },
+  { key: "review", label: "Reviews", one: "Review", desc: "Opinions on films, books, gear and other things I have tried." },
+  { key: "article", label: "Articles", one: "Article", desc: "Explanations and longer pieces on one subject." },
   { key: "writing", label: "Writings", one: "Writing", desc: "Long-form essays, philosophy, literature, poetry, reflections and opinions." },
   { key: "thought", label: "Thoughts", one: "Thought", desc: "Short observations, single ideas, questions and unfinished concepts." },
   { key: "note", label: "Notes", one: "Note", desc: "Structured knowledge and self-learning: mathematics, physics, programming and more." },
@@ -3802,6 +3804,13 @@ function contentTypeList() {
   return CONTENT_TYPES.map(function (type) {
     return { key: type.key, label: type.label, one: type.one, desc: own[type.key] || type.desc };
   });
+}
+
+// Older posts have a category (blogs, review, articles) and no type: they are that type.
+function typeFromCategory(category) {
+  const key = String(category || "").replace(/s$/, "");
+
+  return ["blog", "review", "article"].indexOf(key) !== -1 ? key : "";
 }
 
 function typeInfo(key) {

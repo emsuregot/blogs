@@ -3810,3 +3810,9 @@ img.is-loading { min-height: 180px; width: 100%; border-radius: 6px; background:
 
 /* The editor tabs wrap on narrow screens. */
 @media (max-width: 720px) { body.is-editor .ed-head, body.is-editor .ed-tabs, body.is-editor .editor-footer { flex-wrap: wrap; } body.is-editor .ed-tabs { max-width: 100%; } body.is-editor .ed-layout, body.is-editor .ed-main, body.is-editor .ed-list { min-width: 0; } }
+
+/* Editor: the list can be folded away for more room to write */
+.editor .ed-layout.no-side, body.is-editor .ed-layout.no-side { grid-template-columns: minmax(0, 1fr); }
+.editor .ed-layout.no-side > .ed-list { display: none; }
+
+.editor select#e-select[hidden] { display: none; }

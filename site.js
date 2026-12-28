@@ -5703,6 +5703,39 @@ function buildGraphData(posts, notes) {
   return { nodes: nodes, edges: edges };
 }
 
+/* One "Type" for everything. The blog's categories (Blogs, Review, Articles) are types too, and
+   "Note" is the type that lives on the notes site. */
+function categoryForType(type) {
+  const found = categoryList().filter(function (item) { return item.slug === type || item.slug === type + "s"; })[0];
+
+  return found ? found.slug : "";
+}
+
+function editorTypes() {
+  const list = [];
+  const add = function (key, one) {
+    if (!list.some(function (type) { return type.key === key; })) { const info = typeInfo(key); list.push({ key: key, one: info ? info.one : one }); }
+  };
+
+  add("blog", "Blog");
+  categoryList().forEach(function (item) { add(typeInfo(item.slug.replace(/s$/, "")) ? item.slug.replace(/s$/, "") : item.slug, item.title); });
+  add("note", "Note");
+  ["thought", "project", "library", "photography"].forEach(function (key) { add(key, key); });
+
+  return list;
+}
+
+function typeOf(item, mode) {
+  if (mode === "notes") { return "note"; }
+
+  const category = String(item.category || "");
+  const fromCategory = category ? (typeInfo(category.replace(/s$/, "")) ? category.replace(/s$/, "") : category) : "";
+
+  if (fromCategory && fromCategory !== "blog") { return fromCategory; }
+
+  return ["", "note", "writing"].indexOf(item.type || "") === -1 ? item.type : "blog";
+}
+
 function renderEditor() {
   // Lets the editor be installed on a phone ("Add to Home Screen") and open like an app.
   if (!document.querySelector('link[rel="manifest"]')) {
@@ -5722,6 +5755,7 @@ function renderEditor() {
       <div class="ed-head">
         <h1>Editor</h1>
         <div class="ed-tabs" role="tablist">
+          <button type="button" id="e-side" class="ghost" title="Show or hide the list (Ctrl+\\)">Hide list</button>
           <button type="button" class="is-on" data-tab="write" role="tab">Write</button>
           <button type="button" data-tab="graph" role="tab">Graph</button>
           <button type="button" data-tab="organise" role="tab">Organise</button>
@@ -5737,11 +5771,7 @@ function renderEditor() {
       <div class="ed-layout">
         <aside class="ed-list">
           <a class="ed-back" href="${pageUrl("#/")}">&larr; Back to the site</a>
-          <div class="ed-mode" role="tablist">
-            <button type="button" class="is-on" data-mode="posts" role="tab">Posts</button>
-            <button type="button" data-mode="notes" role="tab">Notes</button>
-          </div>
-          <button type="button" id="e-new" class="primary">+ New post</button>
+          <button type="button" id="e-new" class="primary">+ New</button>
           <input id="e-filter" class="ed-filter" type="search" placeholder="Search" autocomplete="off">
           <ul id="e-list" class="ed-posts"></ul>
           <select id="e-select" hidden></select>
@@ -5764,15 +5794,14 @@ function renderEditor() {
           <label class="ed-title">Title <input id="e-title" type="text"></label>
           <p class="slug-hint" id="e-slug"></p>
           <details class="ed-details">
-          <summary>Details: link name, category, tags, date, cover image, summary, draft</summary>
+          <summary>Details: type, link name, tags, date, cover image, summary, draft</summary>
           <div class="ed-fields">
-          <label>Link name (optional, set once) <input id="e-linkname" type="text" autocomplete="off" placeholder="made for you if empty"></label>
-          <label>Category <select id="e-category"></select></label>
-          <label>Folder (optional, such as Tech/Setup) <input id="e-folder" type="text" list="e-folders" autocomplete="off" placeholder="uses the category when empty"></label><datalist id="e-folders"></datalist>
           <div class="field-row">
             <label>Type <select id="e-type"></select></label>
             <label>Maturity <select id="e-maturity"></select></label>
           </div>
+          <label>Link name (optional, set once) <input id="e-linkname" type="text" autocomplete="off" placeholder="made for you if empty"></label>
+          <label>Folder (optional, such as Tech/Setup) <input id="e-folder" type="text" list="e-folders" autocomplete="off"></label><datalist id="e-folders"></datalist>
           <label>Tags (separated by commas; use / for a sub-tag, such as technology/linux) <input id="e-tags" type="text" autocomplete="off"></label>
           <div class="tag-picker" id="e-tag-picker" aria-label="Your tags. Click one to add or remove it."></div>
           <label>Other names (aliases, separated by commas; [[links]] can use them) <input id="e-aliases" type="text" autocomplete="off"></label>
@@ -5933,7 +5962,7 @@ function renderEditor() {
   const typeSelect = document.getElementById("e-type");
   const maturitySelect = document.getElementById("e-maturity");
 
-  typeSelect.innerHTML = '<option value="">Unsorted</option>' + contentTypeList().filter(function (type) { return type.key !== "note"; }).map(function (type) { return '<option value="' + type.key + '">' + escapeHtml(type.one) + "</option>"; }).join("");
+  typeSelect.innerHTML = editorTypes().map(function (type) { return '<option value="' + type.key + '">' + escapeHtml(type.one) + "</option>"; }).join("");
   maturitySelect.innerHTML = '<option value="">Not set</option>' + MATURITY_STAGES.map(function (stage) { return '<option value="' + stage.key + '">' + stage.glyph + " " + stage.label + "</option>"; }).join("");
   const date = document.getElementById("e-date");
   const time = document.getElementById("e-time");
@@ -5943,7 +5972,6 @@ function renderEditor() {
   let postPanel = null;
   const aliasesInput = document.getElementById("e-aliases");
   const tagPicker = document.getElementById("e-tag-picker");
-  const categorySelect = document.getElementById("e-category");
   const folderInput = document.getElementById("e-folder");
 
   setTimeout(function () { attachLinkSuggest(document.getElementById("e-body"), "", function () { return state.posts.filter(function (p) { return p.slug && p.dirty && posts.every(function (q) { return q.slug !== p.slug; }); }).map(function (p) { return { kind: "post", key: "p:" + p.slug, id: p.slug, title: p.title || p.slug, path: [] }; }); }); }, 0);
@@ -5958,9 +5986,6 @@ function renderEditor() {
     });
   })();
 
-  categorySelect.innerHTML = '<option value="">None</option>' + categoryList().map(function (item) {
-    return '<option value="' + escapeHtml(item.slug) + '">' + escapeHtml(item.title) + "</option>";
-  }).join("");
   const draftBox = document.getElementById("e-draft");
   const body = document.getElementById("e-body");
   const preview = document.getElementById("e-preview");
@@ -6169,15 +6194,29 @@ function renderEditor() {
     const list = document.getElementById("e-list");
     const query = document.getElementById("e-filter").value.trim().toLowerCase();
 
-    list.innerHTML = active().posts.map(function (post, index) {
-      // An empty one is only a blank page to write on. It joins the list once it has something in it.
-      if (!isUsed(post) && !post.draft) { return ""; }
-      if (query && (post.title + " " + post.body).toLowerCase().indexOf(query) === -1) { return ""; }
+    const rows = [];
 
-      const note = post.draft ? "Draft" : isScheduled(post) ? "Scheduled" : !isLive(post) ? "New" : post.dirty ? "Changed" : "";
-      const meta = [post.date ? formatDate(post.date) : "", note].filter(Boolean).join(" · ");
+    [["posts", state.posts], ["notes", noteState.posts]].forEach(function (pair) {
+      pair[1].forEach(function (post, index) {
+        // An empty one is only a blank page to write on. It joins the list once it has something in it.
+        if (!isUsed(post) && !post.draft) { return; }
+        if (query && (post.title + " " + post.body).toLowerCase().indexOf(query) === -1) { return; }
 
-      return '<li><button type="button" class="ed-post' + (index === current ? " is-current" : "") + '" data-index="' + index + '">' +
+        rows.push({ post: post, index: index, mode: pair[0], stamp: post.date ? post.date + " " + (post.time || "") : "9999" });
+      });
+    });
+
+    rows.sort(function (x, y) { return y.stamp.localeCompare(x.stamp); });
+
+    list.innerHTML = rows.map(function (row) {
+      const post = row.post;
+      const live = Boolean(post.live) || (row.mode === "posts" && livePost(post));
+      const note = post.draft ? "Draft" : isScheduled(post) ? "Scheduled" : !live ? "New" : post.dirty ? "Changed" : "";
+      const kind = typeOf(post, row.mode);
+      const info = editorTypes().filter(function (type) { return type.key === kind; })[0];
+      const meta = [info ? info.one : kind, post.date ? formatDate(post.date) : "", note].filter(Boolean).join(" · ");
+
+      return '<li><button type="button" class="ed-post' + (row.mode === editorMode && row.index === current ? " is-current" : "") + '" data-index="' + row.index + '" data-mode="' + row.mode + '">' +
         '<span class="ed-post-title">' + escapeHtml(post.title.trim() || "Untitled") + "</span>" +
         '<span class="ed-post-meta">' + escapeHtml(meta) + "</span></button></li>";
     }).join("");
@@ -6247,6 +6286,63 @@ function renderEditor() {
       openIndex(Math.max(0, active().posts.indexOf(row.item)));
     };
   }
+
+  // Choosing Note (or choosing something else for a note) moves the piece to the other site.
+  function moveToType(kind) {
+    const fromMode = editorMode;
+    const toMode = kind === "note" ? "notes" : "posts";
+    const from = active();
+    const to = toMode === "notes" ? noteState : state;
+    const item = from.posts[current];
+    const back = item.was && item.was.mode === toMode ? item.was : null;
+    const published = fromMode === "notes" ? Boolean(item.sha) : Boolean(item.slug) && (Boolean(item.live) || livePost(item));
+
+    if (published && !back && !confirm("\"" + postLabel(item) + "\" is already on your " + (fromMode === "notes" ? "notes site" : "blog") + ". Changing the type moves it to your " + (toMode === "notes" ? "notes site" : "blog") + " when you publish. Its address changes, so old links and comments stay behind.")) {
+      typeSelect.value = typeOf(item, fromMode);
+      return;
+    }
+
+    from.posts.splice(current, 1);
+
+    if (!from.posts.length) { from.posts.push(blankPost()); }
+
+    if (back) {
+      // Changed back before publishing: it keeps its old address.
+      to.deleted = to.deleted.filter(function (slug) { return slug !== back.keep.slug; });
+      Object.assign(item, back.keep);
+      delete item.was;
+    } else {
+      item.was = { mode: fromMode, keep: { slug: item.slug, sha: item.sha || "", live: Boolean(item.live), linkName: item.linkName || "" } };
+
+      if (published) { from.deleted.push(item.slug); item.dateSet = true; }
+
+      item.slug = "";
+      item.sha = "";
+      item.live = false;
+    }
+
+    item.type = kind;
+    item.category = toMode === "notes" ? "" : categoryForType(kind);
+    item.dirty = true;
+    item.edited = new Date().toISOString();
+    to.posts.unshift(item);
+    editorMode = toMode;
+    current = 0;
+    labelMode();
+    fillSelect();
+    loadFields();
+    saveState();
+    scheduleBackup();
+  }
+
+  typeSelect.addEventListener("input", function (event) {
+    active().posts[current].typeChosen = true;
+
+    if ((typeSelect.value === "note") !== isNotes()) {
+      event.stopPropagation();
+      moveToType(typeSelect.value);
+    }
+  });
 
   function openIndex(index) {
     current = index;
@@ -6413,9 +6509,9 @@ function renderEditor() {
     tags.value = post.tags || "";
     aliasesInput.value = post.aliases || "";
     drawTagPicker();
-    categorySelect.value = post.category || "";
     folderInput.value = post.folder || "";
-    typeSelect.value = post.type || "";
+    typeSelect.value = typeOf(post, editorMode);
+    folderInput.placeholder = isNotes() ? "empty: shared by link only" : "uses the type when empty";
     maturitySelect.value = post.maturity || "";
     draftBox.checked = Boolean(post.draft);
     if (postPanel) { postPanel.draw(); }
@@ -6441,9 +6537,13 @@ function renderEditor() {
     post.tags = tags.value.trim();
     post.aliases = aliasesInput.value.trim();
     drawTagPicker();
-    post.category = categorySelect.value;
     post.folder = folderInput.value.trim().replace(/^\/+|\/+$/g, "");
-    post.type = typeSelect.value;
+    const kind = typeSelect.value;
+
+    // The site still files writing by "category"; it now simply follows the type.
+    if (isNotes()) { post.category = ""; } else if (kind !== typeOf(post, "posts") || (!post.slug && !post.category)) { post.category = categoryForType(kind); }
+
+    post.type = kind;
     post.maturity = maturitySelect.value;
 
     // Changing a published piece records the day of the change as its revision date.
@@ -6477,7 +6577,7 @@ function renderEditor() {
     if (!githubReady(settings)) {
       document.getElementById("e-settings").open = true;
       status.textContent = "Fill in the publishing settings below first, or use Download zip.";
-      return;
+      return false;
     }
 
     publishButton.disabled = true;
@@ -6491,15 +6591,31 @@ function renderEditor() {
       loadFields();
       status.textContent = "Published. Your site updates in about a minute.";
       scheduleBackup(1000);
+      return true;
     } catch (error) {
       status.textContent = "Couldn't publish: " + error.message;
+      return false;
     } finally {
       publishButton.disabled = false;
     }
   }
 
+  // One Publish button: notes that changed go to the notes site, everything else to the blog.
+  function notesWaiting() {
+    return noteState.deleted.length > 0 || noteState.posts.some(function (item) { return item.draft ? Boolean(item.sha) : isUsed(item) && item.dirty; });
+  }
+
+  function postsWaiting() {
+    return state.deleted.length > 0 || state.posts.some(function (item) { return item.draft ? livePost(item) : isUsed(item) && item.dirty; });
+  }
+
   async function publish() {
-    if (isNotes()) { return publishNotesNow(); }
+    const onNote = isNotes();
+
+    // Notes first, so a post never links to a note that isn't there yet.
+    if (onNote || notesWaiting()) {
+      if (!(await publishNotesNow()) || !postsWaiting()) { return; }
+    }
 
     const settings = loadGithub();
 
@@ -6613,12 +6729,15 @@ function renderEditor() {
       return;
     }
 
-    select.value = row.dataset.index;
-    select.dispatchEvent(new Event("change"));
-    showEditorTab("write");
+    const index = Number(row.dataset.index);
+
+    setEditorMode(row.dataset.mode);
+    openIndex(index);
   });
 
   document.getElementById("e-new").addEventListener("click", function () {
+    setEditorMode("posts");
+
     const blank = active().posts.findIndex(function (post) { return !isUsed(post) && !post.slug && !post.draft; });
 
     document.getElementById("e-filter").value = "";
@@ -7236,10 +7355,9 @@ function renderEditor() {
       '<select id="o-f">' + [["all", "All posts"], ["unsorted", "Unsorted (no type)"], ["nomaturity", "No maturity"], ["nofolder", "No folder"], ["notags", "No tags"]].concat(contentTypeList().map(function (type) { return ["type:" + type.key, type.label]; })).map(function (option) { return '<option value="' + option[0] + '"' + (organiseState.filter === option[0] ? " selected" : "") + ">" + option[1] + "</option>"; }).join("") + "</select>" +
       '<button type="button" id="o-all">Select shown</button><button type="button" id="o-none">Clear</button></div>' +
       '<div class="org-apply"><strong>' + pickedCount + " selected</strong>" +
-      '<label>Type <select id="o-type"><option value="">(leave)</option><option value="__none">Unsorted</option>' + contentTypeList().filter(function (type) { return type.key !== "note"; }).map(function (type) { return '<option value="' + type.key + '">' + escapeHtml(type.one) + "</option>"; }).join("") + "</select></label>" +
+      '<label>Type <select id="o-type"><option value="">(leave)</option><option value="__none">Unsorted</option>' + editorTypes().filter(function (type) { return type.key !== "note"; }).map(function (type) { return '<option value="' + type.key + '">' + escapeHtml(type.one) + "</option>"; }).join("") + "</select></label>" +
       '<label>Maturity <select id="o-mat"><option value="">(leave)</option><option value="__none">Not set</option>' + MATURITY_STAGES.map(function (stage) { return '<option value="' + stage.key + '">' + stage.label + "</option>"; }).join("") + "</select></label>" +
       '<label>Folder <input id="o-folder" type="text" placeholder="(leave)"></label>' +
-      '<label>Category <select id="o-cat"><option value="">(leave)</option>' + categoryList().map(function (c) { return '<option value="' + escapeHtml(c.slug) + '">' + escapeHtml(c.title) + "</option>"; }).join("") + "</select></label>" +
       '<label>Add tags <input id="o-add" type="text" placeholder="a, b/c"></label>' +
       '<label>Remove tags <input id="o-del" type="text" placeholder="a, b/c"></label>' +
       '<button type="button" id="o-go">Apply to selected</button><span id="o-msg" class="hint"></span></div>' +
@@ -7277,10 +7395,9 @@ function renderEditor() {
       state.posts.forEach(function (post) {
         if (!organiseState.picked[post.uid] || (!isUsed(post) && !post.draft)) { return; }
 
-        if (value("o-type")) { post.type = value("o-type") === "__none" ? "" : value("o-type"); }
+        if (value("o-type")) { post.type = value("o-type") === "__none" ? "" : value("o-type"); post.category = categoryForType(post.type); }
         if (value("o-mat")) { post.maturity = value("o-mat") === "__none" ? "" : value("o-mat"); }
         if (folder) { post.folder = folder; }
-        if (value("o-cat")) { post.category = value("o-cat"); }
 
         if (add.length || del.length) {
           const list = tagList(post).filter(function (tag) { return del.indexOf(tagKey(tag)) === -1; });
@@ -7854,25 +7971,22 @@ function renderEditor() {
     }
   });
 
+  const WRITE_HINT = "Write, choose a type, then press <strong>Publish</strong>. A <strong>Note</strong> goes to your notes site; every other type goes to your blog. Your work is kept in this browser as you type.";
   const MODE_TEXT = {
-    posts: { one: "post", hint: "Write a post, then press <strong>Publish</strong> to put it on your site. Your work is kept in this browser as you type. Use one browser for writing.", index: "The writing at the top of your Writing page." },
-    notes: { one: "note", hint: "Write a note, then press <strong>Publish</strong> to put it on your notes site. Your work is kept in this browser as you type. Notes without a folder are shared only by link.", index: "The writing at the top of notes.jeffnet.blog." }
+    posts: { one: "post", index: "The writing at the top of your Writing page." },
+    notes: { one: "note", index: "The writing at the top of notes.jeffnet.blog." }
   };
 
   function labelMode() {
     const text = MODE_TEXT[editorMode];
 
-    document.getElementById("e-new").textContent = "+ New " + text.one;
-    document.getElementById("e-hint").innerHTML = text.hint;
+    document.getElementById("e-hint").innerHTML = WRITE_HINT;
     document.getElementById("e-body-label").textContent = text.one.charAt(0).toUpperCase() + text.one.slice(1);
     document.getElementById("e-delete").textContent = "Delete " + text.one;
     document.getElementById("e-rebuild").textContent = "Rebuild all pages";
     document.getElementById("e-index-hint").textContent = text.index;
     document.getElementById("e-index-status").textContent = "";
     document.getElementById("e-index-box").open = false;
-    document.querySelectorAll(".ed-mode [data-mode]").forEach(function (button) {
-      button.classList.toggle("is-on", button.dataset.mode === editorMode);
-    });
   }
 
   // Reads the notes from GitHub and puts them next to your unpublished ones.
@@ -7893,6 +8007,7 @@ function renderEditor() {
       loadFields();
     } else {
       held.notes = Math.max(0, at);
+      drawPostList();
       showPreview();
     }
   }
@@ -7901,8 +8016,7 @@ function renderEditor() {
     if (mode !== editorMode) {
       held[editorMode] = current;
       editorMode = mode;
-      current = Math.min(held[mode], active().posts.length - 1);
-      document.getElementById("e-filter").value = "";
+      current = Math.max(0, Math.min(held[mode], active().posts.length - 1));
       status.textContent = "";
       labelMode();
       fillSelect();
@@ -7973,13 +8087,27 @@ function renderEditor() {
     } catch (error) { indexSay("Couldn't rebuild: " + error.message); }
   });
 
-  document.querySelector(".ed-mode").addEventListener("click", function (event) {
-    const button = event.target.closest("[data-mode]");
+  (function sideToggle() {
+    const layout = document.querySelector(".ed-layout");
+    const button = document.getElementById("e-side");
+    const apply = function (off) {
+      layout.classList.toggle("no-side", off);
+      button.textContent = off ? "Show list" : "Hide list";
+      button.setAttribute("aria-expanded", off ? "false" : "true");
+    };
+    const flip = function () {
+      const off = !layout.classList.contains("no-side");
 
-    if (button && button.dataset.mode !== editorMode) {
-      setEditorMode(button.dataset.mode);
-    }
-  });
+      apply(off);
+      writeStorage("editorSideOff", off);
+    };
+
+    button.addEventListener("click", flip);
+    document.addEventListener("keydown", function (event) {
+      if ((event.ctrlKey || event.metaKey) && event.key === "\\" && button.isConnected) { event.preventDefault(); flip(); }
+    });
+    apply(readStorage("editorSideOff") === true);
+  })();
 
   document.querySelector(".ed-tabs").addEventListener("click", function (event) {
     const button = event.target.closest("[data-tab]");
@@ -8080,7 +8208,7 @@ function renderEditor() {
     get: function () {
       const post = active().posts[current];
 
-      return Object.assign({}, post, { body: body.value, title: title.value, tags: tags.value, aliases: aliasesInput.value, folder: folderInput.value, type: typeSelect.value, maturity: maturitySelect.value, date: date.value, cover: cover.value, excerpt: excerpt.value });
+      return Object.assign({}, post, { body: body.value, title: title.value, tags: tags.value, aliases: aliasesInput.value, folder: folderInput.value, type: post.slug || post.typeChosen ? typeSelect.value : "", maturity: maturitySelect.value, date: date.value, cover: cover.value, excerpt: excerpt.value });
     },
     set: function (patch) {
       const post = active().posts[current];
@@ -8089,8 +8217,23 @@ function renderEditor() {
       if (patch.date || patch.time) { post.dateSet = true; }
 
       Object.keys(patch).forEach(function (k) {
+        if (k === "type") { return; }
         if (boxes[k]) { boxes[k].value = patch[k]; } else if (k === "template" || k === "props") { post[k] = patch[k]; }
       });
+
+      // A template can set the type, which may move the piece between the blog and the notes.
+      if (patch.type) {
+        const kind = patch.type === "writing" ? "article" : patch.type;
+
+        setTimeout(function () {
+          const before = typeSelect.value;
+
+          typeSelect.value = kind;
+          if (typeSelect.value !== kind) { typeSelect.value = before; return; }
+          active().posts[current].typeChosen = true;
+          if ((kind === "note") !== isNotes()) { moveToType(kind); } else { readFields(); }
+        }, 0);
+      }
     },
     changed: function () { readFields(); },
     manage: function () { showEditorTab("templates"); }
