@@ -747,7 +747,7 @@ function addTableOfContents(article) {
     let id = base;
     let number = 2;
 
-    while (used[id] || document.getElementById(id)) {
+    while (used[id] || (document.getElementById(id) && document.getElementById(id) !== heading)) {
       id = base + "-" + number;
       number += 1;
     }
@@ -4540,4 +4540,73 @@ window.addEventListener("load", function () {
   }).observe(document.documentElement, { childList: true, subtree: true });
 
   look(document.documentElement);
+})();
+
+/* "##" headings in a post get a link button while the pointer is on them. Clicking copies that section's address. */
+(function () {
+  const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>';
+  const HEADS = ".article h2, .article h3";
+  const SKIP = ".comments, .newsletter, .post-links, .post-graph, .w-side, .pa-crumbs, .toc, .embed, .card";
+
+  function wanted(heading) {
+    return document.body.dataset.page === "post" && heading && !heading.classList.contains("w-label") && !heading.classList.contains("side-label") && !heading.closest(SKIP);
+  }
+
+  // The same addresses the contents list uses, also for a post with a single heading.
+  function ensureIds() {
+    Array.prototype.forEach.call(document.querySelectorAll(HEADS), function (heading) {
+      if (heading.id || !wanted(heading)) { return; }
+
+      const base = slugify(heading.textContent) || "section";
+      let id = base;
+      let number = 2;
+
+      while (document.getElementById(id)) { id = base + "-" + number; number += 1; }
+
+      heading.id = id;
+    });
+  }
+
+  function addButton(event) {
+    const heading = event.target.closest ? event.target.closest(HEADS) : null;
+
+    if (!wanted(heading) || heading.querySelector(".h-link")) { return; }
+
+    heading.insertAdjacentHTML("beforeend", '<button type="button" class="h-link" aria-label="Copy link to this section" title="Copy link to this section">' + ICON + "</button>");
+  }
+
+  document.addEventListener("mouseover", addButton);
+
+  document.addEventListener("click", async function (event) {
+    const button = event.target.closest ? event.target.closest(".article .h-link") : null;
+
+    if (!button) { return; }
+
+    ensureIds();
+
+    const address = shareUrl() + "#" + encodeURIComponent(button.parentElement.id);
+    const ok = await copyToClipboard(address);
+
+    if (ok) {
+      button.classList.add("is-done");
+      setTimeout(function () { button.classList.remove("is-done"); }, 1600);
+    } else {
+      prompt("Copy this link:", address);
+    }
+  });
+
+  // Opened at posts/x.html#heading: give the headings their addresses, then go there.
+  window.addEventListener("load", function () {
+    const hash = decodeURIComponent((window.location.hash || "").replace(/^#/, ""));
+
+    if (!hash || hash.startsWith("/")) { return; }
+
+    setTimeout(function () {
+      ensureIds();
+
+      const target = document.getElementById(hash);
+
+      if (target) { target.scrollIntoView({ block: "start" }); }
+    }, 600);
+  });
 })();
