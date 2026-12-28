@@ -1,5 +1,17 @@
 [
  {
+  "date": "2026-12-28T13:16:48+05:30",
+  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
+ },
+ {
+  "date": "2026-12-28T13:16:33+05:30",
+  "message": "category and type just overlapped solved the bug"
+ },
+ {
+  "date": "2026-12-28T06:42:04Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-28T12:11:51+05:30",
   "message": "Save drafts (encrypted)"
  },
@@ -1186,17 +1198,5 @@
  {
   "date": "2026-12-16T13:31:31Z",
   "message": "Update site data"
- },
- {
-  "date": "2026-12-16T19:01:20+05:30",
-  "message": "Delete post: suffering-from-grades"
- },
- {
-  "date": "2026-12-16T19:01:17+05:30",
-  "message": "Update sitemap"
- },
- {
-  "date": "2026-12-16T19:01:14+05:30",
-  "message": "Update feed"
  }
 ]
