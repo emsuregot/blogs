@@ -4610,7 +4610,6 @@ window.addEventListener("load", function () {
     }, 600);
   });
 })();
-<<<<<<< HEAD
 
 
 /* Page icons and Greek names (icons.js). */
@@ -4620,5 +4619,3 @@ window.addEventListener("load", function () {
   script.src = (document.body.dataset.root || "/") + "icons.js?v=" + Math.floor(Date.now() / 600000);
   document.head.appendChild(script);
 })();
-=======
->>>>>>> 7ccda239a8dfa9c9619a2cf73bcd89fbbf5a788c
