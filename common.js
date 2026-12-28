@@ -1049,6 +1049,7 @@ function siteNav() {
   }
 
   items.push({ label: "About", route: "about" });
+  items.push({ label: "Colophon", route: "colophon" });
 
   return items;
 }
@@ -1063,7 +1064,13 @@ const DEFAULT_NAV_GROUPS = [
 ];
 
 function navGroupList() {
-  return typeof navGroups !== "undefined" && Array.isArray(navGroups) ? navGroups : DEFAULT_NAV_GROUPS;
+  const groups = typeof navGroups !== "undefined" && Array.isArray(navGroups) ? navGroups : DEFAULT_NAV_GROUPS;
+  const placed = groups.some(function (group) { return (group.routes || []).indexOf("colophon") !== -1; });
+
+  // The colophon sits next to "about" unless navGroups puts it somewhere else.
+  return placed ? groups : groups.map(function (group) {
+    return (group.routes || []).indexOf("about") === -1 ? group : Object.assign({}, group, { routes: group.routes.concat("colophon") });
+  });
 }
 
 // A list of plain links and folders: { label, route } or { label, children: [...] }.
@@ -3567,6 +3574,8 @@ function libraryLoad(list) {
             url: siteRoot + "posts/" + post.slug + ".html", date: post.date || "", path: libPostPath(post),
             tags: (Array.isArray(post.tags) ? post.tags : String(post.tags || "").split(",")).map(function (tag) { return String(tag).trim(); }).filter(Boolean),
             type: post.type || "", maturity: post.maturity || "", updated: post.updated || post.date || "",
+            template: post.template || "", props: post.props || {},
+            aliases: (Array.isArray(post.aliases) ? post.aliases : String(post.aliases || "").split(",")).map(function (a) { return String(a).trim(); }).filter(Boolean),
             body: post.body || "", excerpt: post.excerpt || "", cover: post.cover || ""
           });
         });
@@ -3576,7 +3585,7 @@ function libraryLoad(list) {
             kind: "note", key: "n:" + note.id, id: note.id, title: String(note.title || "").trim() || "Untitled",
             url: note.url || libNotesBase() + note.id, date: note.date || "", path: libParts(note.folder),
             tags: (note.tags || []).map(function (tag) { return String(tag).trim(); }).filter(Boolean), aliases: note.aliases || [],
-            type: "note", maturity: "", updated: note.updated || note.date || "", body: note.text || "", excerpt: note.excerpt || "",
+            type: "note", template: note.template || "", props: note.props || {}, maturity: note.maturity || "", cover: note.cover || "", updated: note.updated || note.date || "", body: note.text || "", excerpt: note.excerpt || "",
             headings: note.headings || [], words: note.words || 0, quotes: note.quotes || {},
             links: note.links || [], posts: note.posts || []
           });
@@ -4171,9 +4180,17 @@ function relationsHtml(items, slug) {
                before:2026-06-01  after:2026-01-01  "exact phrase"  -word
    ========================================================================== */
 
+// A template property as searchable text ("yes"/"no" for checkboxes).
+function kbarProp(value) {
+  if (value === true) { return "yes true"; }
+  if (value === false) { return "no false"; }
+
+  return (Array.isArray(value) ? value.join(" ") : String(value)).toLowerCase();
+}
+
 function kbarParse(text) {
   const query = { terms: [], not: [], filters: [] };
-  const re = /(-?)(?:([a-z]+):)?(?:"([^"]*)"|(\S+))/gi;
+  const re = /(-?)(?:([a-z][a-z0-9_]*):)?(?:"([^"]*)"|(\S+))/gi;
   let m;
 
   while ((m = re.exec(text))) {
@@ -4183,8 +4200,11 @@ function kbarParse(text) {
 
     if (!value) { continue; }
 
-    if (field && ["tag", "folder", "type", "maturity", "kind", "in", "before", "after"].indexOf(field) !== -1) {
+    if (field && ["tag", "folder", "type", "maturity", "kind", "in", "before", "after", "template"].indexOf(field) !== -1) {
       query.filters.push({ field: field, value: value, negative: negative });
+    } else if (field && !/^(https?|mailto)$/.test(field) && !/^\/\//.test(value)) {
+      // Any other "name:value" looks at the template property of that name.
+      query.filters.push({ field: "prop", key: field, value: value, negative: negative });
     } else {
       const word = field ? field + ":" + value : value;
 
@@ -4214,7 +4234,8 @@ function kbarRun(items, text) {
     const tags = (item.tags || []).join(" ").toLowerCase();
     const path = (item.path || []).join("/").toLowerCase();
     const body = titleOnly ? "" : kbarPlain(item).toLowerCase();
-    const hay = title + " \n" + tags + " \n" + path + " \n" + body;
+    const extra = titleOnly ? "" : Object.keys(item.props || {}).map(function (k) { return kbarProp(item.props[k]); }).join(" \n");
+    const hay = title + " \n" + tags + " \n" + path + " \n" + body + " \n" + extra;
 
     for (let i = 0; i < q.filters.length; i += 1) {
       const f = q.filters[i];
@@ -4225,6 +4246,14 @@ function kbarRun(items, text) {
       else if (f.field === "type") { ok = f.value === "unsorted" ? !item.type : item.type === f.value; }
       else if (f.field === "maturity") { ok = item.maturity === f.value; }
       else if (f.field === "kind") { ok = item.kind === f.value; }
+      else if (f.field === "template") { ok = item.template === f.value; }
+      else if (f.field === "prop") {
+        const props = item.props || {};
+        const name = Object.keys(props).filter(function (k) { return k.toLowerCase() === f.key; })[0];
+
+        // With no such property anywhere on this item, "name:value" still matches as plain words.
+        ok = name ? (typeof props[name] === "number" ? String(props[name]) === f.value : kbarProp(props[name]).indexOf(f.value) !== -1) : hay.indexOf(f.key + ":" + f.value) !== -1;
+      }
       else if (f.field === "before") { ok = !!item.date && String(item.date) < f.value; }
       else if (f.field === "after") { ok = !!item.date && String(item.date) > f.value; }
 
@@ -4289,8 +4318,9 @@ function kbarSnippet(item, terms) {
     box.hidden = true;
     box.innerHTML = '<div class="kbar-back" data-close></div><div class="kbar-panel" role="dialog" aria-label="Search">' +
       '<input class="kbar-input" type="search" placeholder="Search posts and notes" autocomplete="off" spellcheck="false">' +
+      '<div class="kbar-chips" hidden></div>' +
       '<ul class="kbar-list"></ul>' +
-      '<p class="kbar-help">tag: folder: type: maturity: kind:note in:title before:2026-06-01 after: "phrase" -word</p></div>';
+      '<p class="kbar-help">tag: folder: type: maturity: kind:note in:title before:2026-06-01 after: template:book author:name "phrase" -word</p></div>';
     document.body.appendChild(box);
 
     const input = box.querySelector(".kbar-input");
@@ -4299,6 +4329,14 @@ function kbarSnippet(item, terms) {
     box.addEventListener("click", function (event) {
       if (event.target.closest("[data-close]")) { close(); }
       else if (event.target.closest("a")) { close(); }
+      else if (event.target.closest("[data-template]")) {
+        const wanted = "template:" + event.target.closest("[data-template]").getAttribute("data-template");
+        const had = input.value.indexOf(wanted) !== -1;
+
+        input.value = (input.value.replace(/(^|\s)template:\S+/g, "").trim() + (had ? "" : " " + wanted)).trim();
+        input.focus();
+        draw();
+      }
     });
     input.addEventListener("keydown", function (event) {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -4332,6 +4370,12 @@ function kbarSnippet(item, terms) {
     let terms = [];
 
     active = 0;
+
+    const chips = box.querySelector(".kbar-chips");
+    const used = items.map(function (i) { return i.template; }).filter(function (t, n, all) { return t && /^[\w-]+$/.test(t) && all.indexOf(t) === n; }).sort();
+
+    chips.hidden = !used.length;
+    chips.innerHTML = used.map(function (t) { return '<button type="button" data-template="' + t + '"' + (text.indexOf("template:" + t) !== -1 ? ' class="is-on"' : "") + ">" + (/^t-/.test(t) ? "custom" : t) + "</button>"; }).join("");
 
     if (!found) {
       shown = items.slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 8).map(function (item) { return { item: item }; });
@@ -4433,3 +4477,58 @@ window.addEventListener("load", function () {
     setTimeout(function () { const el = document.getElementById(hash); if (el) { el.scrollIntoView({ block: "start" }); } }, 400);
   }
 });
+
+/* While a picture or a YouTube video is still on its way, show that something is coming. */
+(function () {
+  if (typeof MutationObserver === "undefined") { return; }
+
+  function done(box, timer) {
+    clearTimeout(timer);
+    box.classList.remove("is-loading");
+  }
+
+  function picture(img) {
+    if (img.dataset.watched || img.complete || img.hasAttribute("width") || img.classList.contains("web-button") || !img.getAttribute("src") || !img.closest("main, .preview, .article")) { return; }
+
+    img.dataset.watched = "1";
+    img.classList.add("is-loading");
+
+    const end = function () { done(img); };
+
+    img.addEventListener("load", end, { once: true });
+    img.addEventListener("error", end, { once: true });
+  }
+
+  function video(frame) {
+    const holder = frame.parentElement;
+    const id = (frame.getAttribute("src") || "").match(/\/embed\/([A-Za-z0-9_-]{11})/);
+
+    if (frame.dataset.watched || !holder) { return; }
+
+    frame.dataset.watched = "1";
+
+    // The video's own thumbnail stands in until the player has arrived.
+    if (id) { holder.style.backgroundImage = 'url("https://i.ytimg.com/vi/' + id[1] + '/hqdefault.jpg")'; }
+
+    holder.classList.add("is-loading");
+
+    const timer = setTimeout(function () { done(holder); }, 15000);
+
+    frame.addEventListener("load", function () { done(holder, timer); }, { once: true });
+  }
+
+  function look(node) {
+    if (node.nodeType !== 1) { return; }
+    if (node.matches("img")) { picture(node); }
+    if (node.matches(".video-frame iframe")) { video(node); }
+
+    Array.prototype.forEach.call(node.querySelectorAll("img"), picture);
+    Array.prototype.forEach.call(node.querySelectorAll(".video-frame iframe"), video);
+  }
+
+  new MutationObserver(function (changes) {
+    changes.forEach(function (change) { Array.prototype.forEach.call(change.addedNodes, look); });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
+  look(document.documentElement);
+})();
