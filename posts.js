@@ -126,18 +126,6 @@ But I hope we find our way back to each other, sit in that theatre once again, a
   },
 
   {
-    slug: "building-my-own-productivity-sphere",
-    title: "Building my own productivity sphere.",
-    date: "2026-12-21",
-    category: "blogs",
-    time: "08:47",
-    tags: ["programming","tech","project"],
-    body: `
-will write about [[raybear|raybear]] and how i removed [[post:yasb-config-new|Yasb]]
-    `
-  },
-
-  {
     slug: "firefox-theme-and-css",
     title: "firefox theme and css",
     date: "2026-12-18",
@@ -225,9 +213,6 @@ View the project on **[GitHub](https://github.com/emsuregot/yasbconfig)**.
     title: "Losing the Art of Reading",
     date: "2026-12-07",
     category: "blogs",
-    folder: "personal/introspection",
-    type: "thought",
-    updated: "2026-12-27",
     time: "12:30",
     cover: "https://i.pinimg.com/736x/4b/2c/f7/4b2cf785a109ad5833384bcad6e5b426.jpg",
     theme: {"preset":"custom","font":"special","heading":"","colors":{"lightBg":"#fbf0a4","lightText":"#000000","darkBg":"#1b1b1a","darkText":"#e8e8e5"},"customId":"tmxo3jw1e"},
@@ -269,10 +254,6 @@ I think that's what I want more than anything. I don't want to outsource my atte
     title: "Jeffnet - Discord [info]",
     date: "2026-12-06",
     category: "articles",
-    folder: "project/guide",
-    type: "project",
-    maturity: "seedling",
-    updated: "2026-12-27",
     time: "10:20",
     cover: "https://sm.ign.com/ign_in/guide/w/what-is-di/what-is-discord-what-is-stream-attenuation_g3a7.jpg",
     body: `
