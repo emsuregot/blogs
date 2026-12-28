@@ -22,6 +22,52 @@
 
 const posts = [
   {
+    slug: "productivity",
+    title: "Productivity",
+    date: "2026-12-28",
+    folder: "personal/workflow",
+    type: "writing",
+    time: "12:11",
+    tags: ["personal/productivity","personal"],
+    aliases: ["productivity","workflow"],
+    body: `
+I have been spending quite a lot of time lately figuring out how I want to use my computer. From launching applications and managing different workspaces to writing down thoughts and reading documents, I've been trying to make these little things more convenient. 
+I have already mentioned about [[post:losing-the-art-of-reading|Losing the Art of Reading]], I am just taking everything out I have in my mind in a single paper.
+
+I also enjoy customising things. Sometimes, I probably spend more time improving my productivity setup than actually being productive, lol.
+
+## [[raybear|Raybear]] 
+Raybear has become a part of my workflow. It started as a modification of an existing windows launcher, but gradually turned into a project of its own.
+
+With a simple \`Alt+space\`, I can search for applications, access websites, set reminders, start a pomodoro timer, look through my clipboard or even search for the meaning of a word. The idea was to have most of these things accessible without having to open several different applications.
+
+I wanted something minimal, with a black background. Most of the additional features are optional, so I can decide what I actually need.
+
+## Yasb and workspaces
+After I made the Raybear's own top bar [[a6uxqcjh|yasb comparision]], I wanted something new.
+Recently, I have been working on my YASB configuration. I have been customising the appearance of the top bar, integrating komorebi workspaces, media controls, microphone shortcuts and a few other things.
+
+The interesting part about having multiple workspaces is that I can seperate what I am working on. One workspace could be for studying, another for development, and another for browsing or writing.
+
+There are still a few things that need improvement, particularly the responsiveness of the workspace indicators and some of the animations.
+
+## Trying Obsidian
+I have also been trying to get into the habit of using Obsidian regularly. Considering how much I enjoy reading, writing and exploring random subjects, having a personal collection of interconnected notes makes a lot of sense.
+
+What interests me about obsidian is its simplicity underneath all the feautres. Everthing is essentially a collection of Markdown files stored locally on my computer.
+
+I am still figuring out how I want to organise my vault. I dont necessarily want an unnecssarily complicated system of folders, tags or plugins. I just want somewhere to document what i learn, things I find interesting, unfinished thoughts and ideas I might revisit someday.
+
+## Finding a balance
+With my board examinations approaching, I want to spend more time actually using these tools rather than constantly configuring them.
+
+I dont think I have found my ideal workflow yet. It will probably keep changing as my interests and responsibilities change over time. But i do enjoy the process of building a digital environment that feels personal to me. 
+
+Fo now, there's still quite a lot to figure out. I am just waiting to get one new laptop of high gigs and process and the over of my examination.
+    `
+  },
+
+  {
     slug: "went-to-touch-the-grass",
     title: "Went to touch the grass",
     date: "2026-12-26",
@@ -126,18 +172,6 @@ But I hope we find our way back to each other, sit in that theatre once again, a
   },
 
   {
-    slug: "building-my-own-productivity-sphere",
-    title: "Building my own productivity sphere.",
-    date: "2026-12-21",
-    category: "blogs",
-    time: "08:47",
-    tags: ["programming","tech","project"],
-    body: `
-will write about [[raybear|raybear]] and how i removed [[post:yasb-config-new|Yasb]]
-    `
-  },
-
-  {
     slug: "firefox-theme-and-css",
     title: "firefox theme and css",
     date: "2026-12-18",
@@ -225,9 +259,6 @@ View the project on **[GitHub](https://github.com/emsuregot/yasbconfig)**.
     title: "Losing the Art of Reading",
     date: "2026-12-07",
     category: "blogs",
-    folder: "personal/introspection",
-    type: "thought",
-    updated: "2026-12-27",
     time: "12:30",
     cover: "https://i.pinimg.com/736x/4b/2c/f7/4b2cf785a109ad5833384bcad6e5b426.jpg",
     theme: {"preset":"custom","font":"special","heading":"","colors":{"lightBg":"#fbf0a4","lightText":"#000000","darkBg":"#1b1b1a","darkText":"#e8e8e5"},"customId":"tmxo3jw1e"},
@@ -269,10 +300,6 @@ I think that's what I want more than anything. I don't want to outsource my atte
     title: "Jeffnet - Discord [info]",
     date: "2026-12-06",
     category: "articles",
-    folder: "project/guide",
-    type: "project",
-    maturity: "seedling",
-    updated: "2026-12-27",
     time: "10:20",
     cover: "https://sm.ign.com/ign_in/guide/w/what-is-di/what-is-discord-what-is-stream-attenuation_g3a7.jpg",
     body: `
