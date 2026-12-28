@@ -48,12 +48,12 @@ function wikiSources() {
     list = window.wikiPosts();
   } else if (typeof posts !== "undefined" && Array.isArray(posts)) {
     list = posts.filter(function (post) { return post.slug && !post.draft; }).map(function (post) {
-      return { slug: post.slug, title: post.title, folder: post.folder || "", body: post.body || "", type: post.type || "" };
+      return { slug: post.slug, title: post.title, aliases: post.aliases, folder: post.folder || "", body: post.body || "", type: post.type || "" };
     });
   }
 
   return notes.concat(list.map(function (post) {
-    return { kind: "post", id: post.slug, title: String(post.title || "").trim(), aliases: [], folder: post.folder || "", body: post.body || "", type: post.type || "" };
+    return { kind: "post", id: post.slug, title: String(post.title || "").trim(), aliases: noteList(post.aliases), folder: post.folder || "", body: post.body || "", type: post.type || "" };
   }));
 }
 
@@ -770,7 +770,7 @@ function filterPosts(list, query, tag) {
   });
 }
 
-function articleHtml(post) {
+function articleHtml(post, chain) {
   const cover = post.cover
     ? '<figure class="cover">' + imageHtml(post.title || "", post.cover) + "</figure>"
     : "";
@@ -779,7 +779,8 @@ function articleHtml(post) {
     "<h1>" + escapeHtml(post.title || "Untitled") + "</h1>",
     metaHtml(post.date, [readingTime(post.body), tagList(post).join(", ")], post.time),
     cover,
-    renderMarkdown(post.body || "", { chain: post.slug ? ["post:" + post.slug] : [] })
+    propsHtml(post.template, post.props),
+    renderMarkdown(post.body || "", { chain: chain || (post.slug ? ["post:" + post.slug] : []) })
   ].filter(Boolean).join("\n");
 
   return '<article class="article">\n' + indent(inner, 2) + "\n</article>";
@@ -1028,7 +1029,7 @@ function assignSlugs(list) {
       return;
     }
 
-    const base = slugify(post.title) || "post";
+    const base = slugify(post.linkName || post.title) || "post";
     let slug = base;
     let number = 2;
 
@@ -1108,6 +1109,14 @@ function buildPostCode(post) {
     lines.push("    time: " + JSON.stringify(post.time) + ",");
   }
 
+  if (post.template) {
+    lines.push("    template: " + JSON.stringify(post.template) + ",");
+  }
+
+  if (Object.keys(cleanProps(post.props)).length) {
+    lines.push("    props: " + JSON.stringify(cleanProps(post.props)) + ",");
+  }
+
   if (post.cover) {
     lines.push("    cover: " + JSON.stringify(post.cover) + ",");
   }
@@ -1120,6 +1129,10 @@ function buildPostCode(post) {
 
   if (tags.length > 0) {
     lines.push("    tags: " + JSON.stringify(tags) + ",");
+  }
+
+  if (noteList(post.aliases).length > 0) {
+    lines.push("    aliases: " + JSON.stringify(noteList(post.aliases)) + ",");
   }
 
   if (post.theme) {
@@ -2656,6 +2669,18 @@ function renderWriting(category) {
     }).setData({ nodes: nodes, edges: edges });
   }
 
+  // The words at the top of the Writing page (edit them in the editor, under "Index page text").
+  if (!category) {
+    const titleEl = document.querySelector(".view-title") || document.querySelector("main h1");
+
+    fetch(siteRoot + "writing.md?v=" + Date.now(), { cache: "no-cache" })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (text) {
+        if (text.trim() && !/^\s*<!doctype/i.test(text) && titleEl && titleEl.isConnected) { titleEl.insertAdjacentHTML("afterend", '<div class="list-intro">' + renderMarkdown(text) + "</div>"); }
+      })
+      .catch(function () {});
+  }
+
   setTitle(heading);
 }
 
@@ -3713,7 +3738,7 @@ function newUid() {
 }
 
 function blankPost() {
-  return { uid: newUid(), edited: new Date().toISOString(), slug: "", title: "", date: todayLocal(), time: nowTime(), cover: "", excerpt: "", tags: "", category: "", folder: "", type: "", maturity: "", updated: "", theme: null, draft: false, body: "", dirty: true };
+  return { uid: newUid(), edited: new Date().toISOString(), slug: "", linkName: "", title: "", date: "", time: "", cover: "", excerpt: "", tags: "", aliases: "", category: "", folder: "", type: "", maturity: "", updated: "", template: "", props: {}, theme: null, draft: false, body: "", dirty: true };
 }
 
 function freshState() {
@@ -3730,15 +3755,19 @@ function freshState() {
         cover: post.cover || "",
         excerpt: post.excerpt || "",
         tags: tagList(post).join(", "),
+        aliases: noteList(post.aliases).join(", "),
         category: post.category || "",
         folder: post.folder || "",
         type: post.type || "",
         maturity: post.maturity || "",
         updated: post.updated || "",
+        template: post.template || "",
+        props: post.props || {},
         theme: post.theme || null,
         draft: false,
         body: (post.body || "").trim(),
-        dirty: false
+        dirty: false,
+        live: true
       };
     })
   };
@@ -3994,53 +4023,126 @@ function notesReady() {
   return githubReady(notesSettings());
 }
 
-function noteParse(text) {
-  const meta = {};
-  let body = String(text).replace(/\r\n?/g, "\n");
-  const head = body.match(/^---\n([\s\S]*?)\n---\n?/);
-
-  if (head) {
-    head[1].split("\n").forEach(function (line) {
-      const pair = line.match(/^(\w+):\s*(.*)$/);
-
-      if (pair) {
-        meta[pair[1]] = pair[2].replace(/^"(.*)"$/, "$1");
-      }
-    });
-
-    body = body.slice(head[0].length);
-  }
-
-  return { meta: meta, body: body.replace(/^\n/, "") };
-}
-
 // "a, b", "[a, b]" or "#a #b" become a clean list.
 function noteList(value) {
   return (Array.isArray(value) ? value : String(value || "").replace(/^\[|\]$/g, "").split(/[,\n]/)).map(function (item) { return String(item).trim().replace(/^["']|["']$/g, "").replace(/^#/, "").trim(); }).filter(Boolean);
 }
 
+// Front matter keys the editors manage themselves. Every other key is kept as a custom property ("props").
+const NOTE_KNOWN_KEYS = ["title", "date", "updated", "tags", "aliases", "folder", "time", "maturity", "type", "cover", "excerpt", "template", "category", "theme"];
+
+function yamlScalar(raw) {
+  const text = String(raw).trim();
+
+  if (/^".*"$/.test(text)) { try { return JSON.parse(text); } catch (error) { return text.slice(1, -1); } }
+  if (/^'.*'$/.test(text)) { return text.slice(1, -1).replace(/''/g, "'"); }
+  if (/^(true|false)$/i.test(text)) { return text.toLowerCase() === "true"; }
+  if (/^-?\d+(\.\d+)?$/.test(text)) { return Number(text); }
+
+  return text;
+}
+
+function yamlFlow(raw) {
+  const inner = String(raw).trim().replace(/^\[|\]$/g, "");
+  const out = [];
+  let cur = "";
+  let quote = "";
+
+  for (let i = 0; i < inner.length; i += 1) {
+    const ch = inner[i];
+
+    if (quote) { cur += ch; if (ch === quote && inner[i - 1] !== "\\") { quote = ""; } } else if (ch === '"' || ch === "'") { quote = ch; cur += ch; } else if (ch === ",") { out.push(cur); cur = ""; } else { cur += ch; }
+  }
+
+  if (cur.trim()) { out.push(cur); }
+
+  return out.map(function (item) { return String(yamlScalar(item)); }).filter(function (item) { return item !== ""; });
+}
+
+function yamlEmit(key, value) {
+  if (Array.isArray(value)) { return key + ": [" + value.map(function (item) { return JSON.stringify(String(item)); }).join(", ") + "]"; }
+  if (typeof value === "boolean" || typeof value === "number") { return key + ": " + value; }
+
+  const text = String(value);
+
+  return key + ": " + (/^\d{4}-\d{2}-\d{2}$/.test(text) ? text : JSON.stringify(text));
+}
+
+function noteParse(text) {
+  const meta = {};
+  const props = {};
+  const raws = {};
+  let body = String(text).replace(/\r\n?/g, "\n");
+  const head = body.match(/^---\n([\s\S]*?)\n---\n?/);
+
+  if (head) {
+    const rows = head[1].split("\n");
+
+    for (let i = 0; i < rows.length; i += 1) {
+      const pair = rows[i].match(/^([A-Za-z_][\w-]*):\s*(.*)$/);
+
+      if (!pair) { continue; }
+
+      // Lines that belong to this key: indented lines, or a block list written at the left edge.
+      const block = [];
+
+      while (i + 1 < rows.length && (/^\s+\S/.test(rows[i + 1]) || /^-\s/.test(rows[i + 1]))) { block.push(rows[i + 1]); i += 1; }
+
+      const key = pair[1];
+      const rest = pair[2];
+      let value;
+
+      if (rest && !/^[|>][+-]?$/.test(rest.trim())) {
+        value = /^\[.*\]$/.test(rest.trim()) ? yamlFlow(rest) : yamlScalar(rest);
+      } else if (block.length && block.every(function (line) { return /^\s*-\s/.test(line); })) {
+        value = block.map(function (line) { return String(yamlScalar(line.replace(/^\s*-\s+/, ""))); });
+      } else if (!rest && !block.length) {
+        value = "";
+      } else {
+        raws[key] = [rows[i - block.length]].concat(block).join("\n");
+        value = { raw: true };
+      }
+
+      if (NOTE_KNOWN_KEYS.indexOf(key) !== -1) {
+        meta[key] = Array.isArray(value) ? value : (value && value.raw ? "" : (typeof value === "string" ? value : String(value)));
+      } else {
+        props[key] = value;
+      }
+    }
+
+    body = body.slice(head[0].length);
+  }
+
+  return { meta: meta, props: props, raws: raws, body: body.replace(/^\n/, "") };
+}
+
 function noteSerialize(note) {
   const head = ["title: " + JSON.stringify(note.title || "Untitled"), "date: " + note.date];
 
-  if (note.updated && note.updated !== note.date) {
-    head.push("updated: " + note.updated);
-  }
+  if (note.updated && note.updated !== note.date) { head.push("updated: " + note.updated); }
+  if (noteList(note.tags).length) { head.push("tags: [" + noteList(note.tags).map(function (tag) { return JSON.stringify(tag); }).join(", ") + "]"); }
+  if (noteList(note.aliases).length) { head.push("aliases: [" + noteList(note.aliases).map(function (tag) { return JSON.stringify(tag); }).join(", ") + "]"); }
+  if (note.folder) { head.push("folder: " + JSON.stringify(note.folder)); }
+  if (note.time) { head.push('time: "' + note.time + '"'); }
+  if (note.maturity) { head.push("maturity: " + JSON.stringify(note.maturity)); }
+  if (note.type) { head.push("type: " + JSON.stringify(note.type)); }
+  if (note.cover) { head.push("cover: " + JSON.stringify(note.cover)); }
+  if (note.excerpt) { head.push("excerpt: " + JSON.stringify(note.excerpt)); }
+  if (note.template) { head.push("template: " + JSON.stringify(note.template)); }
+  if (note.category) { head.push("category: " + JSON.stringify(note.category)); }
+  if (note.theme) { head.push('theme: "' + packNoteTheme(note.theme) + '"'); }
 
-  if (noteList(note.tags).length) {
-    head.push("tags: [" + noteList(note.tags).map(function (tag) { return JSON.stringify(tag); }).join(", ") + "]");
-  }
+  // Custom properties: written back as they were found. Complex ones (nested, multi-line) are kept word for word.
+  const props = note.props || {};
+  const raws = note.raws || {};
 
-  if (noteList(note.aliases).length) {
-    head.push("aliases: [" + noteList(note.aliases).map(function (tag) { return JSON.stringify(tag); }).join(", ") + "]");
-  }
+  Object.keys(props).forEach(function (key) {
+    if (NOTE_KNOWN_KEYS.indexOf(key) !== -1) { return; }
 
-  if (note.folder) {
-    head.push("folder: " + JSON.stringify(note.folder));
-  }
+    const value = props[key];
 
-  if (note.time) {
-    head.push('time: "' + note.time + '"');
-  }
+    if (value && value.raw && raws[key]) { head.push(raws[key]); } else if (value !== undefined && value !== null && value !== "") { head.push(yamlEmit(key, value)); }
+  });
 
   return "---\n" + head.join("\n") + "\n---\n" + String(note.body).replace(/\s+$/, "") + "\n";
 }
@@ -4222,6 +4324,26 @@ function noteHeadings(body) {
   return out;
 }
 
+// Properties as they appear in the public index: no nested blocks, no names of unpublished posts.
+function publicProps(props) {
+  const out = {};
+  const clean = cleanProps(props);
+
+  Object.keys(clean).forEach(function (key) {
+    let value = clean[key];
+
+    if (value && value.raw) { return; }
+
+    const link = typeof value === "string" && value.match(/^\[\[post:([^\]|#]+)/);
+
+    if (link && typeof window.postPublic === "function" && !window.postPublic(link[1].trim())) { return; }
+
+    out[key] = value;
+  });
+
+  return out;
+}
+
 function notesIndexJson() {
   const listed = editorNotes.filter(function (note) { return note.folder; });
   // notes.json is public: it may only name posts that are published (not drafts, not waiting for their date).
@@ -4269,7 +4391,9 @@ function notesIndexJson() {
 
       return {
         id: note.id, title: note.title, aliases: noteList(note.aliases), folder: note.folder, tags: noteList(note.tags),
-        date: note.date, updated: note.updated || note.date, excerpt: text.length > 180 ? text.slice(0, 180).replace(/\s+\S*$/, "") + "\u2026" : text,
+        maturity: note.maturity || "", cover: note.cover || "",
+        template: note.template || "", props: publicProps(note.props), category: note.category || "",
+        date: note.date, updated: note.updated || note.date, excerpt: note.excerpt || (text.length > 180 ? text.slice(0, 180).replace(/\s+\S*$/, "") + "\u2026" : text),
         headings: noteHeadings(note.body), words: text ? text.split(/\s+/).length : 0, text: text,
         links: links, posts: posts, quotes: quotes, url: notesAddress() + note.id
       };
@@ -4301,7 +4425,7 @@ async function fetchNotes() {
     const full = await githubRequest(settings, "GET", file.path);
     const note = noteParse(fromBase64(full.content));
 
-    return { id: file.name.replace(/\.md$/, ""), sha: full.sha, title: note.meta.title || "Untitled", folder: note.meta.folder || "", date: note.meta.date || "", updated: note.meta.updated || "", tags: noteList(note.meta.tags).join(", "), aliases: noteList(note.meta.aliases).join(", "), time: note.meta.time || "", body: note.body };
+    return { id: file.name.replace(/\.md$/, ""), sha: full.sha, title: note.meta.title || "Untitled", folder: note.meta.folder || "", date: note.meta.date || "", updated: note.meta.updated || "", tags: noteList(note.meta.tags).join(", "), aliases: noteList(note.meta.aliases).join(", "), time: note.meta.time || "", maturity: note.meta.maturity || "", type: note.meta.type || "", cover: note.meta.cover || "", excerpt: note.meta.excerpt || "", template: note.meta.template || "", category: note.meta.category || "", theme: note.meta.theme ? unpackNoteTheme(note.meta.theme) : null, props: note.props, raws: note.raws, body: note.body };
   }));
 
   list.sort(function (a, b) { return entryStamp(b) < entryStamp(a) ? -1 : entryStamp(b) > entryStamp(a) ? 1 : 0; });
@@ -4820,393 +4944,546 @@ function obsidianKeys(box, options) {
 }
 
 /* The notes writing pane: list of notes on the left (see renderEditor), writing and live preview here. */
-function setupNotesPane(env) {
-  const $ = function (id) { return document.getElementById(id); };
-  const title = $("n-title");
-  const date = $("n-date");
-  const time = $("n-time");
-  const slug = $("n-slug");
-  const folder = $("n-folder");
-  const nTags = $("n-tags");
-  const nAliases = $("n-aliases");
-  const body = $("n-body");
+/* ==========================================================================
+   Structured templates, shared by both editors. A template is a set of metadata fields, a starting
+   body and default properties. Articles never need one. Custom templates are kept in this browser and,
+   when you press "Save templates to GitHub", in templates.json (which the Obsidian plugin also reads).
+   ========================================================================== */
+const TEMPLATE_KEY = "editor-templates-v1";
+const FIELD_TYPES = [["text", "Text"], ["longtext", "Long text"], ["number", "Number"], ["date", "Date"], ["checkbox", "Checkbox"], ["url", "URL"], ["dropdown", "Dropdown"], ["tags", "Tags"], ["ref", "Article reference"]];
 
-  setTimeout(function () { attachLinkSuggest(body, "", null); }, 0);
-  const preview = $("n-preview");
-  const split = $("n-split");
-  const status = $("n-status");
-  const count = $("n-count");
-  const saveButton = $("n-save");
-  let current = null;     // { id, sha } for a saved note, or null for a new one
-  let dirty = false;
-  let timer = null;
-  const uploaded = {};
+// "Label" or "Label:type" or "Label:dropdown:a/b/c"
+function tplFields(list) {
+  return list.map(function (spec) {
+    const parts = spec.split(":");
+    const field = { key: parts[0].toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""), label: parts[0], type: parts[1] || "text" };
 
-  function say(text, bad) {
-    status.textContent = text;
-    status.classList.toggle("is-error", Boolean(bad));
+    if (parts[2]) { field.options = parts[2].split("/"); }
+
+    return field;
+  });
+}
+
+function tpl(id, name, fields, sections, defaults) {
+  return { id: id, name: name, fields: tplFields(fields), body: sections.length ? sections.map(function (s) { return "## " + s + "\n"; }).join("\n") : "", defaults: defaults || {}, builtin: true };
+}
+
+const BUILTIN_TEMPLATES = [
+  tpl("general", "General note", ["Source:url"], [], { maturity: "seedling" }),
+  tpl("blog", "Blog", ["Mood", "Place"], [], { type: "blog" }),
+  tpl("essay", "Essay", ["Question", "Status:dropdown:draft/revising/done"], ["Argument", "Objections", "Conclusion"], { type: "writing", maturity: "budding" }),
+  tpl("thought", "Thought", ["Prompted by:ref"], [], { type: "thought", maturity: "seedling" }),
+  tpl("book", "Book", ["Author", "Year:number", "Pages:number", "Finished:date", "Rating:dropdown:1/2/3/4/5", "Genre:tags", "Link:url"], ["Summary", "Ideas worth keeping", "Quotes", "What I think"], { type: "library", tags: "books" }),
+  tpl("film", "Film", ["Director", "Year:number", "Watched:date", "Rating:dropdown:1/2/3/4/5", "Rewatch:checkbox", "Genre:tags", "Link:url"], ["Story", "What stayed with me"], { type: "library", tags: "films" }),
+  tpl("camera", "Camera", ["Brand", "Model", "Year:number", "Format", "Lens mount", "Acquired:date", "Working:checkbox"], ["About it", "Shooting with it", "Sample pictures"], { type: "photography", tags: "cameras" }),
+  tpl("paper", "Research paper", ["Authors", "Year:number", "Venue", "DOI", "Link:url", "Read:checkbox", "Related:ref"], ["Question", "Method", "Findings", "Limitations", "My notes"], { type: "note", tags: "papers" }),
+  tpl("software", "Software", ["Developer", "Version", "Platform:tags", "Licence", "Website:url", "In use:checkbox"], ["What it does", "Setup", "Notes"], { type: "note", tags: "software" }),
+  tpl("person", "Person", ["Born:date", "Died:date", "Field", "Known for:longtext", "Link:url"], ["Who", "Ideas and work", "Connections"], { type: "note", tags: "people" }),
+  tpl("concept", "Academic concept", ["Field", "Introduced by", "Year:number", "Builds on:ref"], ["Definition", "Intuition", "Example", "Related ideas"], { type: "note", maturity: "seedling" }),
+  tpl("project", "Project", ["Status:dropdown:idea/active/paused/finished", "Started:date", "Repository:url", "Stack:tags"], ["Goal", "Log", "Next"], { type: "project" }),
+  tpl("event", "Historical event", ["Date:date", "Place", "People involved:longtext", "Source:url"], ["Background", "What happened", "Consequences"], { type: "note", tags: "history" }),
+  tpl("quote", "Quotation", ["Author", "Source", "Year:number", "About:ref"], ["Quotation", "Why it matters"], { type: "thought", tags: "quotes" }),
+  tpl("resource", "Website or resource", ["URL:url", "Kind:dropdown:website/article/video/tool/dataset", "Visited:date", "Useful:checkbox"], ["What it is", "Why I saved it"], { type: "library", tags: "resources" })
+];
+
+let remoteTemplates = [];
+
+function templateStore(change) {
+  const saved = readStorage(TEMPLATE_KEY);
+  const store = saved && typeof saved === "object" ? saved : { own: {} };
+
+  if (change) { change(store.own); writeStorage(TEMPLATE_KEY, store); }
+
+  return store;
+}
+
+// Built-ins, then templates.json, then what you changed here (null = deleted here).
+function templateList() {
+  const map = {};
+  const order = [];
+  const put = function (t) { if (!map[t.id]) { order.push(t.id); } map[t.id] = t; };
+
+  BUILTIN_TEMPLATES.forEach(put);
+  remoteTemplates.forEach(function (t) { if (t && t.id) { put(Object.assign({}, t, { builtin: false })); } });
+
+  const own = templateStore().own;
+
+  Object.keys(own).forEach(function (id) {
+    if (own[id]) { put(own[id]); return; }
+
+    const original = BUILTIN_TEMPLATES.filter(function (t) { return t.id === id; })[0];
+
+    if (original) { map[id] = original; } else { delete map[id]; }
+  });
+
+  return order.map(function (id) { return map[id]; }).filter(Boolean);
+}
+
+function templateById(id) {
+  return templateList().filter(function (t) { return t.id === id; })[0] || null;
+}
+
+function loadRemoteTemplates() {
+  return fetch((typeof siteRoot === "string" ? siteRoot : "") + "templates.json?v=" + Date.now(), { cache: "no-cache" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (data) { if (data && Array.isArray(data.templates)) { remoteTemplates = data.templates; } })
+    .catch(function () {});
+}
+
+function templatesJson() {
+  const own = templateList().filter(function (t) { return !t.builtin; });
+
+  return JSON.stringify({ version: 1, templates: own }, null, 1) + "\n";
+}
+
+const PROP_RESERVED = ["title", "date", "updated", "tags", "aliases", "folder", "time", "maturity", "type", "cover", "excerpt", "template", "slug", "body", "draft", "category", "theme", "uid", "id", "__proto__", "constructor", "prototype"];
+
+// Keeps only values that can be written to front matter and posts.js.
+function cleanProps(props) {
+  const out = {};
+
+  Object.keys(props || {}).forEach(function (key) {
+    const value = props[key];
+
+    if (PROP_RESERVED.indexOf(key) !== -1 || value === "" || value === null || value === undefined || (Array.isArray(value) && !value.length)) { return; }
+
+    out[key] = value;
+  });
+
+  return out;
+}
+
+function propText(value) {
+  if (value && value.raw) { return "(kept as written)"; }
+  if (Array.isArray(value)) { return value.join(", "); }
+  if (value === true) { return "yes"; }
+  if (value === false) { return "no"; }
+
+  return String(value);
+}
+
+// The table of properties under an article's title.
+function propsHtml(templateId, props) {
+  const clean = cleanProps(props);
+  const template = templateById(templateId);
+  const fields = template ? template.fields : [];
+  const keys = fields.map(function (f) { return f.key; }).filter(function (k) { return clean[k] !== undefined; })
+    .concat(Object.keys(clean).filter(function (k) { return !fields.some(function (f) { return f.key === k; }); }))
+    .filter(function (k) { return !(clean[k] && clean[k].raw); });
+
+  if (!keys.length) { return ""; }
+
+  return '<dl class="props"' + (templateId ? ' data-template="' + escapeHtml(templateId) + '"' : "") + ">" + keys.map(function (key) {
+    const field = fields.filter(function (f) { return f.key === key; })[0];
+    const label = field ? field.label : key.replace(/_/g, " ");
+    const value = clean[key];
+    const text = propText(value);
+    let html;
+
+    if (/^\[\[[^\]]+\]\]$/.test(text)) { html = wikiLinkHtml(text.slice(2, -2)); }
+    else if (/^https?:\/\/\S+$/.test(text)) { html = linkHtml(text.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""), text); }
+    else { html = escapeHtml(text); }
+
+    return "<div><dt>" + escapeHtml(label) + "</dt><dd>" + html + "</dd></div>";
+  }).join("") + "</dl>";
+}
+
+// Reference fields: a title typed by hand becomes a permanent [[link]].
+function refValue(text) {
+  const value = String(text).trim();
+
+  if (!value || /^\[\[[^\]]+\]\]$/.test(value)) { return value; }
+
+  const found = wikiLookup(value);
+
+  return found.status === "ok" ? "[[" + (found.item.kind === "post" ? "post:" : "") + found.item.id + "|" + found.item.title + "]]" : value;
+}
+
+function otherLines(props, known) {
+  return Object.keys(props).filter(function (k) { return known.indexOf(k) === -1 && !(props[k] && props[k].raw); }).map(function (k) { return yamlEmit(k, props[k]); }).join("\n");
+}
+
+/* The "Template and properties" box. host gives: get() -> {template, props, raws, body, ...},
+   set(patch), changed(). Both editors use this one function. */
+function propsPanel(holder, host) {
+  let drawnFor = null;
+
+  function draw() {
+    const now = host.get();
+    const list = templateList();
+    const template = templateById(now.template);
+    const fields = template ? template.fields : [];
+    const known = fields.map(function (f) { return f.key; });
+    const props = now.props || {};
+    const titles = wikiSources().map(function (a) { return a.title; }).filter(Boolean);
+    const listId = holder.id + "-refs";
+
+    drawnFor = now.template;
+
+    const input = function (f) {
+      const value = props[f.key];
+      const text = value === undefined ? "" : (Array.isArray(value) ? value.join(", ") : String(value));
+      const attr = ' data-prop="' + escapeHtml(f.key) + '" data-type="' + f.type + '"';
+
+      if (f.type === "longtext") { return "<textarea rows=\"3\"" + attr + ">" + escapeHtml(text) + "</textarea>"; }
+      if (f.type === "checkbox") { return '<input type="checkbox"' + attr + (value === true ? " checked" : "") + ">"; }
+      if (f.type === "dropdown") { return "<select" + attr + '><option value=""></option>' + (f.options || []).concat(text && (f.options || []).indexOf(text) === -1 ? [text] : []).map(function (o) { return "<option" + (o === text ? " selected" : "") + ">" + escapeHtml(o) + "</option>"; }).join("") + "</select>"; }
+      if (f.type === "ref") { return '<input type="text" list="' + listId + '"' + attr + ' value="' + escapeHtml(text) + '" placeholder="Title of a note or post">'; }
+
+      return '<input type="' + (f.type === "number" || f.type === "date" || f.type === "url" ? f.type : "text") + '"' + (f.type === "number" ? ' step="any"' : "") + attr + ' value="' + escapeHtml(text) + '">';
+    };
+    const raws = Object.keys(props).filter(function (k) { return props[k] && props[k].raw; });
+
+    holder.innerHTML = '<div class="pp-head"><label>Template <select class="pp-template"><option value="">None</option>' + list.map(function (t) { return '<option value="' + escapeHtml(t.id) + '"' + (t.id === now.template ? " selected" : "") + ">" + escapeHtml(t.name) + "</option>"; }).join("") + "</select></label>" +
+      '<button type="button" class="pp-apply"' + (template ? "" : " disabled") + ">Apply body and defaults</button></div>" +
+      (fields.length ? '<div class="pp-fields">' + fields.map(function (f) { return '<label class="pp-' + f.type + '">' + escapeHtml(f.label) + " " + input(f) + "</label>"; }).join("") + "</div>" : "") +
+      '<datalist id="' + listId + '">' + titles.map(function (t) { return '<option value="' + escapeHtml(t) + '"></option>'; }).join("") + "</datalist>" +
+      '<label>Other properties (one "name: value" per line)<textarea class="pp-other" rows="3">' + escapeHtml(otherLines(props, known)) + "</textarea></label>" +
+      (raws.length ? '<p class="hint">Also kept exactly as written: ' + escapeHtml(raws.join(", ")) + "</p>" : "") +
+      '<div class="pp-actions"><button type="button" class="pp-import">Import Markdown file</button><button type="button" class="pp-export">Export Markdown</button><button type="button" class="pp-manage">Manage templates</button>' +
+      '<input type="file" class="pp-file" accept=".md,.markdown,text/markdown,text/plain" hidden></div><p class="hint pp-msg" aria-live="polite"></p>';
   }
 
-  /* ---------- Live preview ---------- */
+  function collect() {
+    const now = host.get();
+    const props = {};
 
-  function renderPreview() {
-    updatePanels();
+    Object.keys(now.props || {}).forEach(function (k) { if (now.props[k] && now.props[k].raw) { props[k] = now.props[k]; } });
 
-    if (split.classList.contains("no-preview")) {
-      return;
-    }
+    const other = holder.querySelector(".pp-other").value;
+    const parsed = noteParse("---\n" + other + "\n---\n");
 
-    const stamp = formatDate(date.value, time.value);
-    let html = '<article class="article"><h1>' + escapeHtml(title.value.trim() || "Untitled") + "</h1>" +
-      (stamp ? '<span class="meta">' + escapeHtml(stamp) + "</span>" : "") + renderMarkdown(body.value, { chain: current ? ["note:" + current.id] : [] }) + "</article>";
+    Object.keys(parsed.props).forEach(function (k) { props[k] = parsed.props[k]; });
 
-    Object.keys(uploaded).forEach(function (address) {
-      html = html.split(escapeHtml(address)).join(uploaded[address]);
+    Array.prototype.forEach.call(holder.querySelectorAll("[data-prop]"), function (el) {
+      const type = el.dataset.type;
+      let value = el.value;
+
+      if (type === "checkbox") {
+        value = el.checked ? true : (now.props && now.props[el.dataset.prop] !== undefined ? false : "");
+      } else if (type === "number") {
+        value = el.value === "" ? "" : Number(el.value);
+      } else if (type === "tags") {
+        value = noteList(el.value);
+      } else if (type === "ref") {
+        value = refValue(el.value);
+      }
+
+      if (value === "" || (Array.isArray(value) && !value.length)) { delete props[el.dataset.prop]; } else { props[el.dataset.prop] = value; }
     });
 
-    const top = preview.scrollTop;
-
-    preview.innerHTML = html;
-    preview.scrollTop = top;
-
-    const words = body.value.trim().split(/\s+/).filter(Boolean).length;
-
-    count.textContent = words + (words === 1 ? " word" : " words");
+    return props;
   }
 
-  function changed() {
-    dirty = true;
-    clearTimeout(timer);
-    timer = setTimeout(renderPreview, 100);
+  function save() {
+    host.set({ props: cleanProps(collect()) });
+    host.changed();
   }
 
-  /* ---------- The list on the left, and what links to this note ---------- */
+  function say(text) { holder.querySelector(".pp-msg").textContent = text; }
 
-  function drawList() {
-    const box = $("n-list");
-    const query = $("n-filter").value.trim().toLowerCase();
-    const shown = editorNotes.filter(function (note) { return !query || (note.title + " " + note.body).toLowerCase().indexOf(query) !== -1; });
+  holder.addEventListener("input", function (event) {
+    event.stopPropagation();
 
-    box.innerHTML = "";
+    if (event.target.matches("[data-prop]")) { save(); }
+  });
 
-    const folders = {};
+  holder.addEventListener("change", function (event) {
+    event.stopPropagation();
 
-    editorNotes.forEach(function (note) { if (note.folder) { folders[note.folder] = true; } });
-    $("n-folders").innerHTML = Object.keys(folders).sort().map(function (name) { return '<option value="' + escapeHtml(name) + '"></option>'; }).join("");
+    const el = event.target;
 
-    shown.forEach(function (note) {
-      const button = document.createElement("button");
-      const name = document.createElement("span");
-      const meta = document.createElement("span");
+    if (el.matches(".pp-template")) {
+      host.set({ template: el.value });
+      applyTemplate(false);
+      host.changed();
+      draw();
+    } else if (el.matches(".pp-other, [data-prop]")) {
+      save();
+    } else if (el.matches(".pp-file") && el.files[0]) {
+      el.files[0].text().then(function (text) {
+        const parsed = noteParse(text);
+        const now = host.get();
 
-      button.type = "button";
-      button.className = "ed-post" + (current && current.id === note.id ? " is-current" : "");
-      name.className = "ed-post-title";
-      name.textContent = note.title;
-      meta.className = "ed-post-meta";
-      meta.textContent = (note.folder ? note.folder + " · " : "") + (note.date ? formatDate(note.date) : "");
-      button.appendChild(name);
-      button.appendChild(meta);
-      button.addEventListener("click", function () { openNote(note); });
-      box.appendChild(button);
-    });
+        if (now.body.trim() && !confirm("Replace what is in the editor with this file?")) { return; }
 
-    if (!shown.length) {
-      box.innerHTML = '<p class="ed-empty">' + (editorNotes.length ? "No notes match." : "No notes yet.") + "</p>";
-    }
-  }
+        const patch = { body: parsed.body, props: cleanProps(parsed.props), raws: parsed.raws };
 
-  function updatePanels() {
-    const box = $("n-panels");
-    const mine = current ? editorNotes.filter(function (note) { return note.id === current.id; })[0] : null;
-
-    box.innerHTML = "";
-
-    if (mine) {
-      const back = editorNotes.filter(function (note) {
-        return note.id !== mine.id && noteTargets(note.body).some(function (target) {
-          const found = noteResolve(target);
-
-          return found && found.id === mine.id;
-        });
+        ["title", "date", "folder", "maturity", "type", "cover", "excerpt", "template", "time"].forEach(function (k) { if (parsed.meta[k]) { patch[k] = String(parsed.meta[k]); } });
+        ["tags", "aliases"].forEach(function (k) { if (parsed.meta[k]) { patch[k] = noteList(parsed.meta[k]).join(", "); } });
+        host.set(patch);
+        host.changed();
+        draw();
+        say("Imported " + el.files[0].name + ".");
       });
+    }
+  });
 
-      if (back.length) {
-        const panel = document.createElement("div");
+  // Fills empty properties from the template and, when the body is empty (or you agree), adds its sections.
+  function applyTemplate(asked) {
+    const now = host.get();
+    const template = templateById(now.template);
 
-        panel.className = "ed-panel";
-        panel.innerHTML = "<h3>Linked from</h3>";
+    if (!template) { return; }
 
-        back.forEach(function (note) {
-          const button = document.createElement("button");
+    const patch = {};
+    const d = template.defaults || {};
 
-          button.type = "button";
-          button.className = "ed-post";
-          button.textContent = note.title;
-          button.addEventListener("click", function () { openNote(note); });
-          panel.appendChild(button);
-        });
+    ["type", "maturity", "folder"].forEach(function (k) { if (d[k] && !now[k]) { patch[k] = d[k]; } });
 
-        box.appendChild(panel);
-      }
+    if (d.tags) {
+      const tags = noteList(now.tags);
+
+      noteList(d.tags).forEach(function (tag) { if (tags.indexOf(tag) === -1) { tags.push(tag); } });
+      patch.tags = tags.join(", ");
     }
 
-    const holder = document.createElement("div");
+    if (template.body) {
+      if (!now.body.trim()) { patch.body = template.body; }
+      else if (asked && confirm("Add the template's sections below what you have written?")) { patch.body = now.body.replace(/\s+$/, "") + "\n\n" + template.body; }
+    }
 
-    holder.className = "wiki-holder";
-    box.appendChild(holder);
-    wikiPanel(holder, wikiScan(body.value), createStub);
+    host.set(patch);
   }
 
-  function showLink() {
-    $("n-copy").hidden = !current;
-    $("n-delete").hidden = !current;
-    $("n-address").textContent = current ? "Link: " + notesAddress() + current.id : "";
+  holder.addEventListener("click", function (event) {
+    const button = event.target.closest("button");
+
+    if (!button) { return; }
+
+    if (button.matches(".pp-apply")) { applyTemplate(true); host.changed(); draw(); }
+    else if (button.matches(".pp-import")) { holder.querySelector(".pp-file").click(); }
+    else if (button.matches(".pp-manage")) { host.manage(); }
+    else if (button.matches(".pp-export")) {
+      const now = host.get();
+      const text = noteSerialize(Object.assign({}, now, { date: now.date || todayLocal(), props: cleanProps(now.props) }));
+      const link = document.createElement("a");
+
+      link.href = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
+      link.download = (slugify(now.title || "") || "untitled") + ".md";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      say("Downloaded " + link.download + ".");
+    }
+  });
+
+  loadRemoteTemplates().then(function () { if (holder.isConnected) { draw(); } });
+
+  return { draw: draw };
+}
+
+/* ==========================================================================
+   Notes in the editor. A note is edited in exactly the same form as a post: this is only the part
+   that differs, which is where it is kept and how it is published.
+   ========================================================================== */
+
+const NOTE_STATE_KEY = "blog-notes-v1";
+const OLD_NOTE_DRAFTS_KEY = "note-drafts-v1";
+
+// A note as GitHub has it -> an item of the editor (the same shape as a post).
+function noteItem(note) {
+  return {
+    uid: note.id, slug: note.id, sha: note.sha, edited: "", title: note.title || "", date: note.date || "", time: note.time || "", cover: note.cover || "", excerpt: note.excerpt || "",
+    tags: noteList(note.tags).join(", "), aliases: noteList(note.aliases).join(", "), category: note.category || "", folder: note.folder || "", type: note.type || "", maturity: note.maturity || "",
+    updated: note.updated || "", template: note.template || "", props: note.props || {}, raws: note.raws || {}, theme: note.theme || null, draft: false, body: note.body || "", dirty: false, live: true
+  };
+}
+
+// An item of the editor -> a note file.
+function itemNote(item) {
+  return {
+    id: item.slug, sha: item.sha || "", title: String(item.title || "").trim() || "Untitled", folder: cleanFolder(item.folder || ""), date: item.date || todayLocal(), time: item.time || "",
+    updated: item.updated || "", tags: noteList(item.tags).join(", "), aliases: noteList(item.aliases).join(", "), category: item.category || "", type: item.type || "", maturity: item.maturity || "",
+    cover: item.cover || "", excerpt: item.excerpt || "", theme: item.theme || null, template: item.template || "", props: cleanProps(item.props), raws: item.raws || {}, body: item.body || ""
+  };
+}
+
+// Unsaved note edits from the earlier editor become ordinary drafts.
+function oldNoteDraft(draft) {
+  const id = draft.key === "new" ? "" : draft.key;
+
+  return Object.assign(blankPost(), draft, { uid: id || newUid(), slug: id, linkName: id ? "" : draft.slug || "", dirty: true, live: Boolean(id), dateSet: Boolean(draft.date) && Boolean(id) });
+}
+
+function loadNoteState() {
+  const saved = readStorage(NOTE_STATE_KEY);
+  const store = saved && Array.isArray(saved.posts) ? { posts: saved.posts, deleted: saved.deleted || [] } : { posts: [], deleted: [] };
+  const old = readStorage(OLD_NOTE_DRAFTS_KEY);
+
+  if (old && typeof old === "object") {
+    Object.keys(old).forEach(function (key) { store.posts.push(oldNoteDraft(old[key])); });
+    writeStorage(NOTE_STATE_KEY, store);
+    removeStorage(OLD_NOTE_DRAFTS_KEY);
   }
 
-  /* ---------- Opening, saving, deleting ---------- */
+  return store;
+}
 
-  function leaveOk() {
-    return !dirty || confirm("You have changes that are not saved. Leave them behind?");
+// Puts what GitHub has next to what is being written here. Changes not published yet are never overwritten.
+function mergeNotes(store) {
+  const remote = {};
+
+  editorNotes.forEach(function (note) { remote[note.id] = note; });
+  store.posts = store.posts.filter(function (item) { return !(item.sha && !item.dirty && !item.draft && !remote[item.slug]); });
+
+  editorNotes.forEach(function (note) {
+    if (store.deleted.indexOf(note.id) !== -1) { return; }
+
+    const item = store.posts.filter(function (entry) { return entry.slug === note.id; })[0];
+
+    if (!item) { store.posts.push(noteItem(note)); }
+    else if (!item.dirty && !item.draft) { Object.assign(item, noteItem(note), { uid: item.uid }); }
+    else if (!item.sha && !item.draft) { item.sha = note.sha; }
+  });
+
+  const local = store.posts.filter(function (item) { return !item.sha; });
+  const saved = store.posts.filter(function (item) { return item.sha; }).sort(function (a, b) { return entryStamp(b) < entryStamp(a) ? -1 : entryStamp(b) > entryStamp(a) ? 1 : 0; });
+
+  store.posts = local.concat(saved);
+}
+
+// Something that was never published takes the date and time of this moment, unless you chose them yourself.
+function stampForPublish(item, live) {
+  if (live || item.dateSet || (item.date && item.date > todayLocal())) { return; }
+
+  item.date = todayLocal();
+  item.time = nowTime();
+  item.updated = "";
+  item.dirty = true;
+}
+
+function newNoteId(item, store) {
+  const taken = {};
+
+  editorNotes.forEach(function (note) { taken[note.id] = true; });
+  store.posts.forEach(function (other) { if (other !== item && other.slug) { taken[other.slug] = true; } });
+
+  const wanted = slugify(item.linkName || "");
+
+  if (!wanted) { return noteRandomId(); }
+
+  let id = wanted;
+
+  for (let n = 2; taken[id]; n += 1) { id = wanted + "-" + n; }
+
+  return id;
+}
+
+// Like publishing posts: everything changed goes up, drafts come down, deleted ones are removed.
+async function publishNotes(settings, store, report) {
+  const going = store.posts.filter(function (item) { return isUsed(item) && !item.draft && item.dirty; });
+  const down = store.posts.filter(function (item) { return item.draft && item.sha; });
+
+  if (down.length && !confirm("Take " + down.length + (down.length === 1 ? " note" : " notes") + " off the notes site? As a draft the text is kept only in this browser and its encrypted backup.")) {
+    throw new Error("Cancelled. Nothing was changed.");
   }
 
-  function blank() {
-    if (!leaveOk()) {
-      return;
+  const forget = function (id) { editorNotes = editorNotes.filter(function (note) { return note.id !== id; }); };
+
+  for (let i = 0; i < going.length; i += 1) {
+    const item = going[i];
+
+    report("Publishing " + (i + 1) + " of " + going.length + "\u2026");
+    stampForPublish(item, item.live);
+
+    if (!item.slug) { item.slug = newNoteId(item, store); }
+
+    const before = editorNotes.filter(function (note) { return note.id === item.slug; })[0];
+    const name = String(item.title || "").trim();
+
+    // Renamed? The old title stays as an alias, so links typed with it keep working.
+    if (before && before.title && before.title.trim() !== name && noteList(item.aliases).map(function (a) { return a.toLowerCase(); }).indexOf(before.title.trim().toLowerCase()) === -1) {
+      item.aliases = noteList(item.aliases).concat(before.title.trim()).join(", ");
     }
 
-    current = null;
-    title.value = "";
-    body.value = "";
-    slug.value = "";
-    folder.value = "";
-    nTags.value = "";
-    nAliases.value = "";
-    slug.disabled = false;
-    date.value = todayLocal();
-    time.value = nowTime();
-    dirty = false;
-    say("");
-    showLink();
-    drawList();
-    renderPreview();
-    title.focus();
+    item.body = normalizeNoteLinks(item.body);
+
+    const note = itemNote(item);
+
+    await putNote(note, (item.sha ? "Note (edit): " : "Note: ") + note.title);
+
+    item.sha = note.sha;
+    item.date = note.date;
+    item.live = true;
+    item.dirty = false;
+    forget(note.id);
+    editorNotes.unshift(note);
+    writeStorage(NOTE_STATE_KEY, store);
   }
 
-  function openNote(note) {
-    if (current && current.id === note.id) {
-      return;
-    }
-
-    if (!leaveOk()) {
-      return;
-    }
-
-    current = { id: note.id, sha: note.sha };
-    title.value = note.title;
-    date.value = note.date;
-    time.value = note.time;
-    body.value = note.body;
-    slug.value = note.id;
-    slug.disabled = true;
-    folder.value = note.folder || "";
-    nTags.value = note.tags || "";
-    nAliases.value = note.aliases || "";
-    dirty = false;
-    say("");
-    showLink();
-    drawList();
-    renderPreview();
-    env.showWrite();
+  for (let i = 0; i < down.length; i += 1) {
+    report("Taking a draft off the site\u2026");
+    await removeFile(settings, "n/" + down[i].slug + ".md", "Unpublish note");
+    forget(down[i].slug);
+    down[i].sha = "";
+    down[i].dirty = false;
   }
 
-  async function save() {
-    const name = title.value.trim();
-
-    if (!name) {
-      say("Give it a title.", true);
-      return;
-    }
-
-    const fixed = normalizeNoteLinks(body.value);
-
-    if (fixed !== body.value) {
-      body.value = fixed;
-    }
-
-    if (!fixed.trim()) {
-      say("Write something first.", true);
-      return;
-    }
-
-    const settings = notesSettings();
-
-    if (!githubReady(settings)) {
-      document.getElementById("e-settings").open = true;
-      say("Fill in the publishing settings below first (GitHub name and token).", true);
-      return;
-    }
-
-    const id = current ? current.id : (slugify(slug.value) || noteRandomId());
-
-    if (!current && editorNotes.some(function (note) { return note.id === id; })) {
-      say("That link name is already used.", true);
-      return;
-    }
-
-    saveButton.disabled = true;
-    say("Saving…");
-
-    try {
-      // Renamed? The old title stays as an alias, so links typed with it keep working.
-      const previous = current ? editorNotes.filter(function (note) { return note.id === current.id; })[0] : null;
-
-      if (previous && previous.title && previous.title.trim() !== name && noteList(nAliases.value).map(function (alias) { return alias.toLowerCase(); }).indexOf(previous.title.trim().toLowerCase()) === -1) {
-        nAliases.value = noteList(nAliases.value).concat(previous.title.trim()).join(", ");
-      }
-
-      // Saving an older note again records the day it was revised.
-      const revised = current && (date.value || todayLocal()) < todayLocal() ? todayLocal() : "";
-      const result = await githubRequest(settings, "PUT", "n/" + id + ".md", {
-        message: (current ? "Note (edit): " : "Note: ") + name,
-        content: toBase64(noteSerialize({ title: name, folder: cleanFolder(folder.value), date: date.value || todayLocal(), updated: revised, tags: nTags.value, aliases: nAliases.value, time: time.value, body: fixed })),
-        branch: settings.branch,
-        sha: current ? current.sha : undefined
-      });
-
-      const entry = { id: id, sha: result.content.sha, title: name, folder: cleanFolder(folder.value), date: date.value || todayLocal(), updated: revised, tags: noteList(nTags.value).join(", "), aliases: noteList(nAliases.value).join(", "), time: time.value, body: fixed };
-      const at = editorNotes.findIndex(function (note) { return note.id === id; });
-
-      if (at === -1) {
-        editorNotes.unshift(entry);
-      } else {
-        editorNotes[at] = entry;
-      }
-
-      editorNotes.sort(function (a, b) { return entryStamp(b) < entryStamp(a) ? -1 : entryStamp(b) > entryStamp(a) ? 1 : 0; });
-      current = { id: id, sha: entry.sha };
-      slug.value = id;
-      slug.disabled = true;
-      dirty = false;
-      showLink();
-      drawList();
-      renderPreview();
-      env.notesChanged();
-      say("Saved. The link works in about a minute.");
-      syncNotesIndex().catch(function () { say("Saved, but the index could not be updated. Press Rebuild index.", true); });
-    } catch (error) {
-      say("Couldn't save: " + error.message, true);
-    } finally {
-      saveButton.disabled = false;
-    }
+  for (let i = 0; i < store.deleted.length; i += 1) {
+    report("Removing deleted notes\u2026");
+    await removeFile(settings, "n/" + store.deleted[i] + ".md", "Delete note: " + store.deleted[i]);
+    forget(store.deleted[i]);
   }
 
-  async function remove() {
-    if (!current || !confirm("Delete this note? Its link stops working.")) {
-      return;
-    }
+  store.deleted = [];
+  writeStorage(NOTE_STATE_KEY, store);
+  editorNotes.sort(function (a, b) { return entryStamp(b) < entryStamp(a) ? -1 : entryStamp(b) > entryStamp(a) ? 1 : 0; });
+  report("Updating the index\u2026");
+  await syncNotesIndex();
+}
 
-    const settings = notesSettings();
+// Note pictures stay in the notes repository, apart from the blog's.
+async function uploadNoteImage(settings, file, noteName) {
+  const prepared = await prepareImage(file);
+  const stem = slugify(String(file.name || "").replace(/\.[^.]+$/, "")) || "image";
+  const today = todayLocal();
+  const path = "img/" + today.slice(5, 7) + "/" + today.slice(0, 4) + "/" + (slugify(noteName || "") || "no-note") + "/" + Date.now().toString(36) + "-" + stem + "." + prepared.extension;
 
-    try {
-      await githubRequest(settings, "DELETE", "n/" + current.id + ".md", { message: "Note: delete " + current.id, sha: current.sha, branch: settings.branch });
-      editorNotes = editorNotes.filter(function (note) { return note.id !== current.id; });
-      dirty = false;
-      current = null;
-      env.notesChanged();
-      blank();
-      say("Deleted.");
-      syncNotesIndex().catch(function () { say("Deleted, but the index could not be updated. Press Rebuild index.", true); });
-    } catch (error) {
-      say("Couldn't delete: " + error.message, true);
-    }
-  }
+  await githubRequest(settings, "PUT", path, { message: "Note picture: " + path, content: bytesToBase64(prepared.bytes), branch: settings.branch });
 
-  // A link to a note that doesn't exist yet: make an empty note with that title, and point the link at it.
-  async function createStub(name) {
-    const settings = notesSettings();
-    const id = noteRandomId();
-    const day = todayLocal();
+  return { url: notesAddress() + path, local: URL.createObjectURL(prepared.blob) };
+}
 
-    say("Creating " + name + "…");
+// A note's own colours and fonts, written into its file so the notes site can use them.
+function packNoteTheme(theme) {
+  return encodeURIComponent(JSON.stringify({ theme: theme, css: typeof siteThemeCss === "function" ? siteThemeCss(theme) : "", fonts: typeof themeFontHref === "function" ? themeFontHref(theme) : "" }));
+}
 
-    try {
-      const result = await githubRequest(settings, "PUT", "n/" + id + ".md", {
-        message: "Note: " + name,
-        content: toBase64(noteSerialize({ title: name, date: day, time: "", body: "" })),
-        branch: settings.branch
-      });
+function unpackNoteTheme(text) {
+  try { return JSON.parse(decodeURIComponent(text)).theme || null; } catch (error) { return null; }
+}
 
-      editorNotes.unshift({ id: id, sha: result.content.sha, title: name, folder: "", date: day, time: "", body: "" });
+async function putNote(note, message) {
+  const settings = notesSettings();
+  const result = await githubRequest(settings, "PUT", "n/" + note.id + ".md", { message: message, content: toBase64(noteSerialize(note)), branch: settings.branch, sha: note.sha || undefined });
 
-      const fixed = normalizeNoteLinks(body.value);
+  note.sha = result.content.sha;
 
-      if (fixed !== body.value) {
-        body.value = fixed;
-        dirty = true;
-      }
+  return note;
+}
 
-      drawList();
-      renderPreview();
-      env.notesChanged();
-      say("Created. Open it from the list to write in it.");
-    } catch (error) {
-      say("Couldn't create it: " + error.message, true);
-    }
-  }
+/* ==========================================================================
+   Shared editor kit. The post editor and the note editor are built from this one module:
+   the same toolbar, formatting, keyboard shortcuts, pasting and dropping pictures, preview toggle
+   and word count, so a change here reaches both. Each editor only says where its own pieces are.
+   ========================================================================== */
+const EDITOR_TOOLS = [
+  ["bold", "Bold"], ["italic", "Italic"], ["strike", "Strike"], ["mark", "Mark"], ["@hl"], ["code", "Code"], ["codeblock", "Code block"],
+  ["link", "Link"], ["wiki", "[[ ]]"], ["h", "Heading"], ["quote", "Quote"], ["ul", "List"], ["ol", "1. List"], ["task", "Tasks"],
+  ["table", "Table"], ["hr", "Divider"], ["image", "Image"], ["upload", "Upload image"], ["video", "Video"]
+];
 
-  /* ---------- Pictures ---------- */
+function editorToolbarHtml(id) {
+  return '<div class="toolbar" id="' + id + '" role="toolbar" aria-label="Formatting">' + EDITOR_TOOLS.map(function (tool) {
+    return tool[0] === "@hl" ? hlPickerHtml() : '<button type="button" data-act="' + tool[0] + '">' + tool[1] + "</button>";
+  }).join("") + "</div>";
+}
 
-  async function uploadPictures(files) {
-    const pictures = Array.prototype.slice.call(files).filter(function (file) { return /^image\//.test(file.type); });
-    const settings = notesSettings();
-
-    if (!pictures.length) {
-      say("That isn't a picture.", true);
-      return;
-    }
-
-    if (!githubReady(settings)) {
-      document.getElementById("e-settings").open = true;
-      say("Fill in the publishing settings below first.", true);
-      return;
-    }
-
-    for (let i = 0; i < pictures.length; i++) {
-      say("Uploading " + (i + 1) + " of " + pictures.length + "…");
-
-      try {
-        const file = pictures[i];
-        const name = Date.now().toString(36) + "-" + file.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
-        const data = await new Promise(function (resolve, reject) {
-          const reader = new FileReader();
-
-          reader.onload = function () { resolve(String(reader.result).split(",")[1]); };
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-
-        // Folders: img/12/2026/<note name>/picture.jpg
-        const now_ = todayLocal();
-        const noteName = slugify((current && current.id) || slug.value || title.value || "") || "no-note";
-        const where = "img/" + now_.slice(5, 7) + "/" + now_.slice(0, 4) + "/" + noteName + "/" + name;
-
-        await githubRequest(settings, "PUT", where, { message: "Note picture: " + where, content: data, branch: settings.branch });
-
-        const address = notesAddress() + where;
-
-        uploaded[address] = URL.createObjectURL(file);
-        block(address);
-      } catch (error) {
-        say("Couldn't upload: " + error.message, true);
-        return;
-      }
-    }
-
-    say("Added. Save the note, and the pictures show a minute later.");
-  }
-
-  /* ---------- Formatting buttons ---------- */
+// options: body (textarea), toolbar (element), suggest (object with show()), upload (function(files)),
+//          pick (function that opens the file chooser), togglePreview, save (Ctrl+S), onAction (after each button)
+function editorKit(options) {
+  const body = options.body;
 
   function wrap(before, after, placeholder) {
     const start = body.selectionStart;
@@ -5223,9 +5500,7 @@ function setupNotesPane(env) {
     const start = value.lastIndexOf("\n", body.selectionStart - 1) + 1;
     let end = value.indexOf("\n", body.selectionEnd);
 
-    if (end === -1) {
-      end = value.length;
-    }
+    if (end === -1) { end = value.length; }
 
     let number = 0;
     const out = value.slice(start, end).split("\n").map(function (line) { number += 1; return toggle(line, number); }).join("\n");
@@ -5237,15 +5512,6 @@ function setupNotesPane(env) {
   function block(text) {
     boxReplace(body, body.selectionStart, body.selectionEnd, "\n\n" + text + "\n\n");
   }
-
-  const suggest = attachNoteSuggest(body, { create: true, exclude: function () { return current ? current.id : ""; }, posts: env.linkablePosts, choosePost: env.choosePost });
-  continueListOnEnter(body);
-  obsidianKeys(body, { togglePreview: function () { $("n-preview-toggle").click(); } });
-  $("n-tools").addEventListener("click", function (event) {
-    const dot = event.target.closest("[data-hl]");
-
-    if (dot) { highlightSelection(body, dot.dataset.hl); }
-  });
 
   const actions = {
     h: function () { lines(function (line) { return /^#{1,4}\s/.test(line) ? line.replace(/^#{1,4}\s/, "") : "## " + line; }); },
@@ -5261,14 +5527,12 @@ function setupNotesPane(env) {
 
       boxReplace(body, start, end, "[[" + chosen);
       body.setSelectionRange(start + 2 + chosen.length, start + 2 + chosen.length);
-      suggest.show();
+      if (options.suggest) { options.suggest.show(); }
     },
     link: function () {
       const url = prompt("Paste the link:");
 
-      if (url) {
-        wrap("[", "](" + url.trim() + ")", "link text");
-      }
+      if (url) { wrap("[", "](" + url.trim() + ")", "link text"); }
     },
     quote: function () { lines(function (line) { return /^>\s?/.test(line) ? line.replace(/^>\s?/, "") : "> " + line; }); },
     ul: function () { lines(function (line) { return /^[-*]\s/.test(line) ? line.replace(/^[-*]\s/, "") : "- " + line; }); },
@@ -5285,202 +5549,79 @@ function setupNotesPane(env) {
     image: function () {
       const url = prompt("Paste the image link:");
 
-      if (!url) {
-        return;
-      }
+      if (!url) { return; }
 
       const caption = (prompt("Caption (optional):") || "").replace(/[\[\]]/g, "");
 
       block(caption ? "![" + caption + "](" + url.trim() + ")" : url.trim());
     },
     video: function () {
-      const url = prompt("Paste the YouTube link:");
+      const url = prompt("Paste the YouTube link (unlisted videos work too):");
 
-      if (!url) {
-        return;
-      }
+      if (!url) { return; }
 
-      if (!youtubeId(url)) {
-        alert("That doesn't look like a YouTube link.");
-        return;
-      }
+      if (!youtubeId(url)) { alert("That doesn't look like a YouTube link."); return; }
 
       block(url.trim());
     },
-    upload: function () { $("n-pick").click(); }
+    upload: function () { if (options.pick) { options.pick(); } }
   };
 
-  $("n-tools").addEventListener("click", function (event) {
+  continueListOnEnter(body);
+  obsidianKeys(body, { togglePreview: options.togglePreview });
+
+  options.toolbar.addEventListener("click", function (event) {
+    const dot = event.target.closest("[data-hl]");
+
+    if (dot) { highlightSelection(body, dot.dataset.hl); body.dispatchEvent(new Event("input", { bubbles: true })); return; }
+
     const button = event.target.closest("[data-act]");
 
     if (button && actions[button.dataset.act]) {
       actions[button.dataset.act]();
-    }
-  });
-
-  $("n-pick").addEventListener("change", function () { uploadPictures(this.files); this.value = ""; });
-
-  body.addEventListener("paste", function (event) {
-    const files = event.clipboardData ? Array.prototype.slice.call(event.clipboardData.files).filter(function (file) { return /^image\//.test(file.type); }) : [];
-
-    if (files.length) {
-      event.preventDefault();
-      uploadPictures(files);
-    }
-  });
-
-  body.addEventListener("dragover", function (event) {
-    if (event.dataTransfer && Array.prototype.indexOf.call(event.dataTransfer.types, "Files") !== -1) {
-      event.preventDefault();
-    }
-  });
-
-  body.addEventListener("drop", function (event) {
-    if (event.dataTransfer && event.dataTransfer.files.length) {
-      event.preventDefault();
-      uploadPictures(event.dataTransfer.files);
+      body.dispatchEvent(new Event("input", { bubbles: true }));
+      if (options.onAction) { options.onAction(button.dataset.act); }
     }
   });
 
   body.addEventListener("keydown", function (event) {
-    if ((event.ctrlKey || event.metaKey) && !event.altKey) {
-      const key = event.key.toLowerCase();
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
       const map = { b: "bold", i: "italic", k: "link" };
+      const key = event.key.toLowerCase();
 
       if (map[key]) {
         event.preventDefault();
         actions[map[key]]();
+        body.dispatchEvent(new Event("input", { bubbles: true }));
       }
     }
   });
 
-  document.addEventListener("keydown", function (event) {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s" && !$("pane-notes").hidden) {
-      event.preventDefault();
-      save();
-    }
-  });
+  if (options.upload) {
+    body.addEventListener("paste", function (event) {
+      const files = event.clipboardData ? Array.prototype.slice.call(event.clipboardData.files).filter(function (file) { return /^image\//.test(file.type); }) : [];
 
-  /* ---------- Wiring ---------- */
+      if (files.length) { event.preventDefault(); options.upload(files); }
+    });
+    body.addEventListener("dragover", function (event) {
+      if (event.dataTransfer && Array.prototype.indexOf.call(event.dataTransfer.types, "Files") !== -1) { event.preventDefault(); body.classList.add("is-drop"); }
+    });
+    body.addEventListener("dragleave", function () { body.classList.remove("is-drop"); });
+    body.addEventListener("drop", function (event) {
+      body.classList.remove("is-drop");
 
-  [title, date, time, body, slug, folder, nTags, nAliases].forEach(function (field) { field.addEventListener("input", changed); });
-  saveButton.addEventListener("click", save);
-  $("n-delete").addEventListener("click", remove);
-  $("n-new").addEventListener("click", blank);
-  $("n-filter").addEventListener("input", drawList);
-
-  // The writing at the top of the notes index (index.md in the notes repository).
-  let indexLoaded = false;
-
-  async function loadIndexText() {
-    const settings = notesSettings();
-
-    if (indexLoaded || !githubReady(settings)) { return; }
-
-    try {
-      const file = await githubRequest(settings, "GET", "index.md");
-
-      $("n-index").value = file && file.content ? fromBase64(file.content) : "";
-      indexLoaded = true;
-    } catch (error) { /* shown when saving */ }
+      if (event.dataTransfer && event.dataTransfer.files.length) { event.preventDefault(); options.upload(event.dataTransfer.files); }
+    });
   }
 
-  function indexSay(text, bad) {
-    const line = $("n-index-status");
-
-    line.textContent = text;
-    line.classList.toggle("is-error", Boolean(bad));
+  if (options.save) {
+    document.addEventListener("keydown", function (event) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s" && body.isConnected && options.active()) { event.preventDefault(); options.save(); }
+    });
   }
 
-  $("n-index-save").addEventListener("click", async function () {
-    const settings = notesSettings();
-
-    if (!githubReady(settings)) { indexSay("Fill in the publishing settings first.", true); return; }
-
-    indexSay("Saving…");
-
-    try {
-      await putFile(settings, "index.md", $("n-index").value.replace(/\s+$/, "") + "\n", "Notes index text");
-      await syncNotesIndex();
-      indexSay("Saved. It shows on the index in about a minute.");
-    } catch (error) { indexSay("Couldn't save: " + error.message, true); }
-  });
-
-  $("n-index-rebuild").addEventListener("click", async function () {
-    indexSay("Rebuilding…");
-
-    try {
-      await syncNotesIndex();
-      indexSay("Index rebuilt.");
-    } catch (error) { indexSay("Couldn't rebuild: " + error.message, true); }
-  });
-  $("n-copy").addEventListener("click", function () {
-    if (current) {
-      copyToClipboard(notesAddress() + current.id).then(function (ok) { say(ok ? "Link copied." : "Press Ctrl+C to copy: " + notesAddress() + current.id, !ok); });
-    }
-  });
-
-  $("n-preview-toggle").addEventListener("click", function () {
-    const off = split.classList.toggle("no-preview");
-
-    this.textContent = off ? "Show preview" : "Hide preview";
-
-    try { localStorage.setItem("notesPreviewOff", off ? "1" : ""); } catch (error) {}
-
-    renderPreview();
-  });
-
-  try {
-    if (localStorage.getItem("notesPreviewOff")) {
-      split.classList.add("no-preview");
-      $("n-preview-toggle").textContent = "Show preview";
-    }
-  } catch (error) {}
-
-  window.onbeforeunload = function (event) {
-    if (dirty) {
-      event.preventDefault();
-      event.returnValue = "";
-    }
-  };
-
-  return {
-    // Called when the Notes side is opened: loads the notes from GitHub.
-    open: async function () {
-      if (!editorNotesLoaded) {
-        say("Loading notes…");
-
-        try {
-          await fetchNotes();
-          env.notesChanged();
-          say("");
-        } catch (error) {
-          say("Couldn't load notes: " + error.message, true);
-        }
-      }
-
-      drawList();
-      loadIndexText();
-
-      if (!current && !title.value && !body.value) {
-        blank();
-      } else {
-        renderPreview();
-      }
-    },
-    openId: function (id) {
-      const note = editorNotes.filter(function (item) { return item.id === id; })[0];
-
-      if (note) {
-        openNote(note);
-      }
-    },
-    refresh: function () { drawList(); renderPreview(); },
-    createStub: createStub
-  };
+  return { actions: actions, wrap: wrap, lines: lines, block: block };
 }
-
-
 
 /* ==========================================================================
    Graph: every post and note as a dot, with a line for each link between them.
@@ -5562,6 +5703,39 @@ function buildGraphData(posts, notes) {
   return { nodes: nodes, edges: edges };
 }
 
+/* One "Type" for everything. The blog's categories (Blogs, Review, Articles) are types too, and
+   "Note" is the type that lives on the notes site. */
+function categoryForType(type) {
+  const found = categoryList().filter(function (item) { return item.slug === type || item.slug === type + "s"; })[0];
+
+  return found ? found.slug : "";
+}
+
+function editorTypes() {
+  const list = [];
+  const add = function (key, one) {
+    if (!list.some(function (type) { return type.key === key; })) { const info = typeInfo(key); list.push({ key: key, one: info ? info.one : one }); }
+  };
+
+  add("blog", "Blog");
+  categoryList().forEach(function (item) { add(typeInfo(item.slug.replace(/s$/, "")) ? item.slug.replace(/s$/, "") : item.slug, item.title); });
+  add("note", "Note");
+  ["thought", "project", "library", "photography"].forEach(function (key) { add(key, key); });
+
+  return list;
+}
+
+function typeOf(item, mode) {
+  if (mode === "notes") { return "note"; }
+
+  const category = String(item.category || "");
+  const fromCategory = category ? (typeInfo(category.replace(/s$/, "")) ? category.replace(/s$/, "") : category) : "";
+
+  if (fromCategory && fromCategory !== "blog") { return fromCategory; }
+
+  return ["", "note", "writing"].indexOf(item.type || "") === -1 ? item.type : "blog";
+}
+
 function renderEditor() {
   // Lets the editor be installed on a phone ("Add to Home Screen") and open like an app.
   if (!document.querySelector('link[rel="manifest"]')) {
@@ -5581,10 +5755,13 @@ function renderEditor() {
       <div class="ed-head">
         <h1>Editor</h1>
         <div class="ed-tabs" role="tablist">
+          <button type="button" id="e-side" class="ghost" title="Show or hide the list (Ctrl+\\)">Hide list</button>
           <button type="button" class="is-on" data-tab="write" role="tab">Write</button>
           <button type="button" data-tab="graph" role="tab">Graph</button>
           <button type="button" data-tab="organise" role="tab">Organise</button>
           <button type="button" data-tab="links" role="tab">Connections</button>
+          <button type="button" data-tab="templates" role="tab">Templates</button>
+          <button type="button" data-tab="colophon" role="tab">Colophon</button>
           <button type="button" data-tab="stats" role="tab">Analytics</button>
           <button type="button" id="e-theme" class="ghost" title="Switch between light and dark">Theme</button>
           ${editorLoginConfig() ? '<button type="button" id="e-logout" class="ghost">Log out</button>' : ""}
@@ -5594,78 +5771,58 @@ function renderEditor() {
       <div class="ed-layout">
         <aside class="ed-list">
           <a class="ed-back" href="${pageUrl("#/")}">&larr; Back to the site</a>
-          <div class="ed-mode" role="tablist">
-            <button type="button" class="is-on" data-mode="posts" role="tab">Posts</button>
-            <button type="button" data-mode="notes" role="tab">Notes</button>
-          </div>
-          <div id="side-posts">
-            <button type="button" id="e-new" class="primary">+ New post</button>
-            <ul id="e-list" class="ed-posts"></ul>
-            <select id="e-select" hidden></select>
-          </div>
-          <div id="side-notes" hidden>
-            <button type="button" id="n-new" class="primary">+ New note</button>
-            <input id="n-filter" class="ed-filter" type="search" placeholder="Search notes" autocomplete="off">
-            <div id="n-list" class="ed-notes"></div>
-            <details class="ed-details" id="n-index-box">
-              <summary>Index page text</summary>
-              <p class="hint">The writing at the top of notes.jeffnet.blog. Under it come your folders and the notes in them.</p>
-              <textarea id="n-index" rows="7"></textarea>
-              <button type="button" id="n-index-save">Save index text</button>
-              <button type="button" id="n-index-rebuild">Rebuild index</button>
-              <p class="slug-hint" id="n-index-status"></p>
-            </details>
-            <div id="n-panels"></div>
-          </div>
+          <button type="button" id="e-new" class="primary">+ New</button>
+          <input id="e-filter" class="ed-filter" type="search" placeholder="Search" autocomplete="off">
+          <ul id="e-list" class="ed-posts"></ul>
+          <select id="e-select" hidden></select>
+          <details class="ed-details" id="e-index-box">
+            <summary>Index page text</summary>
+            <p class="hint" id="e-index-hint"></p>
+            <textarea id="e-index" rows="7"></textarea>
+            <button type="button" id="e-index-save">Save index text</button>
+            <button type="button" id="e-index-rebuild">Rebuild index</button>
+            <p class="slug-hint" id="e-index-status"></p>
+          </details>
+          <div id="e-panels"></div>
         </aside>
 
         <div class="ed-main">
       <div class="ed-pane" id="pane-write">
-      <p class="hint">Write a post, then press <strong>Publish</strong> to put it on your site, or <strong>Download zip</strong> to upload it yourself. Your work is kept in this browser as you type. Use one browser for writing.</p>
+      <p class="hint" id="e-hint">Write a post, then press <strong>Publish</strong> to put it on your site, or <strong>Download zip</strong> to upload it yourself. Your work is kept in this browser as you type. Use one browser for writing.</p>
 
       <div class="editor-form">
           <label class="ed-title">Title <input id="e-title" type="text"></label>
           <p class="slug-hint" id="e-slug"></p>
           <details class="ed-details">
-          <summary>Post details: type, category, tags, date, cover image, summary, draft</summary>
+          <summary>Details: type, link name, tags, date, cover image, summary, draft</summary>
           <div class="ed-fields">
-          <label>Category <select id="e-category"></select></label>
-          <label>Folder (optional, such as Tech/Setup) <input id="e-folder" type="text" list="e-folders" autocomplete="off" placeholder="uses the category when empty"></label><datalist id="e-folders"></datalist>
           <div class="field-row">
             <label>Type <select id="e-type"></select></label>
             <label>Maturity <select id="e-maturity"></select></label>
           </div>
+          <label>Link name (optional, set once) <input id="e-linkname" type="text" autocomplete="off" placeholder="made for you if empty"></label>
+          <label>Folder (optional, such as Tech/Setup) <input id="e-folder" type="text" list="e-folders" autocomplete="off"></label><datalist id="e-folders"></datalist>
           <label>Tags (separated by commas; use / for a sub-tag, such as technology/linux) <input id="e-tags" type="text" autocomplete="off"></label>
           <div class="tag-picker" id="e-tag-picker" aria-label="Your tags. Click one to add or remove it."></div>
+          <label>Other names (aliases, separated by commas; [[links]] can use them) <input id="e-aliases" type="text" autocomplete="off"></label>
           <div class="field-row">
             <label>Date <input id="e-date" type="date"></label>
             <label>Time (optional) <input id="e-time" type="time"></label>
           </div>
+          <p class="slug-hint">Leave date and time empty and they are set at the moment you press Publish.</p>
           <label>Cover image link (optional) <input id="e-cover" type="url" placeholder="https://"></label>
           <div class="upload-row"><button type="button" id="e-cover-upload">Upload a picture instead</button></div>
           <label>Short summary (optional) <input id="e-excerpt" type="text"></label>
           <label class="check"><input id="e-draft" type="checkbox"> Keep as a draft (not published)</label>
+          <p class="slug-hint" id="e-revision"></p>
           </div>
           </details>
 
-          <div class="editor-grid">
+          <details class="ed-details pp-box"><summary>Template and properties</summary><div class="pp" id="e-props"></div></details>
+          <div class="editor-grid" id="e-split">
           <div class="ed-write">
-          <p class="field-label">Post</p>
-          <div class="toolbar" role="toolbar" aria-label="Formatting">
-            <button type="button" data-action="image">Image</button>
-            <button type="button" data-action="upload">Upload image</button>
-            <button type="button" data-action="video">Video</button>
-            <button type="button" data-action="link">Link</button>
-            <button type="button" data-action="heading">Heading</button>
-            <button type="button" data-action="quote">Quote</button>
-            <button type="button" data-action="bold">Bold</button>
-            <button type="button" data-action="mark">Mark</button>
-            ${hlPickerHtml()}
-            <button type="button" data-action="task">Tasks</button>
-            <button type="button" data-action="wiki">[[ ]]</button>
-            <button type="button" data-action="code">Code</button>
-            <button type="button" data-action="table">Table</button>
-          </div>
+          <p class="field-label" id="e-body-label">Post</p>
+          ${editorToolbarHtml("e-tools")}
           <textarea id="e-body" rows="18" placeholder="Start writing here. Paste an image link on its own line to add a photo, or drop or paste a picture to upload it."></textarea>
           <div id="e-wiki"></div>
           <input id="e-pick" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml" multiple style="display:none">
@@ -5681,6 +5838,8 @@ function renderEditor() {
       <div class="editor-footer">
         <button type="button" id="e-publish" class="primary">Publish</button>
         <button type="button" id="e-rebuild">Rebuild all pages</button>
+        <button type="button" id="e-copy">Copy link</button>
+        <button type="button" id="e-preview-toggle">Hide preview</button>
         <button type="button" id="e-download">Download zip</button>
         <button type="button" id="e-reset">Discard changes</button>
         <button type="button" id="e-delete">Delete post</button>
@@ -5692,71 +5851,9 @@ function renderEditor() {
 
       </div>
 
-      <div class="ed-pane" id="pane-notes" hidden>
-      <p class="hint">Notes are shared only by their link. Link notes together with <strong>[[</strong>, and link a word in a post to a note the same way. Saving a note puts it straight on GitHub.</p>
-      <div class="editor-form note-form">
-        <label class="ed-title">Title <input id="n-title" type="text"></label>
-        <details class="ed-details">
-          <summary>Note details: date, time, link name</summary>
-          <div class="ed-fields">
-            <label>Date <input id="n-date" type="date"></label>
-            <label>Time <input id="n-time" type="time"></label>
-            <label>Link name (optional, set once) <input id="n-slug" type="text" autocomplete="off" placeholder="random if empty"></label>
-          </div>
-          <label class="ed-folder">Folder (shows on the notes index; leave empty to keep this note unlisted) <input id="n-folder" type="text" list="n-folders" autocomplete="off" placeholder="e.g. Cameras"></label>
-          <datalist id="n-folders"></datalist>
-          <div class="field-row">
-            <label>Tags (separated by commas, / for sub-tags) <input id="n-tags" type="text" autocomplete="off"></label>
-            <label>Other names (aliases, separated by commas) <input id="n-aliases" type="text" autocomplete="off"></label>
-          </div>
-        </details>
-        <p class="slug-hint" id="n-address"></p>
-        <div class="editor-grid" id="n-split">
-          <div class="ed-write">
-            <p class="field-label">Note</p>
-            <div class="toolbar" id="n-tools" role="toolbar" aria-label="Formatting">
-              <button type="button" data-act="bold">Bold</button>
-              <button type="button" data-act="italic">Italic</button>
-              <button type="button" data-act="strike">Strike</button>
-              <button type="button" data-act="mark">Mark</button>
-              ${hlPickerHtml()}
-              <button type="button" data-act="code">Code</button>
-              <button type="button" data-act="codeblock">Code block</button>
-              <button type="button" data-act="link">Link</button>
-              <button type="button" data-act="wiki">[[ ]]</button>
-              <button type="button" data-act="h">Heading</button>
-              <button type="button" data-act="quote">Quote</button>
-              <button type="button" data-act="ul">List</button>
-              <button type="button" data-act="ol">1. List</button>
-              <button type="button" data-act="task">Tasks</button>
-              <button type="button" data-act="table">Table</button>
-              <button type="button" data-act="hr">Divider</button>
-              <button type="button" data-act="image">Image</button>
-              <button type="button" data-act="upload">Upload image</button>
-              <button type="button" data-act="video">Video</button>
-            </div>
-            <textarea id="n-body" rows="18" placeholder="Write here. Type [[ to link another note."></textarea>
-            <input id="n-pick" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml" multiple style="display:none">
-          </div>
-          <div class="editor-preview">
-            <p class="field-label">Preview</p>
-            <div id="n-preview" class="preview"></div>
-          </div>
-        </div>
-      </div>
-      <div class="editor-footer">
-        <button type="button" id="n-save" class="primary">Save note</button>
-        <button type="button" id="n-copy" hidden>Copy link</button>
-        <button type="button" id="n-preview-toggle">Hide preview</button>
-        <button type="button" id="n-delete" hidden>Delete note</button>
-        <span id="n-status" class="status" role="status"></span>
-        <span id="n-count" class="status"></span>
-      </div>
-      </div>
-
       <div id="settings-wrap">
       <details class="settings" id="e-theme-box">
-        <summary>Theme for this post</summary>
+        <summary>Theme for this page</summary>
         <p class="note">This changes only the post you have open: its colours and fonts. Posts you don't change keep the default look. It's saved with the post, so press Publish on the post to put it on the live page. The preview on the right shows it.</p>
         <div class="settings-grid">
           <label>Colours <select id="t-preset"></select></label>
@@ -5833,6 +5930,20 @@ function renderEditor() {
         <div id="e-organise"></div>
       </div>
 
+      <div class="ed-pane" id="pane-templates" hidden>
+        <div id="e-templates"></div>
+      </div>
+
+      <div class="ed-pane" id="pane-colophon" hidden>
+        <p class="hint">The words of your <a href="#/colophon" target="_blank">colophon</a>. {{stats}}, {{palette}}, {{typography}}, {{changelog}} and {{related}} fill themselves in. A section holding only a &lt;!-- comment --&gt; stays hidden.</p>
+        <div id="c-toolbar-holder"></div>
+        <div class="editor-grid">
+          <div class="ed-write"><textarea id="c-body" rows="24" spellcheck="true"></textarea><input type="file" id="c-pick" accept="image/*" multiple hidden></div>
+          <div class="preview" id="c-preview"></div>
+        </div>
+        <div class="org-bar"><button type="button" id="c-save">Save to GitHub</button><button type="button" id="c-reset">Discard my changes</button><span class="hint" id="c-msg" aria-live="polite"></span></div>
+      </div>
+
       <div class="ed-pane" id="pane-links" hidden>
         <div id="e-links"></div>
       </div>
@@ -5851,15 +5962,16 @@ function renderEditor() {
   const typeSelect = document.getElementById("e-type");
   const maturitySelect = document.getElementById("e-maturity");
 
-  typeSelect.innerHTML = '<option value="">Unsorted</option>' + contentTypeList().filter(function (type) { return type.key !== "note"; }).map(function (type) { return '<option value="' + type.key + '">' + escapeHtml(type.one) + "</option>"; }).join("");
+  typeSelect.innerHTML = editorTypes().map(function (type) { return '<option value="' + type.key + '">' + escapeHtml(type.one) + "</option>"; }).join("");
   maturitySelect.innerHTML = '<option value="">Not set</option>' + MATURITY_STAGES.map(function (stage) { return '<option value="' + stage.key + '">' + stage.glyph + " " + stage.label + "</option>"; }).join("");
   const date = document.getElementById("e-date");
   const time = document.getElementById("e-time");
   const cover = document.getElementById("e-cover");
   const excerpt = document.getElementById("e-excerpt");
   const tags = document.getElementById("e-tags");
+  let postPanel = null;
+  const aliasesInput = document.getElementById("e-aliases");
   const tagPicker = document.getElementById("e-tag-picker");
-  const categorySelect = document.getElementById("e-category");
   const folderInput = document.getElementById("e-folder");
 
   setTimeout(function () { attachLinkSuggest(document.getElementById("e-body"), "", function () { return state.posts.filter(function (p) { return p.slug && p.dirty && posts.every(function (q) { return q.slug !== p.slug; }); }).map(function (p) { return { kind: "post", key: "p:" + p.slug, id: p.slug, title: p.title || p.slug, path: [] }; }); }); }, 0);
@@ -5874,9 +5986,6 @@ function renderEditor() {
     });
   })();
 
-  categorySelect.innerHTML = '<option value="">None</option>' + categoryList().map(function (item) {
-    return '<option value="' + escapeHtml(item.slug) + '">' + escapeHtml(item.title) + "</option>";
-  }).join("");
   const draftBox = document.getElementById("e-draft");
   const body = document.getElementById("e-body");
   const preview = document.getElementById("e-preview");
@@ -5886,13 +5995,21 @@ function renderEditor() {
   const autosave = document.getElementById("e-autosave");
 
   let state = loadState();
+  let noteState = loadNoteState();
   let current = 0;
+  const held = { posts: 0, notes: 0 };
+  const isNotes = function () { return editorMode === "notes"; };
+  // The list you are writing in. Everything on the form works on this.
+  const active = function () { return isNotes() ? noteState : state; };
+  const livePost = function (item) { return Boolean(item.slug) && typeof posts !== "undefined" && posts.some(function (p) { return p.slug === item.slug; }); };
+  const isLive = function (item) { return Boolean(item.live) || (!isNotes() && livePost(item)); };
   let editorMode = "posts";
   let themePanel = null;
   let notesPane = null;
 
   function saveState() {
     writeStorage(STATE_KEY, state);
+    writeStorage(NOTE_STATE_KEY, noteState);
   }
 
   function clock() {
@@ -5944,7 +6061,7 @@ function renderEditor() {
       }
 
       const prefix = folder ? folder + "/" : "";
-      const text = await encryptDrafts(JSON.stringify({ posts: draftPosts() }), pass);
+      const text = await encryptDrafts(JSON.stringify({ posts: draftPosts(), notes: noteState.posts.filter(function (item) { return isUsed(item) && (item.draft || item.dirty); }) }), pass);
 
       await putFile(settings, prefix + "drafts.enc.json", text, "Save drafts (encrypted)");
 
@@ -5958,6 +6075,7 @@ function renderEditor() {
       backupRunning = false;
     }
   }
+
 
   // Waits until you stop typing, so GitHub isn't sent a new version on every key.
   function scheduleBackup(delay) {
@@ -5990,6 +6108,7 @@ function renderEditor() {
     const sealed = await githubRequest(settings, "GET", prefix + "drafts.enc.json");
     const plain = sealed && sealed.content ? null : await githubRequest(settings, "GET", prefix + "drafts.json");
     let remote = [];
+    let remoteNotes = [];
 
     try {
       if (sealed && sealed.content) {
@@ -6004,7 +6123,10 @@ function renderEditor() {
           return;
         }
 
-        remote = JSON.parse(opened).posts || [];
+        const parsed = JSON.parse(opened);
+
+        remote = parsed.posts || [];
+        remoteNotes = parsed.notes || [];
       } else if (plain && plain.content) {
         remote = JSON.parse(fromBase64(plain.content)).posts || [];
       } else {
@@ -6014,8 +6136,18 @@ function renderEditor() {
       return;
     }
 
-    const wanted = state.posts[current] ? state.posts[current].uid : "";
+    const wanted = active().posts[current] ? active().posts[current].uid : "";
     let restored = 0;
+
+    remoteNotes.forEach(function (draft) {
+      if (!draft || typeof draft.body !== "string") { return; }
+
+      const item = draft.uid ? draft : oldNoteDraft(draft);
+      const mine = noteState.posts.filter(function (other) { return other.uid === item.uid || (item.slug && other.slug === item.slug); })[0];
+
+      if (!mine) { noteState.posts.push(item); restored += 1; }
+      else if ((item.edited || "") > (mine.edited || "")) { Object.assign(mine, item); restored += 1; }
+    });
 
     remote.forEach(function (post) {
       if (!post || !post.uid || typeof post.body !== "string") {
@@ -6038,7 +6170,7 @@ function renderEditor() {
     }
 
     // A restored blank post shouldn't leave the editor showing nothing.
-    current = Math.max(0, state.posts.findIndex(function (item) { return item.uid === wanted; }));
+    current = Math.max(0, active().posts.findIndex(function (item) { return item.uid === wanted; }));
 
     saveState();
     fillSelect();
@@ -6047,7 +6179,7 @@ function renderEditor() {
   }
 
   function fillSelect() {
-    select.innerHTML = state.posts
+    select.innerHTML = active().posts
       .map(function (post, index) {
         return '<option value="' + index + '">' + escapeHtml(postLabel(post)) + "</option>";
       })
@@ -6057,18 +6189,34 @@ function renderEditor() {
     drawPostList();
   }
 
-  // The list of posts on the left. Click one to open it.
+  // The list on the left. Click one to open it.
   function drawPostList() {
     const list = document.getElementById("e-list");
+    const query = document.getElementById("e-filter").value.trim().toLowerCase();
 
-    list.innerHTML = state.posts.map(function (post, index) {
-      // An empty post is only a blank page to write on. It joins the list once it has something in it.
-      if (!isUsed(post) && !post.draft && index !== -1) { return ""; }
+    const rows = [];
 
-      const note = post.draft ? "Draft" : isScheduled(post) ? "Scheduled" : isUsed(post) ? "" : "New";
-      const meta = [post.date ? formatDate(post.date) : "", note].filter(Boolean).join(" · ");
+    [["posts", state.posts], ["notes", noteState.posts]].forEach(function (pair) {
+      pair[1].forEach(function (post, index) {
+        // An empty one is only a blank page to write on. It joins the list once it has something in it.
+        if (!isUsed(post) && !post.draft) { return; }
+        if (query && (post.title + " " + post.body).toLowerCase().indexOf(query) === -1) { return; }
 
-      return '<li><button type="button" class="ed-post' + (index === current ? " is-current" : "") + '" data-index="' + index + '">' +
+        rows.push({ post: post, index: index, mode: pair[0], stamp: post.date ? post.date + " " + (post.time || "") : "9999" });
+      });
+    });
+
+    rows.sort(function (x, y) { return y.stamp.localeCompare(x.stamp); });
+
+    list.innerHTML = rows.map(function (row) {
+      const post = row.post;
+      const live = Boolean(post.live) || (row.mode === "posts" && livePost(post));
+      const note = post.draft ? "Draft" : isScheduled(post) ? "Scheduled" : !live ? "New" : post.dirty ? "Changed" : "";
+      const kind = typeOf(post, row.mode);
+      const info = editorTypes().filter(function (type) { return type.key === kind; })[0];
+      const meta = [info ? info.one : kind, post.date ? formatDate(post.date) : "", note].filter(Boolean).join(" · ");
+
+      return '<li><button type="button" class="ed-post' + (row.mode === editorMode && row.index === current ? " is-current" : "") + '" data-index="' + row.index + '" data-mode="' + row.mode + '">' +
         '<span class="ed-post-title">' + escapeHtml(post.title.trim() || "Untitled") + "</span>" +
         '<span class="ed-post-meta">' + escapeHtml(meta) + "</span></button></li>";
     }).join("");
@@ -6078,7 +6226,10 @@ function renderEditor() {
   const uploaded = {};
 
   function showPreview() {
-    let html = articleHtml(state.posts[current]);
+    if (document.getElementById("e-split").classList.contains("no-preview")) { showWikiProblems(); return; }
+
+    const item = active().posts[current];
+    let html = articleHtml(item, isNotes() ? ["note:" + (item.slug || "")] : null);
 
     Object.keys(uploaded).forEach(function (address) {
       html = html.split(escapeHtml(address)).join(uploaded[address]);
@@ -6087,6 +6238,142 @@ function renderEditor() {
     preview.innerHTML = html;
     hydrateEmbeds(preview);
     showWikiProblems();
+    drawPanels();
+  }
+
+  // "Linked from": what points at the piece you have open.
+  function drawPanels() {
+    const box = document.getElementById("e-panels");
+    const item = active().posts[current];
+
+    if (!box) { return; }
+
+    box.innerHTML = "";
+
+    if (!item || !item.slug) { return; }
+
+    const name = String(item.title || "").trim().toLowerCase();
+    const points = function (body) {
+      return noteTargets(body || "").some(function (target) {
+        const plain = target.replace(/[#|].*$/, "").trim();
+
+        if (/^post:/i.test(plain)) { return !isNotes() && plain.slice(5) === item.slug; }
+
+        const found = noteResolve(plain);
+
+        return isNotes() ? Boolean(found) && found.id === item.slug : !found && plain.toLowerCase() === name;
+      });
+    };
+    const back = [];
+
+    [["posts", state.posts], ["notes", noteState.posts]].forEach(function (pair) {
+      pair[1].forEach(function (other) {
+        if (other !== item && isUsed(other) && points(other.body)) { back.push({ mode: pair[0], item: other }); }
+      });
+    });
+
+    if (!back.length) { return; }
+
+    box.innerHTML = '<div class="ed-panel"><h3>Linked from</h3>' + back.map(function (row, i) { return '<button type="button" class="ed-post" data-back="' + i + '">' + escapeHtml(row.item.title || "Untitled") + "</button>"; }).join("") + "</div>";
+    box.onclick = function (event) {
+      const button = event.target.closest("[data-back]");
+
+      if (!button) { return; }
+
+      const row = back[Number(button.dataset.back)];
+
+      setEditorMode(row.mode);
+      openIndex(Math.max(0, active().posts.indexOf(row.item)));
+    };
+  }
+
+  // Choosing Note (or choosing something else for a note) moves the piece to the other site.
+  function moveToType(kind) {
+    const fromMode = editorMode;
+    const toMode = kind === "note" ? "notes" : "posts";
+    const from = active();
+    const to = toMode === "notes" ? noteState : state;
+    const item = from.posts[current];
+    const back = item.was && item.was.mode === toMode ? item.was : null;
+    const published = fromMode === "notes" ? Boolean(item.sha) : Boolean(item.slug) && (Boolean(item.live) || livePost(item));
+
+    if (published && !back && !confirm("\"" + postLabel(item) + "\" is already on your " + (fromMode === "notes" ? "notes site" : "blog") + ". Changing the type moves it to your " + (toMode === "notes" ? "notes site" : "blog") + " when you publish. Its address changes, so old links and comments stay behind.")) {
+      typeSelect.value = typeOf(item, fromMode);
+      return;
+    }
+
+    from.posts.splice(current, 1);
+
+    if (!from.posts.length) { from.posts.push(blankPost()); }
+
+    if (back) {
+      // Changed back before publishing: it keeps its old address.
+      to.deleted = to.deleted.filter(function (slug) { return slug !== back.keep.slug; });
+      Object.assign(item, back.keep);
+      delete item.was;
+    } else {
+      item.was = { mode: fromMode, keep: { slug: item.slug, sha: item.sha || "", live: Boolean(item.live), linkName: item.linkName || "" } };
+
+      if (published) { from.deleted.push(item.slug); item.dateSet = true; }
+
+      item.slug = "";
+      item.sha = "";
+      item.live = false;
+    }
+
+    item.type = kind;
+    item.category = toMode === "notes" ? "" : categoryForType(kind);
+    item.dirty = true;
+    item.edited = new Date().toISOString();
+    to.posts.unshift(item);
+    editorMode = toMode;
+    current = 0;
+    labelMode();
+    fillSelect();
+    loadFields();
+    saveState();
+    scheduleBackup();
+  }
+
+  typeSelect.addEventListener("input", function (event) {
+    active().posts[current].typeChosen = true;
+
+    if ((typeSelect.value === "note") !== isNotes()) {
+      event.stopPropagation();
+      moveToType(typeSelect.value);
+    }
+  });
+
+  function openIndex(index) {
+    current = index;
+    select.value = String(index);
+    loadFields();
+    drawPostList();
+  }
+
+  // A link to something not written yet: make an empty note with that title and point the link at it.
+  async function createStub(title_) {
+    const note = { id: noteRandomId(), sha: "", title: title_, date: todayLocal(), time: nowTime(), body: "" };
+
+    status.textContent = "Creating " + title_ + "\u2026";
+
+    try {
+      await putNote(note, "Note: " + title_);
+      editorNotes.unshift(note);
+      noteState.posts.push(noteItem(note));
+
+      const fixed = normalizeNoteLinks(body.value);
+
+      if (fixed !== body.value) { body.value = fixed; readFields(); }
+
+      saveState();
+      fillSelect();
+      showPreview();
+      status.textContent = "Created. Open it from the Notes list to write in it.";
+      syncNotesIndex().catch(function () {});
+    } catch (error) {
+      status.textContent = "Couldn't create it: " + error.message;
+    }
   }
 
   // Links that don't work: missing, ambiguous or pointing at a heading that is not there.
@@ -6095,15 +6382,7 @@ function renderEditor() {
 
     if (!box) { return; }
 
-    wikiPanel(box, editorNotesLoaded || !/\[\[/.test(body.value) ? wikiScan(body.value) : [], notesReady() && notesPane ? function (title) {
-      notesPane.createStub(title).then(function () {
-        const fixed = normalizeNoteLinks(body.value);
-
-        if (fixed !== body.value) { body.value = fixed; body.dispatchEvent(new Event("input", { bubbles: true })); }
-
-        showWikiProblems();
-      });
-    } : null);
+    wikiPanel(box, editorNotesLoaded || !/\[\[/.test(body.value) ? wikiScan(body.value) : [], notesReady() ? createStub : null);
   }
 
   const picker = document.getElementById("e-pick");
@@ -6119,7 +6398,7 @@ function renderEditor() {
       return;
     }
 
-    const settings = loadGithub();
+    const settings = isNotes() ? notesSettings() : loadGithub();
 
     if (!githubReady(settings)) {
       document.getElementById("e-settings").open = true;
@@ -6134,8 +6413,8 @@ function renderEditor() {
       status.textContent = "Uploading " + (i + 1) + " of " + wanted.length + "…";
 
       try {
-        const current_ = state.posts[current];
-        const result = await uploadImage(settings, wanted[i], (current_ && (current_.slug || current_.title)) || "");
+        const current_ = active().posts[current];
+        const result = await (isNotes() ? uploadNoteImage : uploadImage)(settings, wanted[i], (current_ && (current_.slug || current_.title)) || "");
 
         uploaded[result.url] = result.local;
 
@@ -6162,17 +6441,17 @@ function renderEditor() {
   }
 
   function showAddress() {
-    const post = state.posts[current];
-    const slug = post.slug || slugify(post.title) || "post";
+    const post = active().posts[current];
+    const slug = post.slug || slugify(post.linkName || "") || (isNotes() ? "" : slugify(post.title) || "post");
 
-    slugHint.textContent = "Page address: posts/" + slug + ".html";
+    slugHint.textContent = "Page address: " + (isNotes() ? notesAddress() + (slug || "(made when you publish)") : "posts/" + slug + ".html");
   }
 
   // Every tag already used in a post (published or in the editor), so you can click one
   // instead of typing it. Type a new name in the box to add a new tag.
   function knownTags() {
     const found = {};
-    const all = (typeof posts === "undefined" ? [] : posts).concat(state.posts || []);
+    const all = (typeof posts === "undefined" ? [] : posts).concat(state.posts || [], noteState.posts);
 
     all.forEach(function (item) {
       tagList(item).forEach(function (name) { found[name] = true; });
@@ -6214,20 +6493,30 @@ function renderEditor() {
 
   // Puts the chosen post into the form.
   function loadFields() {
-    const post = state.posts[current];
+    const post = active().posts[current];
 
+    const linkName = document.getElementById("e-linkname");
+    const folders = {};
+
+    linkName.value = post.slug || post.linkName || "";
+    linkName.disabled = Boolean(post.slug);
+    active().posts.forEach(function (item) { if (item.folder) { folders[item.folder] = true; } });
     title.value = post.title;
     date.value = post.date;
     time.value = post.time || "";
     cover.value = post.cover;
     excerpt.value = post.excerpt;
     tags.value = post.tags || "";
+    aliasesInput.value = post.aliases || "";
     drawTagPicker();
-    categorySelect.value = post.category || "";
     folderInput.value = post.folder || "";
-    typeSelect.value = post.type || "";
+    typeSelect.value = typeOf(post, editorMode);
+    folderInput.placeholder = isNotes() ? "empty: shared by link only" : "uses the type when empty";
     maturitySelect.value = post.maturity || "";
     draftBox.checked = Boolean(post.draft);
+    if (postPanel) { postPanel.draw(); }
+    if (Object.keys(folders).length) { document.getElementById("e-folders").innerHTML = Object.keys(folders).sort().map(function (name) { return '<option value="' + escapeHtml(name) + '"></option>'; }).join(""); }
+    document.getElementById("e-revision").textContent = post.date ? "Created " + formatDate(post.date) + (post.updated && post.updated !== post.date ? " \u00b7 revised " + formatDate(post.updated) : "") : "";
     body.value = post.body;
 
     if (themePanel) { themePanel.load(post); }
@@ -6238,7 +6527,7 @@ function renderEditor() {
 
   // Copies what you typed into the chosen post and saves it.
   function readFields() {
-    const post = state.posts[current];
+    const post = active().posts[current];
 
     post.title = title.value.trim();
     post.date = date.value;
@@ -6246,14 +6535,21 @@ function renderEditor() {
     post.cover = cover.value.trim();
     post.excerpt = excerpt.value.trim();
     post.tags = tags.value.trim();
+    post.aliases = aliasesInput.value.trim();
     drawTagPicker();
-    post.category = categorySelect.value;
     post.folder = folderInput.value.trim().replace(/^\/+|\/+$/g, "");
-    post.type = typeSelect.value;
+    const kind = typeSelect.value;
+
+    // The site still files writing by "category"; it now simply follows the type.
+    if (isNotes()) { post.category = ""; } else if (kind !== typeOf(post, "posts") || (!post.slug && !post.category)) { post.category = categoryForType(kind); }
+
+    post.type = kind;
     post.maturity = maturitySelect.value;
 
     // Changing a published piece records the day of the change as its revision date.
-    if (!post.draft && post.date && post.slug) {
+    if (!post.slug) { post.linkName = document.getElementById("e-linkname").value.trim(); }
+
+    if (!post.draft && post.date && post.slug && isLive(post)) {
       post.updated = todayLocal() > post.date ? todayLocal() : "";
     }
 
@@ -6274,92 +6570,53 @@ function renderEditor() {
     scheduleBackup();
   }
 
-  function runAction(action) {
-    const selected = body.value.slice(body.selectionStart, body.selectionEnd);
 
-    if (action === "image") {
-      const url = prompt("Paste the image link:");
+  async function publishNotesNow() {
+    const settings = notesSettings();
 
-      if (!url) {
-        return;
-      }
-
-      const caption = (prompt("Caption (optional):") || "").replace(/[\[\]]/g, "");
-
-      insertText(body, "\n\n![" + caption + "](" + url.trim() + ")\n\n");
+    if (!githubReady(settings)) {
+      document.getElementById("e-settings").open = true;
+      status.textContent = "Fill in the publishing settings below first, or use Download zip.";
+      return false;
     }
 
-    if (action === "upload") {
-      pickTarget = "body";
-      picker.click();
-    }
+    publishButton.disabled = true;
 
-    if (action === "video") {
-      const url = prompt("Paste the YouTube link (unlisted videos work too):");
+    try {
+      if (!editorNotesLoaded) { await syncNotes(); }
 
-      if (!url) {
-        return;
-      }
-
-      if (!youtubeId(url)) {
-        alert("That doesn't look like a YouTube link.");
-        return;
-      }
-
-      const caption = (prompt("Caption (optional):") || "").replace(/[\[\]]/g, "");
-
-      insertText(body, "\n\n" + (caption ? "![" + caption + "](" + url.trim() + ")" : url.trim()) + "\n\n");
-    }
-
-    if (action === "link") {
-      const url = prompt("Paste the link:");
-
-      if (!url) {
-        return;
-      }
-
-      const label = selected || prompt("Link text:") || url;
-
-      insertText(body, "[" + label + "](" + url.trim() + ")");
-    }
-
-    if (action === "heading") {
-      insertText(body, "\n\n## ");
-    }
-
-    if (action === "quote") {
-      insertText(body, "\n\n> ");
-    }
-
-    if (action === "bold") {
-      insertText(body, "**" + (selected || "bold text") + "**");
-    }
-
-    if (action === "code") {
-      const language = selected ? "" : (prompt("Language (optional, like js, python or bash):") || "").replace(/[^\w+#.-]/g, "");
-
-      insertText(body, "\n\n```" + language + "\n" + (selected || "your code here") + "\n```\n\n");
-    }
-
-    if (action === "table") {
-      insertText(body, "\n\n| Name | Detail |\n| --- | --- |\n| First | Something |\n| Second | Something else |\n\n");
-    }
-
-    if (action === "mark") {
-      insertText(body, "==" + (selected || "highlighted") + "==");
-    }
-
-    if (action === "task") {
-      insertText(body, "\n\n- [ ] ");
-    }
-
-    if (action === "wiki") {
-      insertText(body, "[[" + selected);
-      postSuggest.show();
+      await publishNotes(settings, noteState, function (message) { status.textContent = message; });
+      saveState();
+      fillSelect();
+      loadFields();
+      status.textContent = "Published. Your site updates in about a minute.";
+      scheduleBackup(1000);
+      return true;
+    } catch (error) {
+      status.textContent = "Couldn't publish: " + error.message;
+      return false;
+    } finally {
+      publishButton.disabled = false;
     }
   }
 
+  // One Publish button: notes that changed go to the notes site, everything else to the blog.
+  function notesWaiting() {
+    return noteState.deleted.length > 0 || noteState.posts.some(function (item) { return item.draft ? Boolean(item.sha) : isUsed(item) && item.dirty; });
+  }
+
+  function postsWaiting() {
+    return state.deleted.length > 0 || state.posts.some(function (item) { return item.draft ? livePost(item) : isUsed(item) && item.dirty; });
+  }
+
   async function publish() {
+    const onNote = isNotes();
+
+    // Notes first, so a post never links to a note that isn't there yet.
+    if (onNote || notesWaiting()) {
+      if (!(await publishNotesNow()) || !postsWaiting()) { return; }
+    }
+
     const settings = loadGithub();
 
     if (!githubReady(settings)) {
@@ -6388,6 +6645,7 @@ function renderEditor() {
         loadFields();
       }
 
+      state.posts.forEach(function (post) { if (isUsed(post) && !post.draft) { stampForPublish(post, post.live || livePost(post)); } });
       assignSlugs(state.posts);
       saveState();
       showAddress();
@@ -6396,9 +6654,12 @@ function renderEditor() {
         status.textContent = message;
       });
 
+      usedPosts(state.posts).forEach(function (post) { post.live = true; });
       state.posts.forEach(function (post) { post.dirty = false; });
       state.deleted = [];
       saveState();
+      loadFields();
+      drawPostList();
 
       const waiting = usedPosts(state.posts).filter(isScheduled).length;
 
@@ -6413,6 +6674,23 @@ function renderEditor() {
   }
 
   function downloadZip() {
+    if (isNotes()) {
+      const files = noteState.posts.filter(function (item) { return isUsed(item) && !item.draft; }).map(function (item) {
+        const copy = Object.assign({}, item);
+
+        stampForPublish(copy, copy.live);
+
+        if (!copy.slug) { copy.slug = newNoteId(copy, noteState); }
+
+        return { name: "n/" + copy.slug + ".md", text: noteSerialize(itemNote(copy)) };
+      });
+
+      downloadBlob("notes-update.zip", buildZip(files));
+      status.textContent = "Downloaded. Unzip into your notes folder and upload.";
+      return;
+    }
+
+    state.posts.forEach(function (post) { if (isUsed(post) && !post.draft) { stampForPublish(post, post.live || livePost(post)); } });
     assignSlugs(state.posts);
     saveState();
     showAddress();
@@ -6451,16 +6729,21 @@ function renderEditor() {
       return;
     }
 
-    select.value = row.dataset.index;
-    select.dispatchEvent(new Event("change"));
-    showEditorTab("write");
+    const index = Number(row.dataset.index);
+
+    setEditorMode(row.dataset.mode);
+    openIndex(index);
   });
 
   document.getElementById("e-new").addEventListener("click", function () {
-    const blank = state.posts.findIndex(function (post) { return !isUsed(post) && !post.slug && !post.draft; });
+    setEditorMode("posts");
+
+    const blank = active().posts.findIndex(function (post) { return !isUsed(post) && !post.slug && !post.draft; });
+
+    document.getElementById("e-filter").value = "";
 
     if (blank === -1) {
-      state.posts.unshift(blankPost());
+      active().posts.unshift(blankPost());
       current = 0;
     } else {
       current = blank;
@@ -6475,23 +6758,23 @@ function renderEditor() {
   });
 
   document.getElementById("e-delete").addEventListener("click", function () {
-    const post = state.posts[current];
+    const post = active().posts[current];
 
     if (!confirm("Delete \"" + postLabel(post) + "\"? It is removed from your site when you publish.")) {
       return;
     }
 
-    if (post.slug) {
-      state.deleted.push(post.slug);
+    if (post.slug && (!isNotes() || post.sha)) {
+      active().deleted.push(post.slug);
     }
 
-    state.posts.splice(current, 1);
+    active().posts.splice(current, 1);
 
-    if (state.posts.length === 0) {
-      state.posts.push(blankPost());
+    if (active().posts.length === 0) {
+      active().posts.push(blankPost());
     }
 
-    current = Math.min(current, state.posts.length - 1);
+    current = Math.min(current, active().posts.length - 1);
 
     fillSelect();
     loadFields();
@@ -6499,16 +6782,14 @@ function renderEditor() {
     scheduleBackup();
   });
 
-  document.querySelector(".editor-form").addEventListener("input", readFields);
-
-  document.querySelector(".toolbar").addEventListener("click", function (event) {
-    const action = event.target.dataset.action;
-
-    if (action) {
-      runAction(action);
-      readFields();
-    }
+  // Typing a date or time yourself keeps it; leaving them empty means "when I publish".
+  [date, time].forEach(function (field) {
+    field.addEventListener("input", function () { active().posts[current].dateSet = Boolean(date.value || time.value); });
   });
+
+  document.getElementById("e-filter").addEventListener("input", function (event) { event.stopPropagation(); drawPostList(); });
+
+  document.querySelector(".editor-form").addEventListener("input", readFields);
 
   publishButton.addEventListener("click", publish);
 
@@ -6523,37 +6804,13 @@ function renderEditor() {
     picker.value = "";
   });
 
-  body.addEventListener("dragover", function (event) {
-    if (event.dataTransfer && Array.prototype.indexOf.call(event.dataTransfer.types, "Files") !== -1) {
-      event.preventDefault();
-      body.classList.add("is-drop");
-    }
-  });
-
-  body.addEventListener("dragleave", function () {
-    body.classList.remove("is-drop");
-  });
-
-  body.addEventListener("drop", function (event) {
-    body.classList.remove("is-drop");
-
-    if (event.dataTransfer && event.dataTransfer.files.length > 0) {
-      event.preventDefault();
-      uploadPictures(event.dataTransfer.files, "body");
-    }
-  });
-
-  body.addEventListener("paste", function (event) {
-    const files = event.clipboardData ? Array.prototype.slice.call(event.clipboardData.files).filter(function (file) { return /^image\//.test(file.type); }) : [];
-
-    if (files.length > 0) {
-      event.preventDefault();
-      uploadPictures(files, "body");
-    }
-  });
-
   // Sends every post page again, for example after the site's design has changed.
   document.getElementById("e-rebuild").addEventListener("click", function () {
+    if (isNotes()) {
+      publishNotesNow();
+      return;
+    }
+
     if (!confirm("Send every post page to your site again? This can take a little while.")) {
       return;
     }
@@ -6565,7 +6822,19 @@ function renderEditor() {
   document.getElementById("e-download").addEventListener("click", downloadZip);
 
   document.getElementById("e-reset").addEventListener("click", function () {
-    if (!confirm("Discard the changes kept in this browser and start again from the posts on your site?")) {
+    if (!confirm("Discard the changes kept in this browser and start again from " + (isNotes() ? "the notes" : "the posts") + " on your site?")) {
+      return;
+    }
+
+    if (isNotes()) {
+      noteState = { posts: [], deleted: [] };
+      mergeNotes(noteState);
+      noteState.posts.unshift(blankPost());
+      current = 0;
+      saveState();
+      fillSelect();
+      loadFields();
+      status.textContent = "Changes discarded.";
       return;
     }
 
@@ -6746,7 +7015,7 @@ function renderEditor() {
 
       if (loading) { return; }
 
-      const post = state.posts[current];
+      const post = active().posts[current];
 
       post.theme = isDefault(theme) ? null : theme;
       post.dirty = true;
@@ -6802,7 +7071,7 @@ function renderEditor() {
     }
 
     themePanel = { load: loadPost };
-    loadPost(state.posts[current] || blankPost());
+    loadPost(active().posts[current] || blankPost());
 
     fetch(siteRoot + "theme.json?v=" + Date.now(), { cache: "no-cache" })
       .then(function (response) { return response.ok ? response.json() : null; })
@@ -6820,7 +7089,7 @@ function renderEditor() {
 
         if (added) {
           writeLibrary();
-          loadPost(state.posts[current]);
+          loadPost(active().posts[current]);
         }
       })
       .catch(function () { /* no saved list on the site yet */ });
@@ -6928,14 +7197,143 @@ function renderEditor() {
   // The editor opens on an empty new post. A blank one that is already there is reused.
   state.posts = state.posts.filter(function (post) { return isUsed(post) || post.draft || post.slug; });
   state.posts.unshift(blankPost());
+  noteState.posts = noteState.posts.filter(function (post) { return isUsed(post) || post.draft || post.slug; });
+  noteState.posts.unshift(blankPost());
 
   current = 0;
 
   /* The Organise tab: choose many posts at once and give them a type, maturity, folder, category or tags.
      Nothing is published until you press Publish, and nothing is guessed for you. */
-  const organiseState = { filter: "all", query: "", picked: {} };
+  const organiseState = { filter: "all", query: "", picked: {}, kind: "posts" };
+
+  function organiseSwitch() {
+    return '<div class="org-kind" role="group" aria-label="What to organise">' + [["posts", "Posts"], ["notes", "Notes"]].map(function (k) {
+      return '<button type="button" data-org="' + k[0] + '" class="' + (organiseState.kind === k[0] ? "is-on" : "") + '">' + k[1] + "</button>";
+    }).join("") + "</div>";
+  }
+
+  function wireOrganiseSwitch(holder) {
+    Array.prototype.forEach.call(holder.querySelectorAll("[data-org]"), function (button) {
+      button.addEventListener("click", function () {
+        organiseState.kind = button.dataset.org;
+        organiseState.filter = "all";
+        organiseState.picked = {};
+        drawOrganise();
+      });
+    });
+  }
+
+  async function drawOrganiseNotes() {
+    const holder = document.getElementById("e-organise");
+
+    if (notesReady() && !editorNotesLoaded) {
+      holder.innerHTML = organiseSwitch() + '<p class="hint">Reading your notes\u2026</p>';
+      wireOrganiseSwitch(holder);
+
+      try { await fetchNotes(); } catch (error) { /* shown as an empty list */ }
+
+      if (organiseState.kind !== "notes") { return; }
+    }
+
+    const query = organiseState.query.trim().toLowerCase();
+    const picked = function () { return editorNotes.filter(function (note) { return organiseState.picked[note.id]; }); };
+    const rows = editorNotes.filter(function (note) {
+      const f = organiseState.filter;
+
+      if (f === "nomaturity" && note.maturity) { return false; }
+      if (f === "nofolder" && note.folder) { return false; }
+      if (f === "notags" && noteList(note.tags).length) { return false; }
+
+      return !query || (note.title + " " + note.tags + " " + note.folder).toLowerCase().indexOf(query) !== -1;
+    });
+
+    holder.innerHTML = organiseSwitch() + '<p class="hint">Tick the notes you want, choose what to set, and press Apply. Notes are saved to GitHub straight away, after you confirm.</p>' +
+      '<div class="org-bar"><input id="o-q" type="search" placeholder="Filter by title, tag or folder" value="' + escapeHtml(organiseState.query) + '">' +
+      '<select id="o-f">' + [["all", "All notes"], ["nomaturity", "No maturity"], ["nofolder", "No folder (unlisted)"], ["notags", "No tags"]].map(function (o) { return '<option value="' + o[0] + '"' + (organiseState.filter === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>" +
+      '<button type="button" id="o-all">Select shown</button><button type="button" id="o-none">Clear</button></div>' +
+      '<div class="org-apply"><strong>' + picked().length + " selected</strong>" +
+      '<label>Maturity <select id="o-mat"><option value="">(leave)</option><option value="__none">Not set</option>' + MATURITY_STAGES.map(function (stage) { return '<option value="' + stage.key + '">' + stage.label + "</option>"; }).join("") + "</select></label>" +
+      '<label>Folder <input id="o-folder" type="text" placeholder="(leave)"></label>' +
+      '<label>Add tags <input id="o-add" type="text" placeholder="a, b/c"></label>' +
+      '<label>Remove tags <input id="o-del" type="text" placeholder="a, b/c"></label>' +
+      '<button type="button" id="o-go">Apply to selected</button><span id="o-msg" class="hint"></span></div>' +
+      '<ul class="org-list">' + rows.map(function (note) {
+        return '<li><label><input type="checkbox" data-id="' + escapeHtml(note.id) + '"' + (organiseState.picked[note.id] ? " checked" : "") + '> <span class="org-title">' + escapeHtml(note.title) + "</span></label>" +
+          '<span class="org-meta">' + escapeHtml([note.maturity || "", note.folder || "unlisted", noteList(note.tags).join(", ")].filter(Boolean).join(" \u00b7 ")) + "</span></li>";
+      }).join("") + "</ul>";
+
+    wireOrganiseSwitch(holder);
+    document.getElementById("o-q").addEventListener("change", function (event) { organiseState.query = event.target.value; drawOrganiseNotes(); });
+    document.getElementById("o-f").addEventListener("change", function (event) { organiseState.filter = event.target.value; drawOrganiseNotes(); });
+    document.getElementById("o-all").addEventListener("click", function () { rows.forEach(function (note) { organiseState.picked[note.id] = true; }); drawOrganiseNotes(); });
+    document.getElementById("o-none").addEventListener("click", function () { organiseState.picked = {}; drawOrganiseNotes(); });
+    holder.querySelector(".org-list").addEventListener("change", function (event) {
+      const box = event.target.closest("[data-id]");
+
+      if (box) {
+        organiseState.picked[box.dataset.id] = box.checked;
+        holder.querySelector(".org-apply strong").textContent = picked().length + " selected";
+      }
+    });
+    document.getElementById("o-go").addEventListener("click", async function () {
+      const value = function (id) { return document.getElementById(id).value; };
+      const add = value("o-add").split(",").map(function (tag) { return tag.trim(); }).filter(Boolean);
+      const del = value("o-del").split(",").map(function (tag) { return tagKey(tag); }).filter(Boolean);
+      const folder = value("o-folder").trim().replace(/^\/+|\/+$/g, "");
+      const mat = value("o-mat");
+      const list = picked();
+      const msg = document.getElementById("o-msg");
+
+      if (!list.length) { msg.textContent = "Tick some notes first."; return; }
+      if (!add.length && !del.length && !folder && !mat) { msg.textContent = "Choose something to change."; return; }
+      if (!githubReady(notesSettings())) { msg.textContent = "Fill in the publishing settings first."; return; }
+      if (!confirm("Save " + list.length + (list.length === 1 ? " note" : " notes") + " to GitHub now?")) { return; }
+
+      this.disabled = true;
+
+      let done = 0;
+      let failed = "";
+
+      for (const note of list) {
+        const next = Object.assign({}, note);
+
+        if (mat) { next.maturity = mat === "__none" ? "" : mat; }
+        if (folder) { next.folder = cleanFolder(folder); }
+
+        if (add.length || del.length) {
+          const tagsNow = noteList(note.tags).filter(function (tag) { return del.indexOf(tagKey(tag)) === -1; });
+
+          add.forEach(function (tag) { if (!tagsNow.some(function (own) { return tagKey(own) === tagKey(tag); })) { tagsNow.push(tag); } });
+          next.tags = tagsNow.join(", ");
+        }
+
+        if (next.date && next.date < todayLocal()) { next.updated = todayLocal(); }
+
+        msg.textContent = "Saving " + (done + 1) + " of " + list.length + "\u2026";
+
+        try {
+          await putNote(next, "Note (organise): " + next.title);
+          Object.assign(note, next);
+          done += 1;
+        } catch (error) {
+          failed = error.message;
+          break;
+        }
+      }
+
+      if (done) {
+        try { await syncNotesIndex(); } catch (error) { failed = failed || "the index could not be updated (press Rebuild index)"; }
+        if (notesPane) { notesPane.reload(); }
+      }
+
+      await drawOrganiseNotes();
+      document.getElementById("o-msg").textContent = done + " saved." + (failed ? " Stopped: " + failed : "");
+    });
+  }
 
   function drawOrganise() {
+    if (organiseState.kind === "notes") { drawOrganiseNotes(); return; }
+
     const holder = document.getElementById("e-organise");
     const query = organiseState.query.trim().toLowerCase();
     const rows = state.posts.map(function (post, index) { return { post: post, index: index }; }).filter(function (row) {
@@ -6952,15 +7350,14 @@ function renderEditor() {
     });
     const pickedCount = Object.keys(organiseState.picked).filter(function (key) { return organiseState.picked[key]; }).length;
 
-    holder.innerHTML = '<p class="hint">Tick the posts you want, choose what to set, and press Apply. Posts are only changed in this browser until you press Publish.</p>' +
+    holder.innerHTML = organiseSwitch() + '<p class="hint">Tick the posts you want, choose what to set, and press Apply. Posts are only changed in this browser until you press Publish.</p>' +
       '<div class="org-bar"><input id="o-q" type="search" placeholder="Filter by title, tag or folder" value="' + escapeHtml(organiseState.query) + '">' +
       '<select id="o-f">' + [["all", "All posts"], ["unsorted", "Unsorted (no type)"], ["nomaturity", "No maturity"], ["nofolder", "No folder"], ["notags", "No tags"]].concat(contentTypeList().map(function (type) { return ["type:" + type.key, type.label]; })).map(function (option) { return '<option value="' + option[0] + '"' + (organiseState.filter === option[0] ? " selected" : "") + ">" + option[1] + "</option>"; }).join("") + "</select>" +
       '<button type="button" id="o-all">Select shown</button><button type="button" id="o-none">Clear</button></div>' +
       '<div class="org-apply"><strong>' + pickedCount + " selected</strong>" +
-      '<label>Type <select id="o-type"><option value="">(leave)</option><option value="__none">Unsorted</option>' + contentTypeList().filter(function (type) { return type.key !== "note"; }).map(function (type) { return '<option value="' + type.key + '">' + escapeHtml(type.one) + "</option>"; }).join("") + "</select></label>" +
+      '<label>Type <select id="o-type"><option value="">(leave)</option><option value="__none">Unsorted</option>' + editorTypes().filter(function (type) { return type.key !== "note"; }).map(function (type) { return '<option value="' + type.key + '">' + escapeHtml(type.one) + "</option>"; }).join("") + "</select></label>" +
       '<label>Maturity <select id="o-mat"><option value="">(leave)</option><option value="__none">Not set</option>' + MATURITY_STAGES.map(function (stage) { return '<option value="' + stage.key + '">' + stage.label + "</option>"; }).join("") + "</select></label>" +
       '<label>Folder <input id="o-folder" type="text" placeholder="(leave)"></label>' +
-      '<label>Category <select id="o-cat"><option value="">(leave)</option>' + categoryList().map(function (c) { return '<option value="' + escapeHtml(c.slug) + '">' + escapeHtml(c.title) + "</option>"; }).join("") + "</select></label>" +
       '<label>Add tags <input id="o-add" type="text" placeholder="a, b/c"></label>' +
       '<label>Remove tags <input id="o-del" type="text" placeholder="a, b/c"></label>' +
       '<button type="button" id="o-go">Apply to selected</button><span id="o-msg" class="hint"></span></div>' +
@@ -6973,6 +7370,8 @@ function renderEditor() {
       }).join("") + "</ul>";
 
     const redraw = function () { drawOrganise(); };
+
+    wireOrganiseSwitch(holder);
 
     document.getElementById("o-q").addEventListener("change", function (event) { organiseState.query = event.target.value; redraw(); });
     document.getElementById("o-f").addEventListener("change", function (event) { organiseState.filter = event.target.value; redraw(); });
@@ -6996,10 +7395,9 @@ function renderEditor() {
       state.posts.forEach(function (post) {
         if (!organiseState.picked[post.uid] || (!isUsed(post) && !post.draft)) { return; }
 
-        if (value("o-type")) { post.type = value("o-type") === "__none" ? "" : value("o-type"); }
+        if (value("o-type")) { post.type = value("o-type") === "__none" ? "" : value("o-type"); post.category = categoryForType(post.type); }
         if (value("o-mat")) { post.maturity = value("o-mat") === "__none" ? "" : value("o-mat"); }
         if (folder) { post.folder = folder; }
-        if (value("o-cat")) { post.category = value("o-cat"); }
 
         if (add.length || del.length) {
           const list = tagList(post).filter(function (tag) { return del.indexOf(tagKey(tag)) === -1; });
@@ -7017,6 +7415,193 @@ function renderEditor() {
       fillSelect();
       drawOrganise();
       document.getElementById("o-msg").textContent = changed ? changed + " changed here. Press Publish to put them on the site." : "Tick some posts first.";
+    });
+  }
+
+  /* ---------- Templates tab: create, duplicate, change and delete templates ---------- */
+  let editingTemplate = null;
+
+  function drawTemplatesTab(message) {
+    const holder = document.getElementById("e-templates");
+
+    if (!holder) { return; }
+
+    const list = templateList();
+    const own = templateStore().own;
+    const row = function (t) {
+      const changed = !t.builtin && BUILTIN_TEMPLATES.some(function (b) { return b.id === t.id; });
+
+      return '<li><span class="org-title">' + escapeHtml(t.name) + '</span> <span class="org-meta">' + (t.builtin ? "built in" : changed ? "built in, changed" : "yours") + " \u00b7 " + t.fields.length + ' fields</span><span class="lk-act">' +
+        '<button type="button" data-tpl="edit" data-id="' + escapeHtml(t.id) + '">Edit</button><button type="button" data-tpl="copy" data-id="' + escapeHtml(t.id) + '">Duplicate</button>' +
+        (changed ? '<button type="button" data-tpl="delete" data-id="' + escapeHtml(t.id) + '">Reset to original</button>' : t.builtin ? "" : '<button type="button" data-tpl="delete" data-id="' + escapeHtml(t.id) + '">Delete</button>') + "</span></li>";
+    };
+    const t = editingTemplate;
+    const fieldRow = function (f) {
+      return '<div class="tf-row"><input class="tf-label" type="text" placeholder="Field name" value="' + escapeHtml(f.label || "") + '" data-key="' + escapeHtml(f.key || "") + '"><select class="tf-type">' + FIELD_TYPES.map(function (ft) { return '<option value="' + ft[0] + '"' + (ft[0] === f.type ? " selected" : "") + ">" + ft[1] + "</option>"; }).join("") + '</select><input class="tf-options" type="text" placeholder="Dropdown choices, a, b, c" value="' + escapeHtml((f.options || []).join(", ")) + '"><button type="button" data-tpl="remove-field" aria-label="Remove field">\u00d7</button></div>';
+    };
+
+    holder.innerHTML = '<p class="hint">Templates work in both editors. Changes stay in this browser until you press <strong>Save templates to GitHub</strong>, which also makes them available to the Obsidian plugin.' + (Object.keys(own).length ? " You have unsaved changes here." : "") + "</p>" +
+      '<div class="org-bar"><button type="button" data-tpl="new">New template</button><button type="button" data-tpl="publish">Save templates to GitHub</button><span class="hint tf-msg" aria-live="polite">' + escapeHtml(typeof message === "string" ? message : "") + "</span></div>" +
+      (t ? '<div class="tf-form"><label>Name <input class="tf-name" type="text" value="' + escapeHtml(t.name) + '"></label>' +
+        '<div class="field-row"><label>Default type <select class="tf-dtype"><option value=""></option>' + contentTypeList().map(function (c) { return '<option value="' + c.key + '"' + (t.defaults.type === c.key ? " selected" : "") + ">" + escapeHtml(c.one) + "</option>"; }).join("") + '</select></label><label>Default maturity <select class="tf-dmat"><option value=""></option>' + MATURITY_STAGES.map(function (m) { return '<option value="' + m.key + '"' + (t.defaults.maturity === m.key ? " selected" : "") + ">" + m.label + "</option>"; }).join("") + "</select></label></div>" +
+        '<div class="field-row"><label>Default tags <input class="tf-dtags" type="text" value="' + escapeHtml(t.defaults.tags || "") + '"></label><label>Default folder <input class="tf-dfolder" type="text" value="' + escapeHtml(t.defaults.folder || "") + '"></label></div>' +
+        '<p class="field-label">Fields</p><div class="tf-rows">' + t.fields.map(fieldRow).join("") + '</div><button type="button" data-tpl="add-field">Add field</button>' +
+        '<label>Starting body<textarea class="tf-body" rows="8">' + escapeHtml(t.body || "") + "</textarea></label>" +
+        '<div class="lk-act"><button type="button" data-tpl="save">Save template</button><button type="button" data-tpl="cancel">Cancel</button></div></div>' : "") +
+      '<ul class="org-list">' + list.map(row).join("") + "</ul>";
+
+    function readForm() {
+      const form = holder.querySelector(".tf-form");
+      const val = function (c) { return form.querySelector(c).value.trim(); };
+      const used = {};
+      const fields = [];
+
+      Array.prototype.forEach.call(form.querySelectorAll(".tf-row"), function (r) {
+        const label = r.querySelector(".tf-label").value.trim();
+
+        if (!label) { return; }
+
+        let key = r.querySelector(".tf-label").dataset.key || label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "field";
+
+        if (PROP_RESERVED.indexOf(key) !== -1) { key = "my_" + key; }
+        while (used[key]) { key += "_2"; }
+        used[key] = true;
+
+        const field = { key: key, label: label, type: r.querySelector(".tf-type").value };
+
+        if (field.type === "dropdown") { field.options = noteList(r.querySelector(".tf-options").value); }
+
+        fields.push(field);
+      });
+
+      const defaults = {};
+
+      [["type", ".tf-dtype"], ["maturity", ".tf-dmat"], ["tags", ".tf-dtags"], ["folder", ".tf-dfolder"]].forEach(function (d) { if (val(d[1])) { defaults[d[0]] = val(d[1]); } });
+
+      return { id: editingTemplate.id, name: val(".tf-name") || "Untitled template", fields: fields, body: form.querySelector(".tf-body").value, defaults: defaults, builtin: false };
+    }
+
+    holder.onclick = async function (event) {
+      const button = event.target.closest("[data-tpl]");
+
+      if (!button) { return; }
+
+      const what = button.dataset.tpl;
+      const found = button.dataset.id ? templateById(button.dataset.id) : null;
+
+      if (what === "new") { editingTemplate = { id: "t-" + newUid(), name: "", fields: [], body: "", defaults: {} }; drawTemplatesTab(); }
+      else if (what === "edit") { editingTemplate = JSON.parse(JSON.stringify(found)); drawTemplatesTab(); }
+      else if (what === "copy") { editingTemplate = Object.assign(JSON.parse(JSON.stringify(found)), { id: "t-" + newUid(), name: found.name + " copy" }); drawTemplatesTab(); }
+      else if (what === "cancel") { editingTemplate = null; drawTemplatesTab(); }
+      else if (what === "add-field") { editingTemplate = readForm(); editingTemplate.fields.push({ key: "", label: "", type: "text" }); drawTemplatesTab(); }
+      else if (what === "remove-field") { button.parentElement.remove(); }
+      else if (what === "save") {
+        const next = readForm();
+
+        templateStore(function (mine) { mine[next.id] = next; });
+        editingTemplate = null;
+        drawTemplatesTab("Saved in this browser.");
+      } else if (what === "delete") {
+        if (!confirm("Delete this template? Articles that used it keep their properties.")) { return; }
+
+        templateStore(function (mine) { mine[button.dataset.id] = null; });
+        drawTemplatesTab("Done. Save to GitHub to keep the change.");
+      } else if (what === "publish") {
+        const settings = loadGithub();
+
+        if (!githubReady(settings)) { drawTemplatesTab("Fill in the publishing settings first."); return; }
+
+        try {
+          const folder = settings.folder.replace(/^\/+|\/+$/g, "");
+          const text = templatesJson();
+
+          await putFile(settings, (folder ? folder + "/" : "") + "templates.json", text, "Save templates");
+          remoteTemplates = JSON.parse(text).templates;
+          writeStorage(TEMPLATE_KEY, { own: {} });
+          drawTemplatesTab("Saved to GitHub.");
+        } catch (error) { drawTemplatesTab("Couldn't save: " + error.message); }
+      }
+    };
+  }
+
+  /* ---------- Colophon tab ---------- */
+  let colophonWired = false;
+  let colophonSaved = "";
+
+  function openColophonTab() {
+    const box = document.getElementById("c-body");
+    const preview = document.getElementById("c-preview");
+    const msg = document.getElementById("c-msg");
+    let timer = 0;
+    const draw = function () {
+      preview.innerHTML = '<article class="article">' + colophonHtml(box.value) + "</article>";
+      hydrateEmbeds(preview);
+      colophonFill(preview);
+    };
+
+    if (colophonWired) { draw(); return; }
+
+    colophonWired = true;
+    document.getElementById("c-toolbar-holder").innerHTML = editorToolbarHtml("c-tools");
+
+    const suggest = attachNoteSuggest(box, { posts: linkablePosts, choosePost: choosePost });
+    const upload = async function (files) {
+      const settings = loadGithub();
+
+      if (!githubReady(settings)) { msg.textContent = "Fill in the publishing settings first."; return; }
+
+      try {
+        for (const file of Array.prototype.slice.call(files)) {
+          msg.textContent = "Uploading " + file.name + "\u2026";
+          const result = await uploadImage(settings, file, "colophon");
+
+          boxReplace(box, box.selectionStart, box.selectionEnd, "\n\n![" + file.name.replace(/\.[^.]+$/, "").replace(/[\[\]]/g, "") + "](" + result.url + ")\n\n");
+        }
+        msg.textContent = "Uploaded.";
+      } catch (error) { msg.textContent = "Upload failed: " + error.message; }
+    };
+    const publish = async function () {
+      const settings = loadGithub();
+
+      if (!githubReady(settings)) { msg.textContent = "Fill in the publishing settings first."; return; }
+
+      try {
+        const folder = settings.folder.replace(/^\/+|\/+$/g, "");
+
+        msg.textContent = "Saving\u2026";
+        await putFile(settings, (folder ? folder + "/" : "") + "colophon.md", box.value, "Update colophon");
+        colophonSaved = box.value;
+        writeStorage(COLOPHON_DRAFT_KEY, "");
+        msg.textContent = "Saved. It shows on the site in about a minute.";
+      } catch (error) { msg.textContent = "Couldn't save: " + error.message; }
+    };
+
+    editorKit({ body: box, toolbar: document.getElementById("c-tools"), suggest: suggest, upload: upload, pick: function () { document.getElementById("c-pick").click(); }, save: publish, active: function () { return !document.getElementById("pane-colophon").hidden; } });
+    document.getElementById("c-pick").addEventListener("change", function () { upload(this.files); this.value = ""; });
+    document.getElementById("c-save").addEventListener("click", publish);
+    document.getElementById("c-reset").addEventListener("click", function () {
+      if (!confirm("Throw away the changes that are not saved to GitHub?")) { return; }
+
+      writeStorage(COLOPHON_DRAFT_KEY, "");
+      box.value = colophonSaved;
+      draw();
+    });
+    box.addEventListener("input", function () {
+      writeStorage(COLOPHON_DRAFT_KEY, box.value === colophonSaved ? "" : box.value);
+      clearTimeout(timer);
+      timer = setTimeout(draw, 300);
+    });
+
+    // Don't let typing start before the saved text has arrived.
+    box.disabled = true;
+    loadColophon().then(function (text) {
+      const draft = readStorage(COLOPHON_DRAFT_KEY);
+
+      colophonSaved = text;
+      box.value = typeof draft === "string" && draft ? draft : text;
+      box.disabled = false;
+      msg.textContent = box.value !== text ? "Showing your unsaved changes." : "";
+      draw();
     });
   }
 
@@ -7044,7 +7629,7 @@ function renderEditor() {
 
       if (!slug) { return; }
 
-      items.push({ kind: "post", key: "p:" + slug, id: slug, title: String(post.title || "").trim() || "Untitled", url: "posts/" + slug + ".html", date: post.date || "", path: [], tags: tagList(post), aliases: [], body: post.body || "", excerpt: post.excerpt || "", draft: !!post.draft, ref: index });
+      items.push({ kind: "post", key: "p:" + slug, id: slug, title: String(post.title || "").trim() || "Untitled", url: "posts/" + slug + ".html", date: post.date || "", path: [], tags: tagList(post), aliases: noteList(post.aliases), body: post.body || "", excerpt: post.excerpt || "", draft: !!post.draft, ref: index });
     });
 
     editorNotes.forEach(function (note) {
@@ -7103,7 +7688,7 @@ function renderEditor() {
   }
 
   function linksEditPost(post, text) {
-    if (state.posts[current] === post) {
+    if (active().posts[current] === post) {
       body.value = text;
       body.dispatchEvent(new Event("input", { bubbles: true }));
     } else {
@@ -7157,7 +7742,7 @@ function renderEditor() {
     const mentions = linksFindMentions(items);
     const mentionHtml = '<ul class="lk-list">' + mentions.slice(0, 120).map(function (row, i) {
       return '<li><div><span class="lk-ctx">…' + ctx(row.source, row.at, row.text.length) + '…</span></div><div class="lk-meta">in ' + name(row.source) + " mentions " + name(row.target) + "</div>" +
-        '<div class="lk-act">' + (row.source.kind === "post" ? '<button type="button" class="ghost" data-mention="' + i + '">Link it</button>' : '<span class="lk-note">open the note to link it</span>') + '<button type="button" class="ghost" data-ignore="' + i + '">Ignore</button></div></li>';
+        '<div class="lk-act"><button type="button" class="ghost" data-mention="' + i + '">Link it</button>' + (row.source.kind === "note" ? '<span class="lk-note">opens the note; press Publish</span>' : "") + '<button type="button" class="ghost" data-ignore="' + i + '">Ignore</button></div></li>';
     }).join("") + "</ul>" + (mentions.length > 120 ? '<p class="hint">Showing the first 120.</p>' : "");
 
     // 2. Broken links and 3. unwritten notes
@@ -7260,6 +7845,20 @@ function renderEditor() {
 
       if (ment) {
         const row = mentions[Number(ment.dataset.mention)];
+
+        if (row.source.kind === "note") {
+          const stored = editorNotes.filter(function (note) { return note.id === row.source.ref; })[0];
+          const open = notesPane ? notesPane.currentText(row.source.ref) : null;
+          const now_ = open !== null ? open : (stored ? stored.body : "");
+
+          if (now_.substr(row.at, row.text.length) !== row.text) { linksOpen(row.source); return; }
+
+          setEditorMode("notes");
+          notesPane.openWith(row.source.ref, now_.slice(0, row.at) + linkRef(row.target, row.text) + now_.slice(row.at + row.text.length));
+          showEditorTab("write");
+          return;
+        }
+
         const post = state.posts[row.source.ref];
         const text = post.body || "";
 
@@ -7309,11 +7908,13 @@ function renderEditor() {
       button.classList.toggle("is-on", button.dataset.tab === name);
     });
 
-    document.getElementById("pane-write").hidden = !(name === "write" && editorMode === "posts");
-    document.getElementById("pane-notes").hidden = !(name === "write" && editorMode === "notes");
+    document.getElementById("pane-write").hidden = name !== "write";
     document.getElementById("pane-stats").hidden = name !== "stats";
     document.getElementById("pane-organise").hidden = name !== "organise";
     document.getElementById("pane-links").hidden = name !== "links";
+    document.getElementById("pane-templates").hidden = name !== "templates";
+    document.getElementById("pane-colophon").hidden = name !== "colophon";
+    if (name === "colophon") { openColophonTab(); }
     document.getElementById("pane-graph").hidden = name !== "graph";
     document.getElementById("settings-wrap").hidden = name !== "write";
     document.querySelector(".ed-layout").classList.toggle("tab-wide", name !== "write");
@@ -7324,6 +7925,14 @@ function renderEditor() {
 
     if (name === "organise") {
       drawOrganise();
+    }
+
+    if (name === "templates") {
+      loadRemoteTemplates().then(drawTemplatesTab);
+    }
+
+    if (name === "write") {
+      if (postPanel) { postPanel.draw(); }
     }
 
     if (name === "links") {
@@ -7355,7 +7964,6 @@ function renderEditor() {
         select.value = String(node.ref);
         select.dispatchEvent(new Event("change"));
       } else {
-        setEditorMode("notes");
         notesPane.openId(node.ref);
       }
 
@@ -7363,30 +7971,143 @@ function renderEditor() {
     }
   });
 
-  function setEditorMode(mode) {
-    editorMode = mode;
-    document.getElementById("e-theme-box").hidden = mode !== "posts";
+  const WRITE_HINT = "Write, choose a type, then press <strong>Publish</strong>. A <strong>Note</strong> goes to your notes site; every other type goes to your blog. Your work is kept in this browser as you type.";
+  const MODE_TEXT = {
+    posts: { one: "post", index: "The writing at the top of your Writing page." },
+    notes: { one: "note", index: "The writing at the top of notes.jeffnet.blog." }
+  };
 
-    document.querySelectorAll(".ed-mode [data-mode]").forEach(function (button) {
-      button.classList.toggle("is-on", button.dataset.mode === mode);
-    });
+  function labelMode() {
+    const text = MODE_TEXT[editorMode];
 
-    document.getElementById("side-posts").hidden = mode !== "posts";
-    document.getElementById("side-notes").hidden = mode !== "notes";
-    showEditorTab("write");
+    document.getElementById("e-hint").innerHTML = WRITE_HINT;
+    document.getElementById("e-body-label").textContent = text.one.charAt(0).toUpperCase() + text.one.slice(1);
+    document.getElementById("e-delete").textContent = "Delete " + text.one;
+    document.getElementById("e-rebuild").textContent = "Rebuild all pages";
+    document.getElementById("e-index-hint").textContent = text.index;
+    document.getElementById("e-index-status").textContent = "";
+    document.getElementById("e-index-box").open = false;
+  }
 
-    if (mode === "notes") {
-      notesPane.open();
+  // Reads the notes from GitHub and puts them next to your unpublished ones.
+  async function syncNotes() {
+    await fetchNotes();
+
+    const open = noteState.posts[isNotes() ? current : held.notes];
+
+    mergeNotes(noteState);
+
+    const at = open ? noteState.posts.findIndex(function (item) { return item.uid === open.uid; }) : -1;
+
+    saveState();
+
+    if (isNotes()) {
+      current = Math.max(0, at);
+      fillSelect();
+      loadFields();
+    } else {
+      held.notes = Math.max(0, at);
+      drawPostList();
+      showPreview();
     }
   }
 
-  document.querySelector(".ed-mode").addEventListener("click", function (event) {
-    const button = event.target.closest("[data-mode]");
+  function setEditorMode(mode) {
+    if (mode !== editorMode) {
+      held[editorMode] = current;
+      editorMode = mode;
+      current = Math.max(0, Math.min(held[mode], active().posts.length - 1));
+      status.textContent = "";
+      labelMode();
+      fillSelect();
+      loadFields();
 
-    if (button && button.dataset.mode !== editorMode) {
-      setEditorMode(button.dataset.mode);
+      if (mode === "notes" && !editorNotesLoaded && notesReady()) {
+        status.textContent = "Loading notes\u2026";
+        syncNotes().then(function () { status.textContent = ""; }).catch(function (error) { status.textContent = "Couldn't load notes: " + error.message; });
+      }
     }
+
+    showEditorTab("write");
+  }
+
+  // The writing at the top of each index: index.md for notes, writing.md for the blog.
+  function indexTarget() {
+    const settings = isNotes() ? notesSettings() : loadGithub();
+    const folder = isNotes() ? "" : settings.folder.replace(/^\/+|\/+$/g, "");
+
+    return { settings: settings, path: (folder ? folder + "/" : "") + (isNotes() ? "index.md" : "writing.md") };
+  }
+
+  function indexSay(text) { document.getElementById("e-index-status").textContent = text; }
+
+  document.getElementById("e-index-box").addEventListener("toggle", async function () {
+    if (!this.open) { return; }
+
+    const to = indexTarget();
+    const box = document.getElementById("e-index");
+
+    box.value = "";
+    box.disabled = true;
+
+    if (!githubReady(to.settings)) { indexSay("Fill in the publishing settings first."); return; }
+
+    try {
+      const file = await githubRequest(to.settings, "GET", to.path);
+
+      box.value = file && file.content ? fromBase64(file.content) : "";
+      box.disabled = false;
+      box.dataset.mode = editorMode;
+    } catch (error) { indexSay("Couldn't read it: " + error.message); }
   });
+
+  document.getElementById("e-index-save").addEventListener("click", async function () {
+    const to = indexTarget();
+    const box = document.getElementById("e-index");
+
+    if (!githubReady(to.settings) || box.disabled || box.dataset.mode !== editorMode) { indexSay("Open the box again first."); return; }
+
+    indexSay("Saving\u2026");
+
+    try {
+      await putFile(to.settings, to.path, box.value.replace(/\s+$/, "") + "\n", "Index page text");
+      indexSay("Saved. It shows in about a minute.");
+    } catch (error) { indexSay("Couldn't save: " + error.message); }
+  });
+
+  document.getElementById("e-index-rebuild").addEventListener("click", async function () {
+    if (!isNotes()) { publish(); return; }
+
+    indexSay("Rebuilding\u2026");
+
+    try {
+      if (!editorNotesLoaded) { await syncNotes(); }
+      await syncNotesIndex();
+      indexSay("Index rebuilt.");
+    } catch (error) { indexSay("Couldn't rebuild: " + error.message); }
+  });
+
+  (function sideToggle() {
+    const layout = document.querySelector(".ed-layout");
+    const button = document.getElementById("e-side");
+    const apply = function (off) {
+      layout.classList.toggle("no-side", off);
+      button.textContent = off ? "Show list" : "Hide list";
+      button.setAttribute("aria-expanded", off ? "false" : "true");
+    };
+    const flip = function () {
+      const off = !layout.classList.contains("no-side");
+
+      apply(off);
+      writeStorage("editorSideOff", off);
+    };
+
+    button.addEventListener("click", flip);
+    document.addEventListener("keydown", function (event) {
+      if ((event.ctrlKey || event.metaKey) && event.key === "\\" && button.isConnected) { event.preventDefault(); flip(); }
+    });
+    apply(readStorage("editorSideOff") === true);
+  })();
 
   document.querySelector(".ed-tabs").addEventListener("click", function (event) {
     const button = event.target.closest("[data-tab]");
@@ -7449,7 +8170,7 @@ function renderEditor() {
   // Every published post, for [[links]] and ![[embeds]] (the one being written is included).
   window.wikiPosts = function () {
     return state.posts.filter(function (post) { return isUsed(post) && !post.draft; }).map(function (post) {
-      return { slug: post.slug || slugify(post.title), title: post.title.trim() || "Untitled", folder: post.folder || "", body: post.body || "", type: post.type || "" };
+      return { slug: post.slug || slugify(post.title), title: post.title.trim() || "Untitled", aliases: post.aliases || "", folder: post.folder || "", body: post.body || "", type: post.type || "" };
     });
   };
 
@@ -7481,27 +8202,125 @@ function renderEditor() {
     return { slug: found.slug || slugify(found.title), title: found.title.trim() };
   };
 
-  const postSuggest = attachNoteSuggest(body, { posts: linkablePosts, choosePost: choosePost });
-  continueListOnEnter(body);
-  obsidianKeys(body, {});
-  body.parentElement.querySelectorAll(".hl-picker").forEach(function (picker) {
-    picker.addEventListener("click", function (event) {
-      const dot = event.target.closest("[data-hl]");
+  const postSuggest = attachNoteSuggest(body, { create: true, exclude: function () { return isNotes() ? active().posts[current].slug || "" : ""; }, posts: linkablePosts, choosePost: choosePost });
 
-      if (dot) { highlightSelection(body, dot.dataset.hl); }
-    });
+  postPanel = propsPanel(document.getElementById("e-props"), {
+    get: function () {
+      const post = active().posts[current];
+
+      return Object.assign({}, post, { body: body.value, title: title.value, tags: tags.value, aliases: aliasesInput.value, folder: folderInput.value, type: post.slug || post.typeChosen ? typeSelect.value : "", maturity: maturitySelect.value, date: date.value, cover: cover.value, excerpt: excerpt.value });
+    },
+    set: function (patch) {
+      const post = active().posts[current];
+      const boxes = { title: title, date: date, time: time, folder: folderInput, tags: tags, aliases: aliasesInput, maturity: maturitySelect, type: typeSelect, cover: cover, excerpt: excerpt, body: body };
+
+      if (patch.date || patch.time) { post.dateSet = true; }
+
+      Object.keys(patch).forEach(function (k) {
+        if (k === "type") { return; }
+        if (boxes[k]) { boxes[k].value = patch[k]; } else if (k === "template" || k === "props") { post[k] = patch[k]; }
+      });
+
+      // A template can set the type, which may move the piece between the blog and the notes.
+      if (patch.type) {
+        const kind = patch.type === "writing" ? "article" : patch.type;
+
+        setTimeout(function () {
+          const before = typeSelect.value;
+
+          typeSelect.value = kind;
+          if (typeSelect.value !== kind) { typeSelect.value = before; return; }
+          active().posts[current].typeChosen = true;
+          if ((kind === "note") !== isNotes()) { moveToType(kind); } else { readFields(); }
+        }, 0);
+      }
+    },
+    changed: function () { readFields(); },
+    manage: function () { showEditorTab("templates"); }
+  });
+  postPanel.draw();
+
+  editorKit({
+    body: body,
+    toolbar: document.getElementById("e-tools"),
+    suggest: postSuggest,
+    upload: function (files) { uploadPictures(files, "body"); },
+    pick: function () { pickTarget = "body"; picker.click(); },
+    togglePreview: function () { document.getElementById("e-preview-toggle").click(); },
+    // Ctrl+S keeps the post in this browser (publishing is the Publish button).
+    save: function () { readFields(); saveState(); noteAutosave("Saved in this browser at " + clock()); },
+    active: function () { return !document.getElementById("pane-write").hidden; }
   });
 
-  notesPane = setupNotesPane({
-    linkablePosts: linkablePosts,
-    choosePost: choosePost,
-    showWrite: function () { showEditorTab("write"); },
-    notesChanged: function () { showPreview(); }
+  document.getElementById("e-copy").addEventListener("click", function () {
+    const post = active().posts[current];
+
+    if (!post || !post.slug || post.draft || !isLive(post)) { status.textContent = "Publish it first: it has no address yet."; return; }
+
+    const address = isNotes() ? notesAddress() + post.slug : new URL("posts/" + post.slug + ".html", siteRoot || location.href).href;
+
+    copyToClipboard(address).then(function (ok) { status.textContent = ok ? "Link copied." : "Press Ctrl+C to copy: " + address; });
   });
 
-  // With the notes loaded, [[Title]] in a post preview shows as a link, not as a missing note.
+  (function previewToggle() {
+    const split = document.getElementById("e-split");
+    const button = document.getElementById("e-preview-toggle");
+
+    function apply(off) {
+      split.classList.toggle("no-preview", off);
+      button.textContent = off ? "Show preview" : "Hide preview";
+      try { localStorage.setItem("postsPreviewOff", off ? "1" : ""); } catch (error) { /* ignore */ }
+
+      if (!off) { showPreview(); }
+    }
+
+    button.addEventListener("click", function () { apply(!split.classList.contains("no-preview")); });
+
+    try { if (localStorage.getItem("postsPreviewOff")) { split.classList.add("no-preview"); button.textContent = "Show preview"; } } catch (error) { /* ignore */ }
+  })();
+
+  // What the Graph, Organise and Connections tabs use to work with notes.
+  notesPane = {
+    openId: function (id) {
+      setEditorMode("notes");
+
+      const at = noteState.posts.findIndex(function (item) { return item.slug === id; });
+
+      if (at !== -1) { openIndex(at); }
+    },
+    openWith: function (id, text) {
+      notesPane.openId(id);
+
+      if (active().posts[current].slug === id) { body.value = text; readFields(); }
+    },
+    currentText: function (id) {
+      const item = noteState.posts.filter(function (entry) { return entry.slug === id; })[0];
+
+      return item && item.dirty ? item.body : null;
+    },
+    createStub: createStub,
+    // After a bulk change: unpublished edits keep their text and take the new folder, tags and maturity.
+    reload: function () {
+      editorNotes.forEach(function (note) {
+        const item = noteState.posts.filter(function (entry) { return entry.slug === note.id; })[0];
+
+        if (item && item.dirty && item.sha !== note.sha) {
+          Object.assign(item, { sha: note.sha, folder: note.folder || "", tags: noteList(note.tags).join(", "), maturity: note.maturity || "" });
+        }
+      });
+      mergeNotes(noteState);
+      current = Math.min(current, active().posts.length - 1);
+      saveState();
+      fillSelect();
+      loadFields();
+    }
+  };
+
+  labelMode();
+
+  // With the notes loaded, [[Title]] in a preview shows as a link, not as a missing note.
   if (notesReady()) {
-    fetchNotes().then(function () { showPreview(); if (editorMode === "notes") { notesPane.refresh(); } }).catch(function () {});
+    syncNotes().catch(function () {});
   }
 
   if (/^#\/write\/notes/.test(window.location.hash)) {
@@ -7579,6 +8398,166 @@ function renderButtons() {
 }
 
 
+/* ==========================================================================
+   Colophon (#/colophon): how the site is made. The words live in colophon.md (edit them in the editor,
+   "Colophon" tab). {{stats}}, {{palette}}, {{typography}}, {{changelog}} and {{related}} fill themselves in.
+   A section that only holds a <!-- note to yourself --> is not shown to visitors.
+   ========================================================================== */
+const COLOPHON_DRAFT_KEY = "colophon-draft-v1";
+
+const COLOPHON_DEFAULT = `How jeffnet is put together.
+
+## History
+The site changes often, and every change is written down in the [changelog](#/changelog).
+
+{{changelog}}
+
+## Design philosophy
+<!-- Write here, in your own words. -->
+I keep it simple and straight forward, cause i respect your time.
+
+## Technology
+Plain HTML, CSS and JavaScript, with no framework and no build step. Pages are chosen by the part of the address after \`#\`, and each post also has its own static page.
+
+{{stats}}
+
+## Architecture
+- The blog keeps its posts in \`posts.js\` and writes a page for each one, plus a feed and a sitemap.
+- The notes site keeps each note as a Markdown file and builds an index for search, backlinks and the graph.
+- The editor runs in the browser and saves through the GitHub API.
+- Drafts are only backed up in encrypted form.
+
+## Typography
+{{typography}}
+
+## Colour palette
+These are the colours of the theme you are looking at now.
+
+{{palette}}
+
+## Writing workflow
+Writing happens in the site's own editor or in Obsidian. Both use Markdown, \`[[wiki links]]\`, templates and the same publishing code.
+
+## Digital garden
+Notes carry a maturity (seedling, budding or evergreen) and link to each other. Wander through them in the [garden](#/garden) or on the [notes site](https://notes.jeffnet.blog/).
+
+## Obsidian integration
+A small plugin, jeffnet Publisher, publishes a file from an Obsidian vault as a post or a note, and keeps its properties.
+
+## Publishing infrastructure
+The files live in GitHub repositories and are served by GitHub Pages. Comments use giscus, which stores them in GitHub discussions.
+
+## Credits and inspirations
+Fonts come from Google Fonts. Comments are by giscus. Writing is often done in Obsidian.
+
+<!-- Add the people and sites that inspired you. -->
+
+## Related reading
+{{related}}
+`;
+
+// Sections holding nothing but comments are left out.
+function colophonVisible(text) {
+  return String(text).replace(/\r\n?/g, "\n").split(/^(?=## )/m).filter(function (part) {
+    return !/^## /.test(part) || part.replace(/^## .*$/m, "").replace(/<!--[\s\S]*?-->/g, "").trim() !== "";
+  }).join("").replace(/<!--[\s\S]*?-->/g, "");
+}
+
+function colophonHtml(text) {
+  return renderMarkdown(colophonVisible(text)).replace(/<p>\s*\{\{(stats|palette|typography|changelog|related)\}\}\s*<\/p>/g, '<div class="colo-auto" data-auto="$1"></div>');
+}
+
+function colophonFill(holder) {
+  const slot = function (name) { return holder.querySelector('[data-auto="' + name + '"]'); };
+  const list = function (rows) { return '<dl class="props">' + rows.map(function (r) { return "<div><dt>" + escapeHtml(r[0]) + "</dt><dd>" + escapeHtml(String(r[1])) + "</dd></div>"; }).join("") + "</dl>"; };
+  const style = getComputedStyle(document.body);
+
+  if (slot("palette")) {
+    slot("palette").innerHTML = '<ul class="colo-swatches">' + [["Background", "--bg"], ["Text", "--text"], ["Muted", "--muted"], ["Border", "--border"], ["Accent", "--accent"]].map(function (pair) {
+      const value = style.getPropertyValue(pair[1]).trim();
+
+      return value ? '<li><span style="background:' + escapeHtml(value) + '"></span>' + pair[0] + " <code>" + escapeHtml(value) + "</code></li>" : "";
+    }).join("") + "</ul>";
+  }
+
+  if (slot("typography")) {
+    const first = function (value) { return String(value).split(",")[0].replace(/["']/g, "").trim(); };
+    const probe = function (selector) { const el = holder.querySelector(selector); return el ? first(getComputedStyle(el).fontFamily) : ""; };
+
+    slot("typography").innerHTML = list([["Headings", probe("h2") || first(style.getPropertyValue("--head-font"))], ["Body", probe("p") || first(style.fontFamily)], ["Code", probe("code") || "Fira Code"]].filter(function (r) { return r[1]; }));
+  }
+
+  if (slot("changelog")) {
+    const log = typeof changelogSettings === "function" ? changelogSettings() : null;
+    const entries = log ? log.entries : [];
+    const dated = entries.filter(function (e) { return e && e.date; }).sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+
+    slot("changelog").innerHTML = dated.length ? list([["First entry", formatDate(dated[0].date)], ["Latest change", formatDate(dated[dated.length - 1].date)], ["Entries", dated.length]]) : "";
+  }
+
+  libraryLoad().then(function (items) {
+    const posts = items.filter(function (i) { return i.kind === "post"; });
+    const notes = items.filter(function (i) { return i.kind === "note"; });
+    const words = items.reduce(function (sum, i) { return sum + (i.words || (i.body || "").split(/\s+/).filter(Boolean).length); }, 0);
+    const tags = {};
+    let links = 0;
+
+    items.forEach(function (i) {
+      (i.tags || []).forEach(function (t) { tags[t] = true; });
+      links += i.kind === "note" ? (i.links || []).length + (i.posts || []).length : (String(i.body).match(/\[\[[^\]\n]+\]\]/g) || []).length;
+    });
+
+    const dates = items.map(function (i) { return i.date; }).filter(Boolean).sort();
+    const rows = [["Posts", posts.length], ["Notes", notes.length], ["Words", words.toLocaleString("en-US")], ["Tags", Object.keys(tags).length], ["Wiki links", links]];
+
+    if (dates.length) { rows.push(["Writing since", formatDate(dates[0])]); }
+
+    if (slot("stats")) { slot("stats").innerHTML = list(rows); }
+
+    if (slot("related")) {
+      const about = /colophon|jeffnet|this (web)?site|obsidian|digital garden/i;
+      const found = items.filter(function (i) { return about.test(i.title) || (i.tags || []).some(function (t) { return /^(colophon|website|jeffnet|obsidian)$/i.test(t); }); }).slice(0, 10);
+
+      slot("related").innerHTML = "<ul>" + found.map(function (i) { return '<li><a href="' + escapeHtml(i.url) + '">' + escapeHtml(i.title) + "</a></li>"; }).join("") +
+        '<li><a href="#/changelog">Changelog</a></li><li><a href="#/about">About</a></li></ul>';
+    }
+
+    // The code itself, measured from the files the site is served from.
+    if (slot("stats")) {
+      Promise.all(["site.js", "common.js", "style.css"].map(function (name) {
+        return fetch(siteRoot + name).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) { return t.split("\n").length - 1; }).catch(function () { return 0; });
+      })).then(function (counts) {
+        const total = counts.reduce(function (a, b) { return a + b; }, 0);
+
+        if (total && slot("stats")) { slot("stats").querySelector("dl").insertAdjacentHTML("beforeend", "<div><dt>Lines of code</dt><dd>" + total.toLocaleString("en-US") + "</dd></div>"); }
+      });
+    }
+  });
+}
+
+function loadColophon() {
+  return fetch(siteRoot + "colophon.md?v=" + Date.now(), { cache: "no-cache" })
+    .then(function (r) { return r.ok ? r.text() : ""; })
+    .catch(function () { return ""; })
+    .then(function (text) { return text.trim() && !/^\s*</.test(text.replace(/^\s*<!--[\s\S]*?-->/g, "")) ? text : COLOPHON_DEFAULT; });
+}
+
+function renderColophon() {
+  show('<h1 class="view-title">Colophon</h1><div class="colo"></div>');
+  setTitle("Colophon");
+
+  loadColophon().then(function (text) {
+    const holder = document.querySelector(".colo");
+
+    if (!holder) { return; }
+
+    holder.innerHTML = colophonHtml(text);
+    hydrateEmbeds(holder);
+    colophonFill(holder);
+  });
+}
+
+
 function handleRoute() {
   const hash = window.location.hash || "#/";
   const parts = hash.replace("#/", "").split("/");
@@ -7643,6 +8622,9 @@ function handleRoute() {
   } else if (page === "about") {
     renderAbout();
     setActiveLink("about");
+  } else if (page === "colophon") {
+    renderColophon();
+    setActiveLink("colophon");
   } else if (page === "write") {
     renderEditorGate();
     setActiveLink("write");
