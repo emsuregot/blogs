@@ -104,7 +104,7 @@ function wikiLookup(rawTarget) {
 }
 
 function wikiHref(kind, id, heading) {
-  const slug = heading ? "#" + slugify(heading) : "";
+  const slug = heading ? "#" + jnJump(heading) : "";
 
   return kind === "post" ? "/posts/" + id + ".html" + slug : notesAddress() + id + slug;
 }
@@ -115,7 +115,7 @@ function wikiLinkHtml(raw) {
 
   // [[#Heading]]: a jump inside this page.
   if (!part.target && part.heading) {
-    return '<a class="wikilink wiki-jump" href="#' + escapeHtml(slugify(part.heading)) + '" data-jump="' + escapeHtml(slugify(part.heading)) + '">' + escapeHtml(part.label || part.heading) + "</a>";
+    return '<a class="wikilink wiki-jump" href="#' + escapeHtml(jnJump(part.heading)) + '" data-jump="' + escapeHtml(jnJump(part.heading)) + '">' + escapeHtml(part.label || part.heading) + "</a>";
   }
 
   const result = wikiLookup(part.target);
@@ -135,7 +135,7 @@ function wikiLinkHtml(raw) {
   const html = linkHtml(words, wikiHref(kind, id, part.heading), true);
 
   // The heading has to exist in the article it points at.
-  if (part.heading && result.status === "ok" && result.item.body && !wikiHeadings(result.item.body).some(function (h) { return slugify(h.text) === slugify(part.heading); })) {
+  if (part.heading && !part.heading.startsWith("^") && result.status === "ok" && result.item.body && !wikiHeadings(result.item.body).some(function (h) { return slugify(h.text) === jnJump(part.heading); })) {
     return html.replace("<a ", '<a data-badheading="1" title="No heading called ' + escapeHtml(part.heading) + ' in this article" ');
   }
 
@@ -166,9 +166,52 @@ function headingId(markup) {
 }
 
 // The part of a markdown text under one heading, up to the next heading of the same or a higher level.
+// JEFFNET Group 5. A block ID belongs to the preceding Markdown paragraph.
+function jnJump(h){return /^\^[a-zA-Z0-9-]+$/.test(h)?"jn-block-"+h.slice(1).toLowerCase():slugify(h);}
+function jnBlocks(lines) {
+  const anchors = new Map(), blocks = new Map();
+  let fenced=false, start=0;
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i];
+    if(/^\s*(```|~~~)/.test(line)){ fenced=!fenced;start=i+1;continue; }
+    if(fenced)continue;
+    const match=line.match(/(?:^|[ \t]+)\^([a-zA-Z0-9-]+)\s*$/);
+    if(!match)continue;
+    const id=match[1].toLowerCase();
+    let end=i;
+    const stripped=line.slice(0,match.index);
+    if(!stripped.trim())while(end>=start && (end===i || !lines[end].trim()))end--;
+    if(end<start || blocks.has(id))continue;
+    let first=end;
+    while(first>start && lines[first-1].trim() && !/^\s*#{1,6}\s/.test(lines[first-1]) && !/^\s*#{1,6}\s/.test(lines[first]))first--;
+    lines[i]=stripped;
+    anchors.set(first,id);blocks.set(id,lines.slice(first,end+1).join("\n").trim());
+    start=i+1;
+  }
+  return {anchors,blocks};
+}
+function jnFile(line){
+  const match=line.match(/^\[([^\]\n]*)\]\((https:\/\/jeffnet\.blog\/attachments\/[a-f0-9]{64}\.(pdf|mp3|wav|ogg|m4a|mp4|webm)(?:#page=\d+)?)\)$/i);
+  if(!match)return "";
+  const url=escapeHtml(match[2]), name=escapeHtml(match[1]||"Open attachment"), ext=match[3].toLowerCase();
+  const tag=ext==="pdf"?"iframe":/^(mp4|webm)$/.test(ext)?"video":"audio";
+  const attrs=tag==="iframe"?' loading="lazy" title="'+name+'"':' controls preload="metadata"';
+  return '<figure class="jn-file"><'+tag+attrs+' src="'+url+'"></'+tag+'><figcaption><a href="'+url+'">'+name+'</a></figcaption></figure>';
+}
+function jnCallout(lines,i){
+  const h=lines[i].match(/^\s*>\s*\[!([a-zA-Z0-9_-]+)\]([+-]?)[ \t]*(.*)$/);
+  if(!h)return null;
+  const type=h[1].toLowerCase(), title=h[3]||type[0].toUpperCase()+type.slice(1);
+  const content=[];
+  while(++i<lines.length && /^\s*>/.test(lines[i]))content.push(lines[i].replace(/^\s*> ?/,""));
+  const tag=h[2]?"details":"aside",head=h[2]?"summary":"div";
+  return {i,html:'<'+tag+' class="jn-callout jn-'+type+'"'+(h[2]==="+"?" open":"")+'><'+head+' class="jn-caption">'+renderInline(title)+'</'+head+'>'+renderMarkdown(content.join("\n"),{inherit:true})+'</'+tag+'>'};
+}
+
 function markdownSection(body, heading) {
+  if(/^\^[a-zA-Z0-9-]+$/.test(heading))return jnBlocks(String(body).replace(/\r/g,"").split("\n")).blocks.get(heading.slice(1).toLowerCase()) || null;
   const lines = String(body || "").replace(/\r\n?/g, "\n").split("\n");
-  const wanted = slugify(heading);
+  const wanted = jnJump(heading);
   let start = -1;
   let level = 0;
   let fenced = false;
@@ -546,10 +589,11 @@ function renderMarkdownCore(source, inherit) {
 
   function isBlank(line) { return !line.trim(); }
 
-  function startsBlock(line) {
+  const jnParts=jnBlocks(lines),jnMap=jnParts.anchors;
+function startsBlock(line) {
     const t = line.trim();
 
-    return /^\s*```/.test(line) || /^#{1,4}\s/.test(t) || /^\s*>/.test(line) || /^(-{3,}|\*{3,})$/.test(t) ||
+    return Boolean(jnFile(t)) || /^!\[\[.+\]\]$/.test(t) || /^\s*```/.test(line) || /^#{1,4}\s/.test(t) || /^\s*>/.test(line) || /^(-{3,}|\*{3,})$/.test(t) ||
       LIST_ITEM.test(line) || isImageLine(t) || Boolean(parseVideoLine(t));
   }
 
@@ -562,6 +606,20 @@ function renderMarkdownCore(source, inherit) {
       continue;
     }
 
+    if(jnMap.has(i))out.push('<span class="jn-anchor" id="'+mdState.prefix+'jn-block-'+jnMap.get(i)+'"></span>');
+    const callout=jnCallout(lines,i);
+    if(callout){out.push(callout.html);i=callout.i;continue;}
+    const media=jnFile(t);
+    if(media){out.push(media);i++;continue;}
+    const transclusion=t.match(/^!\[\[([^\]\n]+)\]\]$/);
+    if(transclusion){
+      const ref=wikiParse(transclusion[1]);
+      if(!ref.target && ref.heading.startsWith("^")){
+        const block=jnParts.blocks.get(ref.heading.slice(1).toLowerCase());
+        out.push(block?'<div class="embed"><div class="embed-body">'+renderMarkdown(block,{inherit:true})+'</div></div>':'<p class="embed-note">Block unavailable</p>');
+      }else out.push(embedHtml(transclusion[1]));
+      i++;continue;
+    }
     const fence = line.match(/^(\s*)```\s*([\w+#.-]*)\s*$/);
 
     if (fence) {
@@ -659,7 +717,7 @@ function renderMarkdownCore(source, inherit) {
 
     const paragraph = [];
 
-    while (i < lines.length && !isBlank(lines[i]) && (paragraph.length === 0 || !startsBlock(lines[i]))) {
+    while (i < lines.length && !isBlank(lines[i]) && (paragraph.length === 0 || (!jnMap.has(i) && !startsBlock(lines[i])))) {
       paragraph.push(lines[i].trim());
       i += 1;
     }
@@ -4311,7 +4369,7 @@ function wikiScan(text, ownText) {
     seen[key] = true;
 
     if (!part.target) {
-      if (part.heading && !wikiHeadings(ownText !== undefined ? ownText : text).some(function (h) { return slugify(h.text) === slugify(part.heading); })) {
+      if (part.heading && !part.heading.startsWith("^") && !wikiHeadings(ownText !== undefined ? ownText : text).some(function (h) { return slugify(h.text) === jnJump(part.heading); })) {
         problems.push({ kind: "heading", target: "", heading: part.heading, raw: match[0] });
       }
 
@@ -4324,7 +4382,7 @@ function wikiScan(text, ownText) {
       problems.push({ kind: "missing", target: part.target, heading: part.heading, raw: match[0], embed: !!match[1] });
     } else if (result.status === "ambiguous") {
       problems.push({ kind: "ambiguous", target: part.target, heading: part.heading, raw: match[0], candidates: result.candidates });
-    } else if (result.status === "ok" && part.heading && result.item.body && !wikiHeadings(result.item.body).some(function (h) { return slugify(h.text) === slugify(part.heading); })) {
+    } else if (result.status === "ok" && part.heading && !part.heading.startsWith("^") && result.item.body && !wikiHeadings(result.item.body).some(function (h) { return slugify(h.text) === jnJump(part.heading); })) {
       problems.push({ kind: "heading", target: part.target, heading: part.heading, raw: match[0], title: result.item.title });
     }
   }
