@@ -30,7 +30,7 @@ const posts = [
     excerpt: "Testing the JEFFNET publishing system.",
     tags: ["test","obsidian"],
     body: `
-This is a temporary test of JEFFNET Publisher v1.1.0.
+This is a temporary test of obsidian v1.1.0.
 
 ## Testing Markdown
 
