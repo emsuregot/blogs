@@ -55,7 +55,8 @@ Light travels through a vacuum. ^light-test
 ~~Strikethrough~~
 
 ## Image test
-[[Pasted image 20261229135555.png]]
+
+![Pasted image 20261229155903](https://jeffnet.blog/images/12/2026/jeffnet-test/pasted-image-20261229155903.png)
     `
   },
 
