@@ -3741,36 +3741,110 @@ function blankPost() {
   return { uid: newUid(), edited: new Date().toISOString(), slug: "", linkName: "", title: "", date: "", time: "", cover: "", excerpt: "", tags: "", aliases: "", category: "", folder: "", type: "", maturity: "", updated: "", template: "", props: {}, theme: null, draft: false, body: "", dirty: true };
 }
 
-function freshState() {
-  return {
-    deleted: [],
-    posts: posts.map(function (post) {
-      return {
-        uid: post.slug || newUid(),
-        edited: "",
-        slug: post.slug || "",
-        title: post.title || "",
-        date: post.date || "",
-        time: post.time || "",
-        cover: post.cover || "",
-        excerpt: post.excerpt || "",
-        tags: tagList(post).join(", "),
-        aliases: noteList(post.aliases).join(", "),
-        category: post.category || "",
-        folder: post.folder || "",
-        type: post.type || "",
-        maturity: post.maturity || "",
-        updated: post.updated || "",
-        template: post.template || "",
-        props: post.props || {},
-        theme: post.theme || null,
-        draft: false,
-        body: (post.body || "").trim(),
-        dirty: false,
-        live: true
-      };
-    })
+// A published post (as written in posts.js) as the editor holds it.
+function liveItem(post) {
+  const item = {
+    uid: post.slug || newUid(),
+    edited: "",
+    slug: post.slug || "",
+    title: post.title || "",
+    date: post.date || "",
+    time: post.time || "",
+    cover: post.cover || "",
+    excerpt: post.excerpt || "",
+    tags: tagList(post).join(", "),
+    aliases: noteList(post.aliases).join(", "),
+    category: post.category || "",
+    folder: post.folder || "",
+    type: post.type || "",
+    maturity: post.maturity || "",
+    updated: post.updated || "",
+    template: post.template || "",
+    props: post.props || {},
+    theme: post.theme || null,
+    draft: false,
+    body: (post.body || "").trim(),
+    dirty: false,
+    live: true
   };
+
+  item.base = postPrint(item);
+  return item;
+}
+
+function freshState() {
+  return { deleted: [], posts: posts.map(liveItem) };
+}
+
+// A short fingerprint of everything about a post that goes into posts.js.
+function postPrint(item) {
+  const text = buildPostCode(Object.assign({}, item, { body: String(item.body || "").trim() }));
+  let hash = 0x811c9dc5;
+
+  for (let i = 0; i < text.length; i++) { hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193) >>> 0; }
+
+  return hash.toString(16) + "-" + text.length;
+}
+
+// Brings in what changed somewhere else (Obsidian, another computer) since this browser loaded it,
+// so publishing from here doesn't undo it. "base" is how a post looked the last time the two matched.
+// Posts changed in both places are returned, and nothing is decided for them.
+function refreshFromLive(state, remoteText) {
+  const remote = (new Function(remoteText + "\n;return posts;"))().map(liveItem);
+  const there = {};
+  const conflicts = [];
+
+  remote.forEach(function (post) {
+    there[post.slug] = true;
+
+    const now = post.base;
+
+    if (state.deleted.indexOf(post.slug) !== -1) {
+      // Deleted here: only go ahead quietly if it is still as it was when you deleted it.
+      if ((state.deletedBase || {})[post.slug] !== now) { conflicts.push({ item: { title: post.title, slug: post.slug }, now: now, gone: true }); }
+
+      return;
+    }
+    const item = state.posts.filter(function (entry) { return entry.slug === post.slug; })[0];
+
+    if (!item) {
+      state.posts.push(Object.assign(post, { base: now }));
+      return;
+    }
+
+    const mine = postPrint(item);
+
+    if (mine === now) {
+      item.base = now;
+      item.live = true;
+      if (!item.draft) { item.dirty = false; }
+    } else if (item.base !== now) {
+      if (!item.draft && (item.base ? item.base === mine : !item.dirty)) {
+        Object.assign(item, post, { uid: item.uid, base: now });
+      } else {
+        conflicts.push({ item: item, now: now });
+      }
+    }
+  });
+
+  state.posts = state.posts.filter(function (item) {
+    if (!item.slug || there[item.slug] || item.draft || !(item.base || item.live)) { return true; }
+
+    // Taken off the site elsewhere. Keep it only if it was also being edited here.
+    if (item.base ? item.base === postPrint(item) : !item.dirty) { return false; }
+
+    conflicts.push({ item: item, now: "" });
+    return true;
+  });
+
+  return conflicts;
+}
+
+// Keeps how the post looked when you removed it, so a change made elsewhere since then is noticed.
+function rememberDeleted(store, post) {
+  store.deleted.push(post.slug);
+  store.deletedBase = store.deletedBase || {};
+  store.deletedBase[post.slug] = post.base || (post.dirty ? "" : postPrint(post));
 }
 
 function loadState() {
@@ -3782,7 +3856,7 @@ function loadState() {
       post.edited = post.edited || "";
     });
 
-    return { posts: saved.posts, deleted: saved.deleted || [] };
+    return { posts: saved.posts, deleted: saved.deleted || [], deletedBase: saved.deletedBase || {} };
   }
 
   return freshState();
@@ -6314,7 +6388,7 @@ function renderEditor() {
     } else {
       item.was = { mode: fromMode, keep: { slug: item.slug, sha: item.sha || "", live: Boolean(item.live), linkName: item.linkName || "" } };
 
-      if (published) { from.deleted.push(item.slug); item.dateSet = true; }
+      if (published) { rememberDeleted(from, item); item.dateSet = true; }
 
       item.slug = "";
       item.sha = "";
@@ -6632,6 +6706,43 @@ function renderEditor() {
         try { await fetchNotes(); } catch (error) { /* the notes can't be reached: links stay as they are */ }
       }
 
+      // First take in anything changed elsewhere since this browser loaded it.
+      status.textContent = "Checking the live site…";
+
+      const folder = settings.folder.replace(/^\/+|\/+$/g, "");
+      const live = await githubRequest(settings, "GET", (folder ? folder + "/" : "") + "posts.js");
+
+      if (live && live.content) {
+        const open = !isNotes() && active().posts[current] ? active().posts[current].uid : "";
+        const conflicts = refreshFromLive(state, fromBase64(live.content));
+
+        if (conflicts.length) {
+          const names = conflicts.map(function (c) { return (c.item.title || c.item.slug) + (c.gone ? " (you deleted it here)" : c.now ? "" : " (removed from the site)"); }).join(", ");
+
+          if (!confirm("Changed somewhere else since this browser loaded them: " + names + ".\n\nOK keeps what is written here and replaces the live version. Cancel publishes nothing.")) {
+            saveState();
+            throw new Error("Cancelled. Nothing was changed.");
+          }
+
+          conflicts.forEach(function (c) {
+            if (c.gone) { state.deletedBase = state.deletedBase || {}; state.deletedBase[c.item.slug] = c.now; return; }
+
+            c.item.base = c.now;
+            c.item.dirty = true;
+          });
+        }
+
+        if (!isNotes()) {
+          const at = state.posts.findIndex(function (item) { return item.uid === open; });
+
+          current = at === -1 ? Math.max(0, Math.min(current, state.posts.length - 1)) : at;
+        }
+
+        saveState();
+        loadFields();
+        drawPostList();
+      }
+
       if (editorNotesLoaded) {
         state.posts.forEach(function (post) {
           const fixed = normalizeNoteLinks(post.body || "");
@@ -6654,9 +6765,10 @@ function renderEditor() {
         status.textContent = message;
       });
 
-      usedPosts(state.posts).forEach(function (post) { post.live = true; });
+      usedPosts(state.posts).forEach(function (post) { post.live = true; post.base = postPrint(post); });
       state.posts.forEach(function (post) { post.dirty = false; });
       state.deleted = [];
+      state.deletedBase = {};
       saveState();
       loadFields();
       drawPostList();
@@ -6765,7 +6877,7 @@ function renderEditor() {
     }
 
     if (post.slug && (!isNotes() || post.sha)) {
-      active().deleted.push(post.slug);
+      rememberDeleted(active(), post);
     }
 
     active().posts.splice(current, 1);
