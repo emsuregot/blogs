@@ -22,23 +22,6 @@
 
 const posts = [
   {
-    slug: "publisher-safety-test",
-    title: "Publisher Safety Test",
-    date: "2026-12-29",
-    category: "tech",
-    time: "13:03",
-    excerpt: "Testing the JEFFNET publishing system.",
-    tags: ["test","obsidian"],
-    body: `
-This is edited on obsidian v1.1.0. dumer
-
-## Testing Markdown
-
-**Bold text** and *italic text*.
-    `
-  },
-
-  {
     slug: "productivity",
     title: "Productivity",
     date: "2026-12-28",
