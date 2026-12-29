@@ -22,6 +22,17 @@
 
 const posts = [
   {
+    slug: "final-safety-test",
+    title: "Final Safety Test",
+    date: "2026-12-29",
+    time: "13:57",
+    body: `
+Testing images and publishing safety.
+![Pasted image 20261229135555](https://jeffnet.blog/images/12/2026/final-safety-test/pasted-image-20261229135555.png)
+    `
+  },
+
+  {
     slug: "productivity",
     title: "Productivity",
     date: "2026-12-28",
