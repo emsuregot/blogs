@@ -22,6 +22,44 @@
 
 const posts = [
   {
+    slug: "jeffnet-test",
+    title: "JEFFNET-Test",
+    date: "2026-12-29",
+    time: "15:52",
+    body: `
+## Callout test
+
+> [!NOTE] Field notes
+> This is a normal callout with **bold text**.
+
+> [!TIP]- Reveal the answer
+> This section should be collapsed by default.
+
+> [!WARNING]+ Before you begin
+> This section should be expanded by default.
+
+## Block references
+
+Light travels through a vacuum. ^light-test
+
+[[#^light-test|Return to the passage]]
+
+![[#^light-test]]
+
+## Formatting test
+
+**Bold text**
+
+*Italic text*
+
+~~Strikethrough~~
+
+## Image test
+[[Pasted image 20261229135555.png]]
+    `
+  },
+
+  {
     slug: "productivity",
     title: "Productivity",
     date: "2026-12-28",
