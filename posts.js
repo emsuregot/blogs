@@ -26,6 +26,7 @@ const posts = [
     title: "Nomenclature",
     date: "2026-12-30",
     category: "articles",
+    folder: "guide",
     type: "article",
     time: "00:05",
     tags: ["programming/site"],
