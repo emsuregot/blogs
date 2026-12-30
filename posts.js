@@ -50,7 +50,7 @@ My total collection.
 ![IMG_2039](https://jeffnet.blog/images/12/2026/panasonic-lumix-dms-ls5/img-2039.jpg)
 *samsung SMXC10 and Panasonic DMC-LS5*
 
-Here are few of the [[Photos]] I have clicked with it. 
+Here are few of the [[ph]] I have clicked with it. 
 
 ![panasonic lumix dms-ls5](https://jeffnet.blog/images/12/2026/panasonic-lumix-dms-ls5/panasonic-lumix-dms-ls5.png)
     `
