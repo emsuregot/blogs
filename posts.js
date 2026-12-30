@@ -22,6 +22,41 @@
 
 const posts = [
   {
+    slug: "panasonic-lumix-dms-ls5",
+    title: "Panasonic Lumix DMS-LS5",
+    date: "2026-12-30",
+    type: "photography",
+    time: "11:50",
+    template: "camera",
+    props: {"brand":"Panasonic","model":"DMS-LS5","year":2011,"acquired":"2026-12-23","working":true},
+    tags: ["cameras","collection"],
+    body: `
+## the buying.
+
+The Panasonic Lumix DMC-LS5 is the latest addition to my collection of digital cameras. I acquired it for ₹800 in December 2026, approximately fifteen years after its original announcement. The camera has some fogging on its display, although I am yet to properly document its overall condition and photographic capabilities.
+
+![IMG_2065](https://jeffnet.blog/images/12/2026/panasonic-lumix-dms-ls5/img-2065.jpg)
+![IMG_2066-2](https://jeffnet.blog/images/12/2026/panasonic-lumix-dms-ls5/img-2066-2.jpg)
+## about it.
+The LS5 was announced by Panasonic on 21 July 2011 as an affordable, entry-level digital camera. It belongs to a period when compact digital cameras were still common household objects, before smartphones largely replaced them as the primary means of documenting everyday life.
+
+It features a 14.1-megapixel CCD sensor, a 26–130mm equivalent lens with 5x optical zoom, optical image stabilisation and the ability to record videos in 720p. Unlike many digital cameras that rely on proprietary rechargeable batteries, the LS5 operates using two ordinary AA batteries.
+
+There is something particularly interesting about using older digital cameras today. Their limitations, from the small displays to the relatively simple image processing, make the act of taking photographs different from what we have become accustomed to with modern smartphones.
+
+I intend to use this camera to document ordinary moments, places, people and everyday surroundings. Over time, I will update this note with photographs, observations and my experience of using the camera.
+
+My total collection. 
+![IMG_2039](https://jeffnet.blog/images/12/2026/panasonic-lumix-dms-ls5/img-2039.jpg)
+*samsung SMXC10 and Panasonic DMC-LS5*
+
+Here are few of the [[Photos]] I have clicked with it. 
+
+![panasonic lumix dms-ls5](https://jeffnet.blog/images/12/2026/panasonic-lumix-dms-ls5/panasonic-lumix-dms-ls5.png)
+    `
+  },
+
+  {
     slug: "nomenclature",
     title: "Nomenclature",
     date: "2026-12-30",
@@ -91,6 +126,18 @@ The naming system of Jeffnet draws inspiration from ancient Greek history, mytho
 
 
 ![](https://jeffnet.blog/images/12/2026/nomenclature/thumbs-up.gif)
+    `
+  },
+
+  {
+    slug: "building-my-own-productivity-sphere",
+    title: "Building my own productivity sphere.",
+    date: "2026-12-30",
+    category: "blogs",
+    time: "00:05",
+    tags: ["programming","tech","project"],
+    body: `
+will write about [[raybear|raybear]] and how i removed [[post:yasb-config-new|Yasb]]
     `
   },
 
@@ -195,18 +242,6 @@ Pictures taken with my new [Panasonic DMC-LS5](https://cameradecision.com/specs/
 I'm now looking forward to [Secret Wars](https://www.imdb.com/title/tt21361444/) next December. I don't know where we'll all be by then, what colleges we'll be attending, or how different our lives will look.
 
 But I hope we find our way back to each other, sit in that theatre once again, and close this chapter of Marvel together, perhaps closing a little chapter of our own lives, too.
-    `
-  },
-
-  {
-    slug: "building-my-own-productivity-sphere",
-    title: "Building my own productivity sphere.",
-    date: "2026-12-30",
-    category: "blogs",
-    time: "00:05",
-    tags: ["programming","tech","project"],
-    body: `
-will write about [[raybear|raybear]] and how i removed [[post:yasb-config-new|Yasb]]
     `
   },
 
@@ -435,48 +470,6 @@ This policy was last updated on 6 December 2026. If it changes in a way that mat
   },
 
   {
-    slug: "yasb-config-old",
-    title: "Yasb Config (old)",
-    date: "2026-10-11",
-    category: "blogs",
-    time: "17:55",
-    cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToDhoD7CMPMjX2eg4aLWiy4rF08ipg_fNEXbtmnUy_UA&s=10",
-    tags: ["programming","tech"],
-    body: `
-![This is the bar](https://ik.imagekit.io/rhs5tvh3k/image_qvtb30Wiz.png)
-you can zoom it!.
-Yes, I am on windows not arch or fedora.
-
-# This is called YASB. 
-This led to customize your windows pretty well.
-
-## I will let my steps.
-\`step1\`: Install the YASB app from the github repo.
-[github repo](https://github.com/amnweb/yasb)
-\`step2\`: Click on the releases *(Its v2.0.7 at the time of writing)*
-\`step3\`: and you just havee to click next and next and just finish it.
-Initially you wont see anything after installation, search for YASB and open the app and then again click next and next. 
-Later you will see a bar in the top.
-\`step4\`: in the taskbar on ongoing tasks look for **YASB** and right click it to install themes.
-select any theme and install it.
-
-**NOTE**: You can tweak the customization by visiting the number of things you can add in the bar.
-[Here is the list](https://github.com/amnweb/yasb#%EF%B8%8F-list-of-currently-available-widgets-in-yasb)
-You just have to click and copy the example code.
-
-\`step5\`: To add your own widget from the list, again go to taskbar and from the activities select the YASB and right click it to open the dropdown. then click config file and you will directed to the directory. Find \`config.yaml\` file and open with the code editor.
-\`step6\`: Copy the example code from the github repo of any selected widget from here 
-
-[Here is the list](https://github.com/amnweb/yasb#%EF%B8%8F-list-of-currently-available-widgets-in-yasb).
-and then paste it to the last of the file. 
-**SELECT THE NEWLY ADDED CODE AND TAB IT SO THAT IT MATCHES THE FORMAT.**
-
-Woahhh You Did it!
-If you want to tweak more than you are good to go now! >_<
-    `
-  },
-
-  {
     slug: "radiohead-and-cigarettes",
     title: "Radiohead and cigarettes",
     date: "2026-12-05",
@@ -681,6 +674,51 @@ https://youtu.be/NlSHtWlultI
   },
 
   {
+    slug: "yashica-electro-35-cc",
+    title: "Yashica Electro 35 CC",
+    date: "2026-11-28",
+    category: "review",
+    cover: "https://cdn.shopify.com/s/files/1/0633/0793/9943/files/f410860098b241a8a29f7d350f9bec87.jpg?v=1795700124&width=1200&height=1037&crop=center",
+    excerpt: "wishlist 1",
+    tags: ["camera","tech"],
+    body: `
+## The hunger of vintage cameras will eat me someday.
+There's a dude on Discord who is like older than me and is like a crazy person collecting all the retro cameras with all the film rolls and stuff. He is one of my friends from Germany and is helping me out to choose the cameras for my collection. He is into SLR cameras. By stalking, I found that he had a club or a studio in Germany. He is such a cool dude with all the knowledge and suggestions about the cameras. 
+
+## Starting off.
+We all know how Peter Parker was a victim of photography. He makes his livelihood by selling the Spider-Man photos to the press named *The daily Buggle*. He used the **Yashica Electro 35cc**. It almost looks the same as it does; another possibility could be a Pentax, but the most likely is the Yashica one. I will share a bit of the history of the camera, so drink water so that you don't get bored.
+
+
+![peter parker holding the camera frame 1](https://i.pinimg.com/736x/1e/5b/47/1e5b47deeb766d2a1fc39e2115037376.jpg)
+
+
+
+![peter parker holding the camera 2](https://i.pinimg.com/736x/9f/92/13/9f9213c559011dd5d7eff8446c392ef9.jpg)
+
+i will continue.
+    `
+  },
+
+  {
+    slug: "hello-world",
+    title: "Hello, world",
+    date: "2026-11-26",
+    category: "blogs",
+    excerpt: "bot post",
+    body: `
+This is my first post. I wanted a quiet place of my own, with no feeds and no noise.
+
+## What to expect
+
+Short notes, longer essays, and the occasional project write-up. Nothing on a schedule.
+
+> A small site that you own is worth more than a big one that you rent.
+
+If you want to see how sites like this are made, [MDN](https://developer.mozilla.org) is a good place to start.
+    `
+  },
+
+  {
     slug: "i-made-my-own-mp3-player",
     title: "I made my own Mp3 player",
     date: "2026-11-20",
@@ -781,47 +819,44 @@ You can view the repo (It's fully open-source)
   },
 
   {
-    slug: "yashica-electro-35-cc",
-    title: "Yashica Electro 35 CC",
-    date: "2026-11-28",
-    category: "review",
-    cover: "https://cdn.shopify.com/s/files/1/0633/0793/9943/files/f410860098b241a8a29f7d350f9bec87.jpg?v=1795700124&width=1200&height=1037&crop=center",
-    excerpt: "wishlist 1",
-    tags: ["camera","tech"],
-    body: `
-## The hunger of vintage cameras will eat me someday.
-There's a dude on Discord who is like older than me and is like a crazy person collecting all the retro cameras with all the film rolls and stuff. He is one of my friends from Germany and is helping me out to choose the cameras for my collection. He is into SLR cameras. By stalking, I found that he had a club or a studio in Germany. He is such a cool dude with all the knowledge and suggestions about the cameras. 
-
-## Starting off.
-We all know how Peter Parker was a victim of photography. He makes his livelihood by selling the Spider-Man photos to the press named *The daily Buggle*. He used the **Yashica Electro 35cc**. It almost looks the same as it does; another possibility could be a Pentax, but the most likely is the Yashica one. I will share a bit of the history of the camera, so drink water so that you don't get bored.
-
-
-![peter parker holding the camera frame 1](https://i.pinimg.com/736x/1e/5b/47/1e5b47deeb766d2a1fc39e2115037376.jpg)
-
-
-
-![peter parker holding the camera 2](https://i.pinimg.com/736x/9f/92/13/9f9213c559011dd5d7eff8446c392ef9.jpg)
-
-i will continue.
-    `
-  },
-
-  {
-    slug: "hello-world",
-    title: "Hello, world",
-    date: "2026-11-26",
+    slug: "yasb-config-old",
+    title: "Yasb Config (old)",
+    date: "2026-10-11",
     category: "blogs",
-    excerpt: "bot post",
+    time: "17:55",
+    cover: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToDhoD7CMPMjX2eg4aLWiy4rF08ipg_fNEXbtmnUy_UA&s=10",
+    tags: ["programming","tech"],
     body: `
-This is my first post. I wanted a quiet place of my own, with no feeds and no noise.
+![This is the bar](https://ik.imagekit.io/rhs5tvh3k/image_qvtb30Wiz.png)
+you can zoom it!.
+Yes, I am on windows not arch or fedora.
 
-## What to expect
+# This is called YASB. 
+This led to customize your windows pretty well.
 
-Short notes, longer essays, and the occasional project write-up. Nothing on a schedule.
+## I will let my steps.
+\`step1\`: Install the YASB app from the github repo.
+[github repo](https://github.com/amnweb/yasb)
+\`step2\`: Click on the releases *(Its v2.0.7 at the time of writing)*
+\`step3\`: and you just havee to click next and next and just finish it.
+Initially you wont see anything after installation, search for YASB and open the app and then again click next and next. 
+Later you will see a bar in the top.
+\`step4\`: in the taskbar on ongoing tasks look for **YASB** and right click it to install themes.
+select any theme and install it.
 
-> A small site that you own is worth more than a big one that you rent.
+**NOTE**: You can tweak the customization by visiting the number of things you can add in the bar.
+[Here is the list](https://github.com/amnweb/yasb#%EF%B8%8F-list-of-currently-available-widgets-in-yasb)
+You just have to click and copy the example code.
 
-If you want to see how sites like this are made, [MDN](https://developer.mozilla.org) is a good place to start.
+\`step5\`: To add your own widget from the list, again go to taskbar and from the activities select the YASB and right click it to open the dropdown. then click config file and you will directed to the directory. Find \`config.yaml\` file and open with the code editor.
+\`step6\`: Copy the example code from the github repo of any selected widget from here 
+
+[Here is the list](https://github.com/amnweb/yasb#%EF%B8%8F-list-of-currently-available-widgets-in-yasb).
+and then paste it to the last of the file. 
+**SELECT THE NEWLY ADDED CODE AND TAB IT SO THAT IT MATCHES THE FORMAT.**
+
+Woahhh You Did it!
+If you want to tweak more than you are good to go now! >_<
     `
   }
 ];
