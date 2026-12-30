@@ -3839,3 +3839,38 @@ summary.jn-caption{cursor:pointer}
 .jn-file :is(video,audio,iframe){display:block;width:100%;border:0;border-radius:6px}
 .jn-file iframe{height:65vh}
 .jn-file figcaption{font-size:.86em;margin-top:.45em}
+
+/* Writing / All */
+.jn-all .ja-tools, .jn-all summary { display:flex; align-items:center; gap:.7rem; }
+.jn-all .ja-tools { flex-wrap:wrap; margin:0 0 1.15rem; font-size:.88rem; }
+.jn-all .ja-total { margin-right:auto; color:var(--muted); }
+.jn-all button, .jn-all select { font:inherit; color:var(--accent); cursor:pointer; background:transparent; border:0; padding:.25em 0; }
+.jn-all option { background:var(--bg); color:var(--text); }
+.jn-all .ja-status:not(:empty) { margin:.5rem 0; font-size:.9em; }
+.jn-all .ja-results { overflow-wrap:anywhere; }
+.jn-all details { margin:0; padding:0; border:0; background:none; }
+.jn-all .ja-results > details { border-top:1px solid var(--border); padding:.4rem 0; }
+.jn-all summary { list-style:none; cursor:pointer; padding:.48rem 0; font-family:var(--head-font,serif); font-weight:600; font-size:1.23rem; }
+.jn-all summary::-webkit-details-marker { display:none; }
+.jn-all summary::before { content:""; width:.37rem; height:.37rem; flex:none; border:solid var(--accent); border-width:0 1.5px 1.5px 0; transform:rotate(-45deg); margin:0 .15rem; }
+.jn-all details[open] > summary::before { transform:rotate(45deg); }
+.jn-all summary:hover, .jn-all .ja-tools button:hover { color:var(--accent); text-decoration:underline; }
+.jn-all small,.jn-all .ja-row span { color:var(--muted); font:400 .78rem/1.5 var(--font-mono); }
+.jn-all summary small { margin-left:auto; }
+.jn-all details details { margin-left:.3rem; padding-left:.95rem; border-left:1px solid var(--border); }
+.jn-all details details summary { font-size:1.05rem; }
+.jn-all .ja-results ul { list-style:none; margin:0; padding:0; }
+.jn-all .ja-results details > ul { padding:0 0 .35rem 1.45rem; }
+.jn-all .ja-row { display:flex; flex-wrap:wrap; align-items:baseline; gap:.15rem 1rem; margin:0; padding:.45rem 0; }
+.jn-all .ja-row a { min-width:0; }
+.jn-all .ja-row p, .jn-all .ja-row small { flex-basis:100%; margin:0; }
+.jn-all .ja-row p { color:var(--muted); font-size:.9em; }
+.jn-all .ja-facets .tag-filter button { overflow-wrap:anywhere; max-width:100%; }
+@media(max-width:640px){
+  .jn-all details details { padding-left:.45rem; margin-left:.1rem; }
+  .jn-all .ja-row span { flex-basis:100%; }
+  .jn-all .ja-results details > ul { padding-left:.8rem; }
+}
+.jn-all .ja-fold[hidden] { display:none; }
+.jn-all summary .ja-index { flex:none; color:var(--accent); font:400 .8rem/1.5 var(--font-mono); }
+@media(max-width:640px){ .jn-all .w-side { order:1; } }

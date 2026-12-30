@@ -2581,7 +2581,170 @@ function renderArchive() {
   setTitle("Archive");
 }
 
+// Writing → All. Keep independent sources distinct even when titles coincide.
+function allPublicRecords(rows, key) {
+  const yes = v => /^(true|yes|1)$/i.test(String(v).trim());
+  const excluded = new Set(), unique = new Map();
+  for (const row of rows) {
+    if (!row || typeof row[key] !== "string" || !row[key].trim()) continue;
+    const id = row[key];
+    if ([row.private, row.draft, row.unlisted, row.disabled, row.hidden].some(yes) ||
+        [row.enabled, row.published, row.public].some(v => /^(false|no|0)$/i.test(String(v).trim())) ||
+        /^(draft|unlisted|private|disabled|scheduled)$/i.test(String(row.status).trim()) || isScheduled(row)) {
+      excluded.add(id);
+    } else if (!unique.has(id)) unique.set(id, row);
+  }
+  return Array.from(unique.values()).filter(row => !excluded.has(row[key]));
+}
+
+function renderAllWriting() {
+  const postsHere = newestFirst(allPublicRecords(livePosts(), "slug"));
+  const labels = new Map(contentTypeList().map(t => [t.key, t.label]));
+  const local = postsHere.map(p => ({
+    ...p, section: labels.get(p.type) || labels.get(typeFromCategory(p.category)) || "Blogs",
+    path: libParts(p.folder), url: siteRoot + "posts/" + encodeURIComponent(p.slug) + ".html"
+  }));
+  for (const p of allPublicRecords(projects, "name")) {
+    local.push({ ...p, title: p.name, section: "Projects", path: libParts(p.folder),
+      excerpt: p.description, tags: p.tags || [], project: true,
+      url: /^https?:\/\//i.test(p.url || "") ? p.url : "#/projects" });
+  }
+  show(`
+    ${viewTitleHtml("writing", "Writing")}
+    <div class="w-layout jn-all">
+      <div class="w-main">
+        <div class="filter"><input id="w-search" class="search-field" type="search" placeholder="Search all writing and projects" aria-label="Search all writing and projects" autocomplete="off"></div>
+        <div class="ja-tools"><span role="status" class="ja-total"></span>
+          <select aria-label="View writing"><option value="folders">By folder</option><option value="newest">Newest first</option></select>
+          <button type="button" class="ja-fold">Collapse all</button>
+        </div>
+        <div class="ja-status" role="status">Loading notes…</div>
+        <div class="ja-results"></div>
+      </div>
+      <aside class="w-side" aria-label="Filters">
+        <div class="ja-facets"></div>
+        ${postsHere.length > 2 ? '<h2 class="w-label">post neighbourhood</h2><canvas id="w-graph" class="w-graph"></canvas>' : ""}
+      </aside>
+    </div>`);
+  writingExtras(postsHere, null, "Writing");
+  const root = app.querySelector(".jn-all");
+  const find = selector => root.querySelector(selector);
+  const search = find("#w-search"), view = find("select"), fold = find(".ja-fold");
+  const results = find(".ja-results"), status = find(".ja-status"), facets = find(".ja-facets");
+  let items = local, tag = "", year = "", collapsed = false;
+  const exceptions = new Set();
+  const order = ["Blogs", "Notes", "Reviews", "Articles", "Projects", ...labels.values()];
+  function filters() {
+    const tags = new Map(), years = new Map();
+    for (const item of items) {
+      for (const t of new Set(tagList(item))) tags.set(t, (tags.get(t) || 0) + 1);
+      const y = String(item.date || "").slice(0,4);
+      if (/^\d{4}$/.test(y)) years.set(y,(years.get(y) || 0)+1);
+    }
+    function bar(label, key, counts, value) {
+      const keys = Array.from(counts.keys()).sort();
+      if (key === "year") keys.reverse();
+      if (!keys.length) return "";
+      return '<h2 class="w-label">'+label+'</h2><div class="tag-filter" id="w-'+key+'s">'+
+        [""].concat(keys).map(k => '<button type="button" data-'+key+'="'+escapeHtml(k)+'" aria-pressed="'+(k===value)+'" class="'+(k===value?"is-active":"")+'">'+
+          (k ? escapeHtml(k)+' <i>'+counts.get(k)+'</i>' : "all")+'</button>').join("")+'</div>';
+    }
+    facets.innerHTML = bar("tags","tag",tags,tag) + bar("archives","year",years,year);
+  }
+  function row(item, flat) {
+    const meta = flat ? [item.section,...item.path].join(" / ") : "";
+    return '<li class="ja-row"><a class="fl-title" href="'+escapeHtml(item.url)+'">'+escapeHtml(item.title || "Untitled")+'</a>'+
+      '<span>'+escapeHtml(folderDate(item.date) || item.tag || "")+'</span>'+
+      (meta ? '<small>'+escapeHtml(meta)+'</small>' : "")+
+      (item.project && item.description ? '<p>'+escapeHtml(item.description)+'</p>' : "")+'</li>';
+  }
+  function update() {
+    const q = search.value.trim().toLowerCase();
+    const filtering = !!(q || tag || year);
+    const matched = newestFirst(items.filter(i =>
+      (!tag || tagList(i).includes(tag)) && (!year || String(i.date || "").startsWith(year)) &&
+      (!q || [i.title,i.section,i.path.join("/"),i.aliases,i.excerpt,i.body,i.tag,...tagList(i).map(t=>"#"+t)].join(" ").toLowerCase().includes(q))
+    ));
+    find(".ja-total").textContent = (filtering ? matched.length+" of " : "")+items.length+(items.length===1?" piece":" pieces");
+    fold.hidden = !matched.length || view.value !== "folders";
+    fold.textContent = filtering || !collapsed ? "Collapse all" : "Expand all";
+    if (!matched.length) { results.textContent = filtering ? "No matches." : "No published items yet."; return; }
+    if (view.value === "newest") {
+      results.innerHTML = '<ul>'+matched.map(i=>row(i,true)).join("")+'</ul>';
+      return;
+    }
+    const tree = new Map();
+    for (const item of matched) {
+      let children = tree, node;
+      for (const name of [item.section,...item.path]) {
+        if (!children.has(name)) children.set(name,{name,children:new Map(),rows:[],count:0});
+        node = children.get(name);
+        node.count++;
+        children = node.children;
+      }
+      node.rows.push(item);
+    }
+    function branch(children, parents) {
+      return Array.from(children.values()).sort((a,b)=>parents.length ? a.name.localeCompare(b.name) : order.indexOf(a.name)-order.indexOf(b.name)).map(node=>{
+        const parts = parents.concat(node.name), key = JSON.stringify(parts);
+        const open = filtering || (collapsed === exceptions.has(key));
+        const index = parts[0] === "Notes" && parents.length
+          ? '<a class="ja-index" href="'+escapeHtml(libNotesBase()+"?folder="+encodeURIComponent(parts.slice(1).join("/")))+'" aria-label="Open '+escapeHtml(parts.slice(1).join("/"))+' folder index">Index ↗</a>' : "";
+        return '<details data-path="'+escapeHtml(key)+'"'+(open?" open":"")+'><summary><span>'+escapeHtml(node.name)+'</span>'+index+'<small>'+node.count+'</small></summary>'+
+          branch(node.children,parts)+(node.rows.length ? '<ul>'+node.rows.map(i=>row(i,false)).join("")+'</ul>' : "")+'</details>';
+      }).join("");
+    }
+    results.innerHTML = branch(tree,[]);
+  }
+  results.addEventListener("toggle",e=>{
+    const d=e.target;
+    if (!d.matches("details[data-path]") || !results.contains(d)) return;
+    fold.textContent=results.querySelector("details[open]")?"Collapse all":"Expand all";
+    if (search.value.trim() || tag || year) return;
+    if (d.open===collapsed) exceptions.add(d.dataset.path); else exceptions.delete(d.dataset.path);
+  },true);
+  fold.onclick = ()=>{
+    const close = !!results.querySelector("details[open]");
+    results.querySelectorAll("details").forEach(d=>d.open=!close);
+    if (!(search.value.trim() || tag || year)) { collapsed=close; exceptions.clear(); }
+    fold.textContent=close?"Expand all":"Collapse all";
+  };
+  search.oninput = view.onchange = update;
+  facets.onclick = e=>{
+    const b=e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.tag !== undefined) tag=b.dataset.tag; else year=b.dataset.year;
+    b.parentElement.querySelectorAll("button").forEach(x=>{
+      x.classList.toggle("is-active",x===b); x.setAttribute("aria-pressed",String(x===b));
+    });
+    update();
+  };
+  filters(); update();
+  async function loadNotes() {
+    status.textContent="Loading notes…";
+    try {
+      const response = await fetch(libNotesBase()+"notes.json",{cache:"no-cache"});
+      if (!response.ok) throw Error("Unavailable");
+      const data = await response.json();
+      if (!Array.isArray(data.notes)) throw Error("Invalid index");
+      if (!root.isConnected) return;
+      const notes = allPublicRecords(data.notes,"id").filter(n=>
+        /^[\w-]+$/.test(n.id) && typeof n.folder==="string" && n.folder.length<=400 &&
+        n.folder.split("/").length<=12 && n.folder.split("/").every(p=>p.trim() && !/^\.{1,2}$/.test(p.trim()) && !/[\\\x00-\x1f\x7f]/.test(p))
+      ).map(n=>({...n,section:"Notes",path:n.folder.split("/"),body:n.text,url:libNotesBase()+encodeURIComponent(n.id)}));
+      items=local.concat(notes);
+      status.textContent="";
+      filters(); update();
+    } catch (error) {
+      status.innerHTML='Notes unavailable. <button type="button">Retry</button>';
+      status.querySelector("button").onclick=loadNotes;
+    }
+  }
+  loadNotes();
+}
+
 function renderWriting(category) {
+  if (!category) return renderAllWriting();
   // Inside a category, only its own posts.
   // Newest first by the date you gave each post, however they were saved or imported.
   const everything = newestFirst(livePosts());
@@ -2690,6 +2853,10 @@ function renderWriting(category) {
 
   update();
 
+  writingExtras(source, category, heading);
+}
+
+function writingExtras(source, category, heading) {
   // A small map of how the posts link to each other.
   const canvas = document.getElementById("w-graph");
 
