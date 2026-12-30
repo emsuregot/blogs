@@ -46,11 +46,13 @@ There is something particularly interesting about using older digital cameras to
 
 I intend to use this camera to document ordinary moments, places, people and everyday surroundings. Over time, I will update this note with photographs, observations and my experience of using the camera.
 
+I am now thinking of writing one weekly blog from 2027, I hope this works.
+
 My total collection. 
 ![IMG_2039](https://jeffnet.blog/images/12/2026/panasonic-lumix-dms-ls5/img-2039.jpg)
 *samsung SMXC10 and Panasonic DMC-LS5*
 
-Here are few of the [[ph]] I have clicked with it. 
+Here are few of the [[9d8yzd5q|Photos.]] I have clicked with it. 
 
 ![panasonic lumix dms-ls5](https://jeffnet.blog/images/12/2026/panasonic-lumix-dms-ls5/panasonic-lumix-dms-ls5.png)
     `
