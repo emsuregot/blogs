@@ -22,22 +22,6 @@
 
 const posts = [
   {
-    slug: "compatibility-test",
-    title: "Compatibility Test",
-    date: "2026-12-30",
-    time: "08:04",
-    body: `
-# Compatibility Test
-
-This is a temporary test for JEFFNET Publisher v1.5.2.
-Bro this is edited on obsidian
-
-> [!NOTE]
-> This callout tests the Group 5 compatibility gate.
-    `
-  },
-
-  {
     slug: "jeffnet-test",
     title: "JEFFNET-Test",
     date: "2026-12-29",
