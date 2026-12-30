@@ -22,21 +22,6 @@
 
 const posts = [
   {
-    slug: "fake-place",
-    title: "fake place",
-    date: "2026-12-30",
-    type: "blog",
-    time: "12:15",
-    template: "blog",
-    body: `
-Hello check 
-I am [[itymj6x7|Test note]]
-yes. 
-![my924q4c-drinking-energy](https://jeffnet.blog/images/12/2026/fake-place/my924q4c-drinking-energy.gif)
-    `
-  },
-
-  {
     slug: "panasonic-lumix-dms-ls5",
     title: "Panasonic Lumix DMS-LS5",
     date: "2026-12-30",
