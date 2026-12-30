@@ -1,5 +1,17 @@
 [
  {
+  "date": "2026-12-30T09:55:24+05:30",
+  "message": "Group 5 - Extended Obsidian syntax and media support"
+ },
+ {
+  "date": "2026-12-30T09:55:21+05:30",
+  "message": "Group 1 - Publishing safety"
+ },
+ {
+  "date": "2026-12-29T18:57:33Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-30T00:27:16+05:30",
   "message": "Save drafts (encrypted)"
  },
@@ -1185,18 +1197,6 @@
  },
  {
   "date": "2026-12-24T04:56:10Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-24T10:04:42+05:30",
-  "message": "deleted cube.editor"
- },
- {
-  "date": "2026-12-22T07:22:03+05:30",
-  "message": "Merge branch 'main' of https://github.com/emsuregot/blogs"
- },
- {
-  "date": "2026-12-22T01:41:22Z",
   "message": "Update site data"
  }
 ]
