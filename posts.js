@@ -25,6 +25,7 @@ const posts = [
     slug: "panasonic-lumix-dms-ls5",
     title: "Panasonic Lumix DMS-LS5",
     date: "2026-12-30",
+    folder: "tech/camera",
     type: "photography",
     time: "11:50",
     template: "camera",
@@ -35,8 +36,8 @@ const posts = [
 
 The Panasonic Lumix DMC-LS5 is the latest addition to my collection of digital cameras. I acquired it for ₹800 in December 2026, approximately fifteen years after its original announcement. The camera has some fogging on its display, although I am yet to properly document its overall condition and photographic capabilities.
 
-![IMG_2065](https://jeffnet.blog/images/12/2026/panasonic-lumix-dms-ls5/img-2065.jpg)
-![IMG_2066-2](https://jeffnet.blog/images/12/2026/panasonic-lumix-dms-ls5/img-2066-2.jpg)
+![IMG_2065](https://jeffnet.blog/images/12/2026/panasonic-lumix-dms-ls5/img-2065-2.jpg)
+![IMG_2066-2](https://jeffnet.blog/images/12/2026/panasonic-lumix-dms-ls5/img-2066-2-2.jpg)
 ## about it.
 The LS5 was announced by Panasonic on 21 July 2011 as an affordable, entry-level digital camera. It belongs to a period when compact digital cameras were still common household objects, before smartphones largely replaced them as the primary means of documenting everyday life.
 
@@ -49,12 +50,12 @@ I intend to use this camera to document ordinary moments, places, people and eve
 I am now thinking of writing one weekly blog from 2027, I hope this works.
 
 My total collection. 
-![IMG_2039](https://jeffnet.blog/images/12/2026/panasonic-lumix-dms-ls5/img-2039.jpg)
+![IMG_2039](https://jeffnet.blog/images/12/2026/panasonic-lumix-dms-ls5/img-2039-2.jpg)
 *samsung SMXC10 and Panasonic DMC-LS5*
 
 Here are few of the [[9d8yzd5q|Photos.]] I have clicked with it. 
 
-![panasonic lumix dms-ls5](https://jeffnet.blog/images/12/2026/panasonic-lumix-dms-ls5/panasonic-lumix-dms-ls5.png)
+![panasonic lumix dms-ls5](https://jeffnet.blog/images/12/2026/panasonic-lumix-dms-ls5/panasonic-lumix-dms-ls5-2.png)
     `
   },
 
