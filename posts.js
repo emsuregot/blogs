@@ -30,7 +30,7 @@ const posts = [
     time: "11:50",
     template: "camera",
     props: {"brand":"Panasonic","model":"DMS-LS5","year":2011,"acquired":"2026-12-23","working":true},
-    tags: ["cameras","collection"],
+    tags: ["camera","collection"],
     body: `
 ## the buying.
 
