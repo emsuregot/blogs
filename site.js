@@ -2612,7 +2612,8 @@ function renderWriting(category) {
     .filter(post => !category || writingCategoryOf(post) === category.slug));
   const labels = new Map(contentTypeList().map(t => [t.key, t.label]));
   const local = postsHere.map(p => ({
-    ...p, section: labels.get(p.type) || labels.get(typeFromCategory(p.category)) || "Blogs",
+    // Group by publication source. Editorial labels remain searchable within that tree.
+    ...p, section: "Blogs", searchType: labels.get(p.type) || labels.get(typeFromCategory(p.category)) || "",
     path: libParts(p.folder), url: siteRoot + "posts/" + encodeURIComponent(p.slug) + ".html"
   }));
   if (!category) for (const p of allPublicRecords(projects, "name")) {
@@ -2645,7 +2646,7 @@ function renderWriting(category) {
   const results = find(".ja-results"), status = find(".ja-status"), facets = find(".ja-facets");
   let items = local, tag = "", year = "", collapsed = false;
   const exceptions = new Set();
-  const order = ["Blogs", "Notes", "Reviews", "Articles", "Projects", ...labels.values()];
+  const order = ["Blogs", "Notes", "Projects"];
   function filters() {
     const tags = new Map(), years = new Map();
     for (const item of items) {
@@ -2680,7 +2681,7 @@ function renderWriting(category) {
     const filtering = !!(q || tag || year);
     const matched = newestFirst(items.filter(i =>
       (!tag || tagList(i).includes(tag)) && (!year || String(i.date || "").startsWith(year)) &&
-      (!q || [i.title,i.section,i.path.join("/"),i.aliases,i.excerpt,i.body,i.tag,...tagList(i).map(t=>"#"+t)].join(" ").toLowerCase().includes(q))
+      (!q || [i.title,i.section,i.searchType,i.category,i.type,i.path.join("/"),i.aliases,i.excerpt,i.body,i.tag,...tagList(i).map(t=>"#"+t)].join(" ").toLowerCase().includes(q))
     ));
     find(".ja-total").textContent = (filtering ? matched.length+" of " : "")+items.length+(items.length===1?" piece":" pieces");
     fold.hidden = view.value !== "folders" || !matched.some(i => !category || i.path.length);
