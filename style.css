@@ -3874,3 +3874,15 @@ summary.jn-caption{cursor:pointer}
 .jn-all .ja-fold[hidden] { display:none; }
 .jn-all summary .ja-index { flex:none; color:var(--accent); font:400 .8rem/1.5 var(--font-mono); }
 @media(max-width:640px){ .jn-all .w-side { order:1; } }
+
+/* Writing category pages retain the original post rows and dates. */
+.ja-category .ja-results > details + .post-list { border-top:1px solid var(--border); padding-top:1.25rem; }
+.ja-category .ja-results details > .post-list { padding-top:.45rem; }
+.jn-all summary > span { min-width:0; }
+.jn-all summary .ja-index:hover { text-decoration:underline; }
+@media (max-width:640px) {
+  .ja-category .ja-results details > .post-list { padding-left:.35rem; }
+  .ja-category .post-row { grid-template-columns:minmax(0,1fr); }
+  .ja-category .post-row .pr-date, .ja-category .post-row .pr-excerpt,
+  .ja-category .post-row .pr-meta { grid-column:1; grid-row:auto; }
+}

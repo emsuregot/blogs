@@ -2597,28 +2597,40 @@ function allPublicRecords(rows, key) {
   return Array.from(unique.values()).filter(row => !excluded.has(row[key]));
 }
 
-function renderAllWriting() {
-  const postsHere = newestFirst(allPublicRecords(livePosts(), "slug"));
+// Keep explicit editorial categories. Folder-only imports need a default destination.
+function writingCategoryOf(post) {
+  const raw = String(post.category || "").trim();
+  if (raw && categoryFor(raw)) return raw;
+  const derived = typeFromCategory(raw) || post.type;
+  return categoryForType(derived) || "blogs";
+}
+
+function renderWriting(category) {
+  const heading = category ? category.title : "Writing";
+  const hint = category ? "Search posts and folders" : "Search all writing and projects";
+  const postsHere = newestFirst(allPublicRecords(livePosts(), "slug")
+    .filter(post => !category || writingCategoryOf(post) === category.slug));
   const labels = new Map(contentTypeList().map(t => [t.key, t.label]));
   const local = postsHere.map(p => ({
     ...p, section: labels.get(p.type) || labels.get(typeFromCategory(p.category)) || "Blogs",
     path: libParts(p.folder), url: siteRoot + "posts/" + encodeURIComponent(p.slug) + ".html"
   }));
-  for (const p of allPublicRecords(projects, "name")) {
+  if (!category) for (const p of allPublicRecords(projects, "name")) {
     local.push({ ...p, title: p.name, section: "Projects", path: libParts(p.folder),
       excerpt: p.description, tags: p.tags || [], project: true,
       url: /^https?:\/\//i.test(p.url || "") ? p.url : "#/projects" });
   }
   show(`
-    ${viewTitleHtml("writing", "Writing")}
-    <div class="w-layout jn-all">
+    ${viewTitleHtml(category ? "writing-" + category.slug : "writing", heading)}
+    ${category && category.intro ? '<div class="list-intro"><p>'+renderInline(category.intro)+'</p></div>' : ""}
+    <div class="w-layout jn-all${category ? " ja-category" : ""}">
       <div class="w-main">
-        <div class="filter"><input id="w-search" class="search-field" type="search" placeholder="Search all writing and projects" aria-label="Search all writing and projects" autocomplete="off"></div>
+        <div class="filter"><input id="w-search" class="search-field" type="search" placeholder="${hint}" aria-label="${hint}" autocomplete="off"></div>
         <div class="ja-tools"><span role="status" class="ja-total"></span>
           <select aria-label="View writing"><option value="folders">By folder</option><option value="newest">Newest first</option></select>
           <button type="button" class="ja-fold">Collapse all</button>
         </div>
-        <div class="ja-status" role="status">Loading notes…</div>
+        <div class="ja-status" role="status"></div>
         <div class="ja-results"></div>
       </div>
       <aside class="w-side" aria-label="Filters">
@@ -2626,7 +2638,7 @@ function renderAllWriting() {
         ${postsHere.length > 2 ? '<h2 class="w-label">post neighbourhood</h2><canvas id="w-graph" class="w-graph"></canvas>' : ""}
       </aside>
     </div>`);
-  writingExtras(postsHere, null, "Writing");
+  writingExtras(postsHere, category, heading);
   const root = app.querySelector(".jn-all");
   const find = selector => root.querySelector(selector);
   const search = find("#w-search"), view = find("select"), fold = find(".ja-fold");
@@ -2658,6 +2670,11 @@ function renderAllWriting() {
       (meta ? '<small>'+escapeHtml(meta)+'</small>' : "")+
       (item.project && item.description ? '<p>'+escapeHtml(item.description)+'</p>' : "")+'</li>';
   }
+  function rowsHtml(rows,flat) {
+    if (!rows.length) return "";
+    if (category) return '<ul class="post-list">'+rows.map(postItemHtml).join("")+'</ul>';
+    return '<ul>'+rows.map(i=>row(i,flat)).join("")+'</ul>';
+  }
   function update() {
     const q = search.value.trim().toLowerCase();
     const filtering = !!(q || tag || year);
@@ -2666,17 +2683,18 @@ function renderAllWriting() {
       (!q || [i.title,i.section,i.path.join("/"),i.aliases,i.excerpt,i.body,i.tag,...tagList(i).map(t=>"#"+t)].join(" ").toLowerCase().includes(q))
     ));
     find(".ja-total").textContent = (filtering ? matched.length+" of " : "")+items.length+(items.length===1?" piece":" pieces");
-    fold.hidden = !matched.length || view.value !== "folders";
+    fold.hidden = view.value !== "folders" || !matched.some(i => !category || i.path.length);
     fold.textContent = filtering || !collapsed ? "Collapse all" : "Expand all";
     if (!matched.length) { results.textContent = filtering ? "No matches." : "No published items yet."; return; }
     if (view.value === "newest") {
-      results.innerHTML = '<ul>'+matched.map(i=>row(i,true)).join("")+'</ul>';
+      results.innerHTML = rowsHtml(matched,true);
       return;
     }
-    const tree = new Map();
+    const tree = new Map(), loose = [];
     for (const item of matched) {
+      if (category && !item.path.length) { loose.push(item); continue; }
       let children = tree, node;
-      for (const name of [item.section,...item.path]) {
+      for (const name of (category ? item.path : [item.section,...item.path])) {
         if (!children.has(name)) children.set(name,{name,children:new Map(),rows:[],count:0});
         node = children.get(name);
         node.count++;
@@ -2685,16 +2703,19 @@ function renderAllWriting() {
       node.rows.push(item);
     }
     function branch(children, parents) {
-      return Array.from(children.values()).sort((a,b)=>parents.length ? a.name.localeCompare(b.name) : order.indexOf(a.name)-order.indexOf(b.name)).map(node=>{
+      return Array.from(children.values()).sort((a,b)=>category || parents.length ? a.name.localeCompare(b.name) : order.indexOf(a.name)-order.indexOf(b.name)).map(node=>{
         const parts = parents.concat(node.name), key = JSON.stringify(parts);
         const open = filtering || (collapsed === exceptions.has(key));
-        const index = parts[0] === "Notes" && parents.length
-          ? '<a class="ja-index" href="'+escapeHtml(libNotesBase()+"?folder="+encodeURIComponent(parts.slice(1).join("/")))+'" aria-label="Open '+escapeHtml(parts.slice(1).join("/"))+' folder index">Index ↗</a>' : "";
+        const path = category ? parts : parts.slice(1);
+        const url = !category && parts[0] === "Notes"
+          ? libNotesBase()+"?folder="+encodeURIComponent(path.join("/")) : libHref(path);
+        const index = path.length ? '<a class="ja-index" href="'+escapeHtml(url)+'" aria-label="Open '+escapeHtml(path.join("/"))+' folder index">Index ↗</a>' : "";
         return '<details data-path="'+escapeHtml(key)+'"'+(open?" open":"")+'><summary><span>'+escapeHtml(node.name)+'</span>'+index+'<small>'+node.count+'</small></summary>'+
-          branch(node.children,parts)+(node.rows.length ? '<ul>'+node.rows.map(i=>row(i,false)).join("")+'</ul>' : "")+'</details>';
+          branch(node.children,parts)+rowsHtml(node.rows,false)+'</details>';
       }).join("");
     }
-    results.innerHTML = branch(tree,[]);
+    results.innerHTML = branch(tree,[])+rowsHtml(loose,false);
+    fold.textContent = results.querySelector("details[open]") ? "Collapse all" : "Expand all";
   }
   results.addEventListener("toggle",e=>{
     const d=e.target;
@@ -2740,120 +2761,7 @@ function renderAllWriting() {
       status.querySelector("button").onclick=loadNotes;
     }
   }
-  loadNotes();
-}
-
-function renderWriting(category) {
-  if (!category) return renderAllWriting();
-  // Inside a category, only its own posts.
-  // Newest first by the date you gave each post, however they were saved or imported.
-  const everything = newestFirst(livePosts());
-  const source = category ? everything.filter(function (post) { return post.category === category.slug; }) : everything;
-
-  // Every tag used by a post, with how many posts use it. And the years, with how many posts each.
-  const tagCounts = {};
-  const yearCounts = {};
-
-  source.forEach(function (post) {
-    tagList(post).forEach(function (tag) {
-      tagCounts[tag] = (tagCounts[tag] || 0) + 1;
-    });
-
-    const year = String(post.date || "").slice(0, 4);
-
-    if (/^\d{4}$/.test(year)) { yearCounts[year] = (yearCounts[year] || 0) + 1; }
-  });
-
-  const tagNames = Object.keys(tagCounts).sort();
-  const yearNames = Object.keys(yearCounts).sort().reverse();
-
-  const tagBar = tagNames.length > 0
-    ? '<h2 class="w-label">tags</h2><div class="tag-filter" id="w-tags">' +
-        '<button type="button" data-tag="" class="is-active">all</button>' +
-        tagNames.map(function (name) {
-          return '<button type="button" data-tag="' + escapeHtml(name) + '">' + escapeHtml(name) + ' <i>' + tagCounts[name] + "</i></button>";
-        }).join("") +
-      "</div>"
-    : "";
-
-  const yearBar = yearNames.length > 1
-    ? '<h2 class="w-label">archives</h2><div class="tag-filter" id="w-years">' +
-        '<button type="button" data-year="" class="is-active">all</button>' +
-        yearNames.map(function (name) {
-          return '<button type="button" data-year="' + name + '">' + name + " <i>" + yearCounts[name] + "</i></button>";
-        }).join("") +
-      "</div>"
-    : "";
-
-  const heading = category ? category.title : "Writing";
-  const intro = category && category.intro ? '<div class="list-intro"><p>' + renderInline(category.intro) + "</p></div>" : "";
-
-  show(`
-    ${viewTitleHtml(category ? "writing-" + category.slug : "writing", heading)}
-    ${intro}
-
-    <div class="w-layout">
-      <div class="w-main">
-        <div class="filter">
-          <input id="w-search" class="search-field" type="search" placeholder="Search posts" aria-label="Search posts" autocomplete="off">
-        </div>
-
-        <ul class="post-list" id="w-list"></ul>
-        <p class="not-found" id="w-empty" hidden>No posts match.</p>
-      </div>
-      <aside class="w-side" aria-label="Filters">
-        ${tagBar}
-        ${yearBar}
-        ${source.length > 2 ? '<h2 class="w-label">neighbourhood</h2><canvas id="w-graph" class="w-graph"></canvas>' : ""}
-      </aside>
-    </div>
-  `);
-
-  const search = document.getElementById("w-search");
-  const list = document.getElementById("w-list");
-  const empty = document.getElementById("w-empty");
-  const tags = document.getElementById("w-tags");
-  const years = document.getElementById("w-years");
-
-  let query = "";
-  let activeTag = "";
-  let activeYear = "";
-
-  function update() {
-    const matches = filterPosts(source, query, activeTag).filter(function (post) {
-      return !activeYear || String(post.date || "").slice(0, 4) === activeYear;
-    });
-
-    list.innerHTML = matches.map(postItemHtml).join("");
-    empty.textContent = source.length === 0 ? "Nothing in here yet." : "No posts match.";
-    empty.hidden = matches.length > 0;
-  }
-
-  search.addEventListener("input", function () {
-    query = search.value;
-    update();
-  });
-
-  function choose(box, attribute, set) {
-    if (!box) { return; }
-
-    box.addEventListener("click", function (event) {
-      const button = event.target.closest("button");
-
-      if (!button || button.dataset[attribute] === undefined) { return; }
-
-      set(button.dataset[attribute]);
-      box.querySelectorAll("button").forEach(function (other) { other.classList.toggle("is-active", other === button); });
-      update();
-    });
-  }
-
-  choose(tags, "tag", function (value) { activeTag = value; });
-  choose(years, "year", function (value) { activeYear = value; });
-
-  update();
-
-  writingExtras(source, category, heading);
+  if (!category) loadNotes();
 }
 
 function writingExtras(source, category, heading) {
