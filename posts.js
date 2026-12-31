@@ -22,6 +22,52 @@
 
 const posts = [
   {
+    slug: "on-being-an-observer",
+    title: "On being an observer",
+    date: "2026-12-31",
+    folder: "sképseis",
+    maturity: "seedling",
+    time: "19:20",
+    template: "general",
+    tags: ["introspection","thoughts"],
+    body: `
+I want to share my thought from December, as its the last day of 2026.
+
+## Observation.
+As a human, I can only observe.
+
+I can observe the smoke from a cigarette, a soul existing without truly living, sadness and absence. I can observe the evening slowly turning into night and people gradually becoming memories. 
+
+But I cannot observe myself.
+
+## turtle and water.
+Once, I observed a little turtle on a beach, trying to reach the sea.
+The first wave came close to him. He ran towards it, but before he could reach it, the water had already withdrawn.
+The second wave never came close.
+The third came by, and he began running again, only to stop somewherealong the way.
+The fourth was a rather small wave, incapable of reaching him. Nevertheless, he moved a little further, taking a few small steps towards the sea. And then come the fifth wave.
+This time, he did not have to reach the sea. The sea reached him, carrying him away from the shore.
+I don't quite know why I found myself thinking so much about that little turtle. 
+## waves and human.
+Perhaps there was something familiar about his existence. The repeated attempts, the brief moments of hope, the disappointments, and the uncertainty of what would come next.
+We spend much of our lives moving towards something without knowing whether we will ever reach it. Sometimes, what we desire comes close enough for us to believe it is within our reach, only to disappear again. Sometimes, nothing comes at all. Yet, somehow, we continue taking those little steps.
+I wonder how many waves have already passed me by and how many are yet to come. I wonder whether the things I have failed to reach were ever meant to be reached at that particular moment.
+Perhaps I am somewhere between the fourth and the fifth wave, taking small steps towards something I cannot yet see.
+## what am I doing?
+It is strange how I could observe a little creature for a few moments and find within its existence something that I have struggled to understand about my own.
+Perhaps observing the world is, in some peculiar way, an attempt to observe ourselves. 
+
+I thought I was watching a turtle trying to reach the sea.
+Perhaps, for a moment, I was watching myself.
+
+Happy new year!
+
+![1](https://jeffnet.blog/images/12/2026/on-being-an-observer/1.jpg)
+*made this today, tried watercolour after long I will be making art in watercolour from now.*
+    `
+  },
+
+  {
     slug: "panasonic-lumix-dms-ls5",
     title: "Panasonic Lumix DMS-LS5",
     date: "2026-12-30",
