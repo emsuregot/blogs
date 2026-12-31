@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-31T20:55:38+05:30",
+  "message": "The photos will have albums now"
+ },
+ {
+  "date": "2026-12-31T14:06:05Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-31T19:35:52+05:30",
   "message": "Publish: Went to touch the grass"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-24T13:54:01Z",
   "message": "Update site data"
- },
- {
-  "date": "2026-12-24T19:23:48+05:30",
-  "message": "Add picture: images/2026-12/p1020017.jpg"
- },
- {
-  "date": "2026-12-24T19:23:43+05:30",
-  "message": "Add picture: images/2026-12/p1020015.jpg"
  }
 ]
