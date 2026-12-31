@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-31T19:30:31+05:30",
+  "message": "Publish: How I built my own blog."
+ },
+ {
+  "date": "2026-12-31T13:58:11Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-31T19:27:59+05:30",
   "message": "Publish: doomsday - damnday"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-24T19:23:32+05:30",
   "message": "Add picture: images/2026-12/p1020010.jpg"
- },
- {
-  "date": "2026-12-24T19:23:27+05:30",
-  "message": "Add picture: images/2026-12/p1020007.jpg"
- },
- {
-  "date": "2026-12-24T19:23:23+05:30",
-  "message": "Save drafts"
  }
 ]
