@@ -620,6 +620,8 @@ https://youtu.be/XOVRO0t7CjI?si=y-rska_3o4P-h_qW
     title: "How I built my own blog.",
     date: "2026-12-03",
     category: "blogs",
+    folder: "Ephemeris",
+    updated: "2026-12-31",
     time: "09:45",
     cover: "https://ik.imagekit.io/rhs5tvh3k/thumbnail%20how%20imade%20my%20web(1).png",
     excerpt: "Plain HTML, CSS and JavaScript. No framework, no database. Here is how jeffnet came together, and what broke on the way.",
