@@ -3446,7 +3446,25 @@ function prettyAlbumName(text) {
   return clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : "Other";
 }
 
-function photoAlbumOf(photo) {
+// Older uploads only recorded the month. Preserve the original associations
+// from the post pages even if another post later embeds the same URL.
+const legacyAlbumOwners = new Map([
+  ...["02","03","05","07","09","10","13","15","17"].map(n =>
+    ["2026-12/p10200" + n + ".jpg", "doomsday-damnday"]),
+  ["2026-12/image-mx9zo5jj.png", "radiohead-and-cigarettes"],
+  ["2026-12/image-mxj3i1kt.png", "yasb-config-updated"],
+  ["2026-12/screenshot-2026-12-11-194957.png", "yasb-config-updated"]
+]);
+
+function albumTitles() {
+  const titles = new Map([["yasb-config-updated", "yasb config - updated"]]);
+  for (const post of livePosts()) {
+    if (post.title && post.slug) titles.set(post.slug, post.title);
+  }
+  return titles;
+}
+
+function photoAlbumOf(photo, titles = albumTitles()) {
   if (photo.album) {
     const title = String(photo.album).trim();
 
@@ -3454,33 +3472,29 @@ function photoAlbumOf(photo) {
   }
 
   let dir = "";
-
+  let relative = "";
   try {
-    const path = decodeURIComponent(String(photo.url)).split("?")[0];
-    const folder = typeof autoPhotoSettings === "function" && autoPhotoSettings() ? autoPhotoSettings().folder : "images";
+    const path = "/" + decodeURIComponent(new URL(photo.url, document.baseURI).pathname).replace(/^\/+/, "");
+    const folder = autoPhotoSettings()?.folder || "images";
     const at = path.indexOf("/" + folder + "/");
-
     if (at !== -1) {
-      dir = path.slice(at + folder.length + 2).split("/").slice(0, -1).join("/");
+      relative = path.slice(at + folder.length + 2);
+      dir = relative.split("/").slice(0, -1).join("/");
     }
   } catch (error) {
-    dir = "";
+    return { key: "other", title: "Other", sub: "" };
   }
 
-  let match = dir.match(/^(\d{2})\/(\d{4})\/(.+)$/);
-
-  if (match) {
-    return { key: slugify(match[3]) || "other", title: prettyAlbumName(match[3].split("/").pop()), sub: MONTH_NAMES[Number(match[1]) - 1] + " " + match[2] };
-  }
-
-  match = dir.match(/^(\d{4})-(\d{2})(?:\/(.+))?$/);
-
-  if (match) {
-    const month = MONTH_NAMES[Number(match[2]) - 1] + " " + match[1];
-
-    return match[3]
-      ? { key: slugify(match[3]) || "other", title: prettyAlbumName(match[3].split("/").pop()), sub: month }
-      : { key: "month-" + match[1] + "-" + match[2], title: month, sub: "" };
+  const current = dir.match(/^(\d{2})\/(\d{4})(?:\/(.+))?$/);
+  const old = dir.match(/^(\d{4})-(\d{2})(?:\/(.+))?$/);
+  if (current || old) {
+    const owner = (current || old)[3] || legacyAlbumOwners.get(relative);
+    if (!owner || owner === "no-post") return { key: "other", title: "Other", sub: "" };
+    const key = slugify(owner) || "other";
+    const month = current ? current[1] : old[2];
+    const year = current ? current[2] : old[1];
+    return { key, title: titles.get(key) || prettyAlbumName(owner.split("/").pop()),
+      sub: MONTH_NAMES[Number(month) - 1] + " " + year };
   }
 
   if (dir) {
@@ -3492,11 +3506,12 @@ function photoAlbumOf(photo) {
 
 // All albums, in the order their first picture appears (newest first), "Other" last.
 function photoAlbums() {
-  const byKey = {};
+  const titles = albumTitles();
+  const byKey = Object.create(null);
   const order = [];
 
   photoList().forEach(function (photo, index) {
-    const info = photoAlbumOf(photo);
+    const info = photoAlbumOf(photo, titles);
 
     if (!byKey[info.key]) {
       byKey[info.key] = { key: info.key, title: info.title, sub: info.sub, photos: [] };
