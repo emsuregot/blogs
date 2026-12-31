@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-31T19:24:09+05:30",
+  "message": "Publish: Losing the Art of Reading"
+ },
+ {
+  "date": "2026-12-31T13:51:26Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-31T19:21:17+05:30",
   "message": "Publish: On being an observer"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-24T19:23:17+05:30",
   "message": "Add picture: images/2026-12/p1020003.jpg"
- },
- {
-  "date": "2026-12-24T19:23:10+05:30",
-  "message": "Add picture: images/2026-12/p1020002.jpg"
- },
- {
-  "date": "2026-12-24T13:53:08Z",
-  "message": "Update site data"
  }
 ]
