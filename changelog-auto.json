@@ -1,5 +1,13 @@
 [
  {
+  "date": "2026-12-31T19:27:59+05:30",
+  "message": "Publish: doomsday - damnday"
+ },
+ {
+  "date": "2026-12-31T13:54:19Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-31T19:24:09+05:30",
   "message": "Publish: Losing the Art of Reading"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-24T19:23:23+05:30",
   "message": "Save drafts"
- },
- {
-  "date": "2026-12-24T19:23:22+05:30",
-  "message": "Add picture: images/2026-12/p1020005.jpg"
- },
- {
-  "date": "2026-12-24T19:23:17+05:30",
-  "message": "Add picture: images/2026-12/p1020003.jpg"
  }
 ]
