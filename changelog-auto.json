@@ -1,5 +1,13 @@
 [
  {
+  "date": "2027-01-02T00:21:13+05:30",
+  "message": "added interactive banners"
+ },
+ {
+  "date": "2027-01-01T18:37:37Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2027-01-02T00:07:26+05:30",
   "message": "cursors"
  },
@@ -1190,13 +1198,5 @@
  {
   "date": "2026-12-25T10:39:51+05:30",
   "message": "Publish: Building my own productivity sphere."
- },
- {
-  "date": "2026-12-25T10:39:50+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-25T05:07:56Z",
-  "message": "Update site data"
  }
 ]
