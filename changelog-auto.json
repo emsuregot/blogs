@@ -1,5 +1,17 @@
 [
  {
+  "date": "2027-01-01T22:24:09+05:30",
+  "message": "fonts and spacings"
+ },
+ {
+  "date": "2027-01-01T16:07:01Z",
+  "message": "Refresh public reader assets"
+ },
+ {
+  "date": "2027-01-01T16:06:45Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2027-01-01T21:36:33+05:30",
   "message": "Publish: Favourite Photos from 2026"
  },
@@ -1186,17 +1198,5 @@
  {
   "date": "2026-12-25T10:35:11+05:30",
   "message": "Update feed"
- },
- {
-  "date": "2026-12-25T10:35:08+05:30",
-  "message": "Update posts list"
- },
- {
-  "date": "2026-12-25T10:35:06+05:30",
-  "message": "Publish: Building my own productivity sphere."
- },
- {
-  "date": "2026-12-25T10:35:05+05:30",
-  "message": "Save drafts"
  }
 ]
