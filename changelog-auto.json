@@ -1,5 +1,13 @@
 [
  {
+  "date": "2027-01-01T12:34:57+05:30",
+  "message": "Navigation and command palette is built"
+ },
+ {
+  "date": "2026-12-31T15:26:10Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2026-12-31T20:55:38+05:30",
   "message": "The photos will have albums now"
  },
@@ -1189,14 +1197,6 @@
  },
  {
   "date": "2026-12-24T13:54:20Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-24T19:24:07+05:30",
-  "message": "Save drafts"
- },
- {
-  "date": "2026-12-24T13:54:01Z",
   "message": "Update site data"
  }
 ]
