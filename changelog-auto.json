@@ -1,5 +1,17 @@
 [
  {
+  "date": "2027-01-01T21:36:33+05:30",
+  "message": "Publish: Favourite Photos from 2026"
+ },
+ {
+  "date": "2027-01-01T14:49:33Z",
+  "message": "Update site data"
+ },
+ {
+  "date": "2027-01-01T14:49:27Z",
+  "message": "Refresh public reader assets"
+ },
+ {
   "date": "2027-01-01T20:19:03+05:30",
   "message": "Publish: On being an observer"
  },
@@ -1186,17 +1198,5 @@
  {
   "date": "2026-12-25T10:35:05+05:30",
   "message": "Save drafts"
- },
- {
-  "date": "2026-12-25T10:35:04+05:30",
-  "message": "Publish: Suffering from grades"
- },
- {
-  "date": "2026-12-25T10:35:02+05:30",
-  "message": "Publish: doomsday - damnday"
- },
- {
-  "date": "2026-12-25T05:05:01Z",
-  "message": "Update site data"
  }
 ]
