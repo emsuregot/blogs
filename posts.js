@@ -22,35 +22,6 @@
 
 const posts = [
   {
-    slug: "on-being-an-observer-2",
-    title: "On being an observer",
-    date: "2027-01-01",
-    folder: "sképseis",
-    maturity: "seedling",
-    time: "13:43",
-    template: "general",
-    tags: ["introspection","thoughts"],
-    body: `
-I want to share my thought from December as its the last day of 2026.
-![1](https://jeffnet.blog/images/01/2027/on-being-an-observer/1.jpg)
-### Tried watercolour for the first time lol..
----
-## Observation.
-As a human, I can only observe.
-
-I can observe the smoke from a cigarette, a soul existing without truly living, sadness and absence. I can observe the evening slowly turning into night and people gradually becoming memories. 
-
-But I cannot observe myself.
-
-Once, I observed a little turtle on a beach, trying to reach the sea.
-The first wave came close to him. He ran towards it, but before he could reach it, the water had already withdrawn.
-The second wave never came close.
-The third came by, and he began running again, only to stop somewherealong the way.
-The fourth was a rather small wave, incapable
-    `
-  },
-
-  {
     slug: "on-being-an-observer",
     title: "On being an observer",
     date: "2026-12-31",
@@ -92,7 +63,7 @@ Perhaps, for a moment, I was watching myself.
 
 Happy new year!
 
-![1](https://jeffnet.blog/images/01/2027/on-being-an-observer/1.jpg)
+![1](https://jeffnet.blog/images/01/2027/on-being-an-observer/1-2.jpg)
 *made this today, tried watercolour after long I will be making art in watercolour from now.*
 
 updated: \`01.01.27\`
