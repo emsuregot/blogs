@@ -778,7 +778,7 @@ window.jeffnetOpenEditor = function jeffnetOpenEditor() {
     draftBox.checked = Boolean(post.draft);
     if (postPanel) { postPanel.draw(); }
     if (Object.keys(folders).length) { document.getElementById("e-folders").innerHTML = Object.keys(folders).sort().map(function (name) { return '<option value="' + escapeHtml(name) + '"></option>'; }).join(""); }
-    document.getElementById("e-revision").textContent = post.date ? "Created " + formatDate(post.date) + (post.updated && post.updated !== post.date ? " \u00b7 revised " + formatDate(post.updated) : "") : "";
+    document.getElementById("e-revision").textContent = post.date ? "Created " + formatDate(post.date) + (post.updated ? " \u00b7 revised " + formatDate(post.updated) : "") : "";
     body.value = post.body;
 
     if (themePanel) { themePanel.load(post); }
@@ -810,10 +810,6 @@ window.jeffnetOpenEditor = function jeffnetOpenEditor() {
 
     // Changing a published piece records the day of the change as its revision date.
     if (!post.slug) { post.linkName = document.getElementById("e-linkname").value.trim(); }
-
-    if (!post.draft && post.date && post.slug && isLive(post)) {
-      post.updated = todayLocal() > post.date ? todayLocal() : "";
-    }
 
     post.draft = draftBox.checked;
     post.body = body.value;
@@ -944,7 +940,10 @@ window.jeffnetOpenEditor = function jeffnetOpenEditor() {
         loadFields();
       }
 
-      state.posts.forEach(function (post) { if (isUsed(post) && !post.draft) { stampForPublish(post, post.live || livePost(post)); } });
+      state.posts.forEach(function (post) { if (isUsed(post) && !post.draft) { const published = post.live || livePost(post);
+        stampForPublish(post, published);
+        if (published && post.dirty && post.base && postPrint(post) !== post.base) post.updated = todayLocal();
+       } });
       assignSlugs(state.posts);
       saveState();
       showAddress();
@@ -990,7 +989,10 @@ window.jeffnetOpenEditor = function jeffnetOpenEditor() {
       return;
     }
 
-    state.posts.forEach(function (post) { if (isUsed(post) && !post.draft) { stampForPublish(post, post.live || livePost(post)); } });
+    state.posts.forEach(function (post) { if (isUsed(post) && !post.draft) { const published = post.live || livePost(post);
+        stampForPublish(post, published);
+        if (published && post.dirty && post.base && postPrint(post) !== post.base) post.updated = todayLocal();
+       } });
     assignSlugs(state.posts);
     saveState();
     showAddress();
@@ -1607,7 +1609,7 @@ window.jeffnetOpenEditor = function jeffnetOpenEditor() {
           next.tags = tagsNow.join(", ");
         }
 
-        if (next.date && next.date < todayLocal()) { next.updated = todayLocal(); }
+        if (noteSerialize(next) !== noteSerialize(note)) next.updated = todayLocal();
 
         msg.textContent = "Saving " + (done + 1) + " of " + list.length + "\u2026";
 

@@ -1220,7 +1220,7 @@ function buildPostCode(post) {
     lines.push("    maturity: " + JSON.stringify(post.maturity) + ",");
   }
 
-  if (post.updated && post.updated !== post.date) {
+  if (post.updated) {
     lines.push("    updated: " + JSON.stringify(post.updated) + ",");
   }
 
@@ -4406,7 +4406,7 @@ function noteParse(text) {
 function noteSerialize(note) {
   const head = ["title: " + JSON.stringify(note.title || "Untitled"), "date: " + note.date];
 
-  if (note.updated && note.updated !== note.date) { head.push("updated: " + note.updated); }
+  if (note.updated) { head.push("updated: " + note.updated); }
   if (noteList(note.tags).length) { head.push("tags: [" + noteList(note.tags).map(function (tag) { return JSON.stringify(tag); }).join(", ") + "]"); }
   if (noteList(note.aliases).length) { head.push("aliases: [" + noteList(note.aliases).map(function (tag) { return JSON.stringify(tag); }).join(", ") + "]"); }
   if (note.folder) { head.push("folder: " + JSON.stringify(note.folder)); }
@@ -5686,6 +5686,7 @@ async function publishNotes(settings, store, report) {
 
     item.body = normalizeNoteLinks(item.body);
 
+    if (before) { item.updated = before.updated || ""; if (noteSerialize(itemNote(item)) !== noteSerialize(before)) item.updated = todayLocal(); }
     const note = itemNote(item);
 
     await putNote(note, (item.sha ? "Note (edit): " : "Note: ") + note.title);
