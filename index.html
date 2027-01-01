@@ -23,10 +23,10 @@
 
   <script>
     (function () {
-      var version = Math.floor(Date.now() / 60000);
+      var version = Math.floor(Date.now() / 86400000);
 
       ["style.css", "extras.css", "pages.css", "media.css"].forEach(function (file) {
-        document.write('<link rel="stylesheet" href="' + file + '?v=' + version + '">');
+        document.write('<link rel="stylesheet" href="' + file + '?v=' + (/^(posts|content|media|pages)\.js$/.test(file) ? Math.floor(Date.now()/60000) : version) + '">');
       });
     })();
   </script>
@@ -38,10 +38,10 @@
 
   <script>
     (function () {
-      var version = Math.floor(Date.now() / 60000);
+      var version = Math.floor(Date.now() / 86400000);
 
       ["content.js", "posts.js", "common.js", "pages.js", "media.js", "site.js"].forEach(function (file) {
-        document.write('<script src="' + file + '?v=' + version + '"><\/script>');
+        document.write('<script src="' + file + '?v=' + (/^(posts|content|media|pages)\.js$/.test(file) ? Math.floor(Date.now()/60000) : version) + '"><\/script>');
       });
     })();
   </script>
