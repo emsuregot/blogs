@@ -22,6 +22,53 @@
 
 const posts = [
   {
+    slug: "favourite-photos-from-2026",
+    title: "Favourite Photos from 2026",
+    date: "2027-01-01",
+    maturity: "seedling",
+    time: "21:35",
+    template: "general",
+    tags: ["camera","photography","personal"],
+    body: `
+I went to a trip with my family here nearby states. 
+I documented the full trip, and also shot few cool photos.
+---
+
+![instagramArtboard-13](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-13.jpg)
+
+
+![instagramArtboard-1](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-1.jpg)
+
+![instagramArtboard-2](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-2.jpg)
+
+![instagramArtboard-3](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-3.jpg)
+
+![instagramArtboard-4](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-4.jpg)
+
+![instagramArtboard-5](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-5.jpg)
+
+![instagramArtboard-6](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-6.jpg)
+
+![instagramArtboard-7](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-7.jpg)
+
+![instagramArtboard-8](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-8.jpg)
+
+![instagramArtboard-9](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-9.jpg)
+
+![instagramArtboard-10](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-10.jpg)
+
+![instagramArtboard-11](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-11.jpg)
+
+![instagramArtboard-12](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-12.jpg)
+
+---
+Here is the documented video.
+
+![](https://youtu.be/MGQVTW2zeIM?si=FJX39foxrNxi-WlM)
+    `
+  },
+
+  {
     slug: "on-being-an-observer",
     title: "On being an observer",
     date: "2026-12-31",
