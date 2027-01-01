@@ -1,5 +1,13 @@
 [
  {
+  "date": "2027-01-01T18:31:28+05:30",
+  "message": "Appearance and Performance optimisation"
+ },
+ {
+  "date": "2027-01-01T08:41:22Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2027-01-01T14:11:11+05:30",
   "message": "improved graph and connections by adding discovery"
  },
@@ -1189,14 +1197,6 @@
  },
  {
   "date": "2026-12-25T04:47:32Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-25T10:17:19+05:30",
-  "message": "Rename IMG_2005.HEIC to IMG_2005.jpg"
- },
- {
-  "date": "2026-12-25T02:52:47Z",
   "message": "Update site data"
  }
 ]
