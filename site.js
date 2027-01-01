@@ -9646,7 +9646,7 @@ function gardenList(items, extra) {
 }
 
 function renderGarden() {
-  show('<h1 class="view-title">Garden</h1><div class="fl-intro"><p>The state of everything published here, worked out from the posts and notes themselves. <a href="#" data-kbar>Search</a> with Ctrl K.</p></div><div id="fl-body"><p class="muted">Loading…</p></div>');
+  show('<h1 class="view-title">Garden</h1><div class="fl-intro"><p>The state of everything published here, worked out from the posts and notes themselves.</p></div><div id="fl-body"><p class="muted">Loading…</p></div>');
   setTitle("Garden");
 
   libraryLoad().then(function (items) {
