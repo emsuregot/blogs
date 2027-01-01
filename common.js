@@ -1985,6 +1985,7 @@ function createGraph(options) {
     shown.forEach(function (node) { keys[node.key] = true; });
     shownEdges = edges.filter(function (edge) { return keys[edge.a.key] && keys[edge.b.key]; });
     heat = Math.max(heat, 0.5);
+    wake();
 
     const loose = nodes.filter(function (node) { return node.degree === 0; }).length;
 
@@ -2009,6 +2010,8 @@ function createGraph(options) {
     });
 
     edges = data.edges;
+    hover = drag = pan = null;
+    canvas.removeAttribute("title");
     fitted = Boolean(Object.keys(old).length);
     heat = 1;
     refilter();
@@ -2109,15 +2112,16 @@ function createGraph(options) {
   }
 
   function colors() {
-    const css = getComputedStyle(document.documentElement);
-    const dark = document.documentElement.getAttribute("data-theme") === "dark";
+    const css = getComputedStyle(canvas);
+    const dark = document.documentElement.getAttribute("data-theme")==="dark" || (!document.documentElement.hasAttribute("data-theme") && systemTheme.matches);
 
     return {
       text: css.getPropertyValue("--text").trim() || "#222",
       muted: css.getPropertyValue("--muted").trim() || "#777",
       line: css.getPropertyValue("--border").trim() || "#ddd",
       bg: css.getPropertyValue("--bg").trim() || "#fff",
-      note: dark ? "#8fa8ff" : "#4f6df0",
+      note: css.getPropertyValue("--accent").trim() || (dark ? "#8fa58b" : "#526d50"),
+      pointer: css.getPropertyValue("--p1-focus").trim() || (dark ? "#e3b56d" : "#b98434"),
       post: css.getPropertyValue("--text").trim() || "#222"
     };
   }
@@ -2169,8 +2173,8 @@ function createGraph(options) {
     shownEdges.forEach(function (edge) {
       const lit = focus && focus[edge.a.key] && focus[edge.b.key] && (edge.a === hover || edge.b === hover);
 
-      ctx.globalAlpha = focus ? (lit ? 1 : 0.08) : 0.5;
-      ctx.strokeStyle = lit ? c.text : c.muted;
+      ctx.globalAlpha = focus ? (lit ? 0.94 : 0.08) : 0.36;
+      ctx.strokeStyle = lit ? c.note : c.muted;
       ctx.lineWidth = (lit ? 1.6 : 1) * (edge.w ? Math.min(3, 0.6 + edge.w) : 1) / view.k;
       ctx.setLineDash(edge.dashed ? [4 / view.k, 4 / view.k] : []);
       ctx.beginPath();
@@ -2191,7 +2195,7 @@ function createGraph(options) {
           const tipY = to.y - Math.sin(ang) * (radius(to) + 2);
           const s = 5 / Math.sqrt(view.k);
 
-          ctx.fillStyle = lit ? c.text : c.muted;
+          ctx.fillStyle = lit ? c.note : c.muted;
           ctx.beginPath();
           ctx.moveTo(tipX, tipY);
           ctx.lineTo(tipX - Math.cos(ang - 0.45) * s * 1.6, tipY - Math.sin(ang - 0.45) * s * 1.6);
@@ -2202,7 +2206,7 @@ function createGraph(options) {
       }
     });
 
-    ctx.font = (12 / view.k) + "px Georgia, serif";
+    const labels=[];
     ctx.textAlign = "center";
 
     shown.forEach(function (node) {
@@ -2222,21 +2226,50 @@ function createGraph(options) {
 
       ctx.fill();
 
-      if (node.current) {
-        ctx.strokeStyle = c.text;
+      if (node.current || node.kind==="here" || node===hover) {
+        ctx.strokeStyle = c.pointer;
         ctx.lineWidth = 1.5 / view.k;
         ctx.beginPath();
         ctx.arc(node.x, node.y, r + 4, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      if (match || node === hover || (focus && focus[node.key]) || (view.k > (shown.length > 300 ? 1.6 : 0.7) && !dim)) {
-        ctx.fillStyle = c.text;
-        ctx.fillText(node.label.length > 28 ? node.label.slice(0, 27) + "…" : node.label, node.x, node.y + r + 14 / view.k);
+      if(match || node===hover || node.current || node.kind==="here" || (focus && focus[node.key]) ||
+          (view.k>(shown.length>300?1.6:0.7) && !dim)){
+        const priority=node===hover?0:match?1:(node.current||node.kind==="here")?2:3;
+        labels.push({node,r,priority,alpha:ctx.globalAlpha});
       }
     });
 
+    // Place the hovered label first, then reserve ink for the current page.
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    ctx.font='12px Inter, system-ui, sans-serif';
+    const used=[];
+    const maxLabels=Math.min(110,Math.ceil(w*h/1400));
+    const blocks=shown.length<=160?shown.map(n=>({x:n.x*view.k+view.x,y:n.y*view.k+view.y,r:radius(n)*view.k+2})):[];
+    for(const {node,r,priority,alpha} of labels.sort((a,b)=>a.priority-b.priority)){
+      if(used.length>=maxLabels)break;
+      const x=node.x*view.k+view.x,y=node.y*view.k+view.y;
+      if(x<0||x>w||y<0||y>h)continue;
+      let text=String(node.label||'').slice(0,60);
+      const limit=Math.max(20,Math.min(w-20,priority===0?310:170));
+      while(text.length>1&&ctx.measureText(text+'…').width>limit)text=text.slice(0,-1);
+      if(text!==node.label)text+='…';
+      const half=ctx.measureText(text).width/2+3;
+      const cx=Math.max(half+3,Math.min(x,w-half-3));
+      const delta=r*view.k+13+(node.current?4:0);
+      for(const cy of [y+delta,y-delta]){
+        if(cy<9||cy>h-9)continue;
+        if(used.some(b=>Math.abs(cx-b.x)<half+b.half+3&&Math.abs(cy-b.y)<17))continue;
+        if(priority>0&&blocks.some(b=>Math.abs(cx-b.x)<half+b.r&&Math.abs(cy-b.y)<7+b.r))continue;
+        ctx.globalAlpha=alpha;
+        ctx.lineJoin='round';ctx.strokeStyle=c.bg;ctx.lineWidth=3;
+        ctx.strokeText(text,cx,cy+4);ctx.fillStyle=c.text;ctx.fillText(text,cx,cy+4);
+        used.push({x:cx,y:cy,half});break;
+      }
+    }
     ctx.globalAlpha = 1;
+
   }
 
   function point(event) {
@@ -2287,6 +2320,7 @@ function createGraph(options) {
       view.y = pan.vy + p.y - pan.y;
     } else {
       hover = nodeAt(p);
+      canvas.title = hover ? hover.label : "";
       canvas.style.cursor = hover ? "pointer" : "grab";
     }
   });
@@ -2300,7 +2334,7 @@ function createGraph(options) {
     pan = null;
   });
 
-  canvas.addEventListener("pointerleave", function () { hover = null; });
+  canvas.addEventListener("pointerleave", function () { hover = null; canvas.removeAttribute("title"); });
 
   // A finger that starts scrolling the page takes the pointer away: let go of whatever was held.
   canvas.addEventListener("pointercancel", function () { drag = null; pan = null; hover = null; });
@@ -2321,26 +2355,64 @@ function createGraph(options) {
     view.k = next;
   }, { passive: false });
 
-  if (options.search) options.search.addEventListener("input", function () { heat = Math.max(heat, 0.1); });
+  if (options.search) options.search.addEventListener("input", function () { heat = Math.max(heat, 0.1); wake(); });
   if (options.loose) options.loose.addEventListener("change", function () { refilter(); });
-  if (options.fit) options.fit.addEventListener("click", function () { fit(); });
+  if (options.fit) options.fit.addEventListener("click", function () { fit(); wake(); });
 
-  function frame() {
-    if (!canvas.isConnected) {
-      return;
-    }
-
-    if (canvas.offsetParent !== null) {
-      tick();
-      draw();
-    }
-
-    requestAnimationFrame(frame);
+  // A sleeping graph resumes when its data, geometry, input or theme changes.
+  let pending = 0, dead = false, visible = !('IntersectionObserver' in window);
+  const life = new AbortController();
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+  const watch = (node,type,fn) => node?.addEventListener(type,fn,{signal:life.signal});
+  function wake(){
+    if(!pending && visible && !document.hidden && !dead) pending=requestAnimationFrame(frame);
   }
+  function stop(){
+    if(pending) cancelAnimationFrame(pending);
+    pending=0;
+  }
+  function observerChange(){
+    if(!canvas.isConnected) dispose();
+    else wake();
+  }
+  const intersection = visible ? null : new IntersectionObserver(entries=>{
+    visible=entries[entries.length-1].isIntersecting;
+    if(visible) observerChange(); else stop();
+  });
+  intersection?.observe(canvas);
+  const sizing = new ResizeObserver(()=>{
+    if(canvas.clientWidth && canvas.clientHeight && (canvas.clientWidth!==width || canvas.clientHeight!==height)) fitted=false;
+    observerChange();
+  });
+  sizing.observe(canvas);
+  const changes = new MutationObserver(records=>{
+    if(!canvas.isConnected){dispose();return}
+    if(records.some(r=>r.type==='attributes'))wake();
+  });
+  changes.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class','style']});
+  changes.observe(document.body,{attributes:true,attributeFilter:['class','style']});
+  const host=canvas.closest('#app')||canvas.parentElement;
+  if(host)changes.observe(host,{childList:true,subtree:true});
+  function dispose(){
+    dead=true;stop();life.abort();intersection?.disconnect();sizing.disconnect();changes.disconnect();
+  }
+  for(const event of ['pointerdown','pointermove','pointerup','pointercancel','pointerleave','wheel'])watch(canvas,event,wake);
+  watch(window,'resize',wake);
+  watch(document,'visibilitychange',()=>{if(document.hidden)stop();else observerChange()});
+  watch(document.fonts,'loadingdone',wake);
+  watch(reduced,'change',wake);watch(systemTheme,'change',wake);
+  function frame(){
+    pending=0;
+    if(!canvas.isConnected){dispose();return}
+    if(!visible||document.hidden||!canvas.clientWidth||!canvas.clientHeight)return;
+    if(!reduced.matches)tick();
+    draw();
+    if(!reduced.matches && heat>=0.01 && shown.length)wake();
+  }
+  wake();
 
-  requestAnimationFrame(frame);
-
-  return { setData: setData, physics: phys, reheat: function () { heat = Math.max(heat, 0.8); }, refit: function () { fitted = false; }, fit: fit, zoom: function (f) { view.x = width / 2 - (width / 2 - view.x) * Math.min(4, Math.max(0.15, view.k * f)) / view.k; view.y = height / 2 - (height / 2 - view.y) * Math.min(4, Math.max(0.15, view.k * f)) / view.k; view.k = Math.min(4, Math.max(0.15, view.k * f)); } };
+  return { setData: setData, physics: phys, dispose: dispose, reheat: function () { heat = Math.max(heat, 0.8); wake(); }, refit: function () { fitted = false; wake(); }, fit: function(){ fit(); wake(); }, zoom: function (f) { wake(); view.x = width / 2 - (width / 2 - view.x) * Math.min(4, Math.max(0.15, view.k * f)) / view.k; view.y = height / 2 - (height / 2 - view.y) * Math.min(4, Math.max(0.15, view.k * f)) / view.k; view.k = Math.min(4, Math.max(0.15, view.k * f)); } };
 }
 
 
@@ -5372,16 +5444,16 @@ body.jr-drag iframe{pointer-events:none}
 /* JEFFNET P0. The same sheet is embedded in each public reader. */
 body.jr-reading {
  --p0-serif:"Newsreader",Georgia,"Noto Serif",serif;
- --p0-sans:Inter,system-ui,sans-serif;
+ --p0-sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
  --p0-mono:"IBM Plex Mono",ui-monospace,monospace;
  --p0-xs:4px;--p0-sm:8px;--p0-md:16px;--p0-lg:24px;--p0-xl:32px;
  --p0-fast:120ms;--p0-normal:200ms;--p0-slow:300ms;--p0-ease:cubic-bezier(.2,.8,.2,1);
  --p0-pad:var(--p0-xl);--p0-width:720px;--p0-title:48px;
- --p0-size:16px;--p0-leading:1.6;--p0-stack:25.6px;
+ --p0-size:1.1rem;--p0-leading:1.7;--p0-stack:1.87rem;
  --p0-frame:var(--p0-width);
 }
 body.jr-reading.jr-custom{
- --p0-size:var(--jr-size,16px);--p0-leading:var(--jr-spacing,1.6);
+ --p0-size:var(--jr-size,1.1rem);--p0-leading:var(--jr-spacing,1.7);
  --p0-frame:calc(var(--jr-width,654px) + 66px)
 }
 @media screen {
@@ -5485,13 +5557,13 @@ body.jr-reading.jr-clean .jh-bar .jh-trail{visibility:hidden}
 /* Keep the user's line breaks, poetry layout, font-size slider and folding. */
 body.jr-reading .jh-page>:is(p:not(.meta,.crumbs,.aside,.linkrow),ul,ol,blockquote),
 body.jr-reading .jh-page>:is(ul,ol) li{
- font:400 var(--p0-size)/var(--p0-leading) var(--p0-sans);letter-spacing:normal;word-spacing:normal
+ font:400 var(--p0-size)/var(--p0-leading) var(--p0-sans);letter-spacing:var(--p2-track);word-spacing:normal
 }
 body.jr-reading .jh-page>:is(p:not(.meta,.crumbs,.aside,.linkrow),ul,ol){margin-block:var(--p0-md)}
 body.jr-reading .jh-page>:is(ul,ol){padding-inline-start:1.65em}
 body.jr-reading .jh-page li>:is(ol,ul){margin-block:var(--p0-xs);padding-inline-start:1.4em}
 body.jr-reading .jh-page li+li{margin-top:var(--p0-xs)}
-body.jr-reading .jh-page[data-jw=poetry]>p:not(.meta,.crumbs){font-family:var(--p0-serif);margin-block:1.65em;text-align:start}
+body.jr-reading .jh-page[data-jw=poetry]>p:not(.meta,.crumbs){font-family:var(--p0-sans);margin-block:1.65em;text-align:start}
 @media(min-width:801px){
  body.jr-reading:not(.jr-split) .jh-page:not([data-jw=poetry])>p:not(.meta,.crumbs,.aside,.linkrow):not(:has(br,math[display=block],.katex-display,img,video,iframe)){
   text-align:justify;text-align-last:start;hyphens:auto;hyphenate-limit-chars:6 3 3;text-wrap:wrap
@@ -5887,6 +5959,98 @@ body.jr-reading .j6-section[aria-expanded=false]::after{content:"⌄";transform:
  body.jr-reading .j6-section::before,body.jr-reading .j6-section::after,body.jr-reading :is(.pa-tl,.note-contents,.side-library,.pa-library) a{transition:none!important}
 }
 @media print{body.jr-reading .p1-drop,body.jr-reading .jh-meta .p1-drawer{display:none!important}}
+
+/* P2. The home page quote and writing share the same text face and tracking. */
+body.jr-reading{
+ --p2-track:-.05em;
+ --p2-link:color-mix(in srgb,var(--accent,#526d50) 84%,var(--text));
+ --p2-rule:color-mix(in srgb,var(--text) 19%,var(--bg));
+ --p2-raised:color-mix(in srgb,var(--bg) 96%,var(--text));
+ --p2-ink:color-mix(in srgb,var(--text) 92%,var(--bg));
+ --p2-paper:color-mix(in srgb,var(--card-tint,var(--bg)) 94%,transparent);
+ --p2-hover:color-mix(in srgb,var(--accent,#526d50) 10%,transparent)
+}
+body.jr-reading .jh-page>:is(p:not(.meta,.crumbs,.aside,.linkrow),ul,ol,blockquote),
+body.jr-reading .jh-page>:is(ul,ol) li,
+body.jr-reading .jh-page>:is(blockquote,.jn-callout:not(.jn-sidenote),.embed) :is(p:not(.meta,.aside),li),
+body.jr-reading .jh-page>:is(.jn-callout:not(.jn-sidenote),.embed){
+ font-family:var(--p0-sans);font-size:var(--p0-size);font-weight:400;line-height:var(--p0-leading);
+ letter-spacing:var(--p2-track);word-spacing:normal;color:var(--p2-ink);font-variation-settings:normal;font-stretch:normal
+}
+body.jr-reading .jh-page :is(table,figcaption,.footnotes,.jn-sidenote,p.aside,.linkrow){
+ font-family:var(--p0-sans);letter-spacing:var(--p2-track)
+}
+body.jr-reading .jh-page :is(.footnotes,.jn-sidenote) :is(p,li){font-family:var(--p0-sans);letter-spacing:var(--p2-track)!important}
+body.jr-reading .jh-page :is(.jn-caption,.jr-fold,.h-link,.code-lang,.fn-ref,.fn-back,.jw-info){letter-spacing:normal}
+body.jr-reading .jh-page :is(blockquote,.jn-callout,.embed)>:is(h2,h3,h4){letter-spacing:normal}
+body.jr-reading .jh-page :is(.jh-meta,.jh-detail,.jh-bar,.jw-tools,button,code,pre,samp,kbd,math,.katex){word-spacing:normal}
+body.jr-reading .jh-page :is(.jw-expand,.wiki-jump){font-family:inherit;letter-spacing:inherit}
+body.jr-reading .jh-page :is(p,li,blockquote,td)>a:not(.h-link,.fn-ref,.fn-back,.tag,.jh-icon):not(:has(img)){
+ color:var(--p2-link);text-underline-offset:.2em;text-decoration-thickness:1px
+}
+body.jr-reading .jh-page :is(p,li,blockquote,td)>a:not(.h-link):is(:hover,:focus-visible){
+ color:var(--text);text-decoration-color:var(--p1-focus)!important
+}
+body.jr-reading .jh-page ::selection{color:var(--text);background:color-mix(in srgb,var(--accent,#526d50) 26%,var(--bg))}
+body.jr-reading .jh-page>.jh-meta{background:color-mix(in srgb,var(--text) 2%,transparent)}
+body.jr-reading .jh-page>.jh-meta>*+*{border-left-color:var(--p2-rule)}
+body.jr-reading .jh-page>.meta.jh-meta>.p1-drawer,
+body.jr-reading .p1-calendar .p1-card{background:var(--bg);border-color:var(--p2-rule);border-bottom-color:var(--text);box-shadow:0 6px 12px #0000000a}
+body.jr-reading .jh-page>.jn-callout:not(.jn-sidenote){background:color-mix(in srgb,var(--bg) 72%,transparent);border-color:var(--p2-rule);border-inline-start-color:var(--accent)}
+body.jr-reading .jh-page>:is(.jn-warning,.jn-caution){border-inline-start-color:var(--p1-focus)}
+body.jr-reading .jh-page>:is(.jn-danger,.jn-error,.jn-bug){border-inline-start-color:var(--p1-rust)}
+body.jr-reading .jh-page .jn-sidenote{border-color:var(--p2-rule)}
+body.jr-reading .jh-page>:is(.footnotes, .jw-end){border-color:var(--p2-rule)}
+body.jr-reading .jh-page :is(pre,code:not(pre code)){background-color:color-mix(in srgb,var(--text) 4%,transparent)}
+body.jr-reading .jh-page :is(.footnotes li,.jn-anchor):target{background:color-mix(in srgb,var(--p1-focus) 13%,transparent)}
+@media screen {
+ body.jr-reading .note-layout>.note-main.jh-page,
+ body.jr-reading[data-page=post] main#app>.view:has(.article.jh-page){
+  background-color:var(--p2-paper);background-image:var(--grain,none);background-size:220px 220px;
+  background-repeat:repeat;border-color:var(--p2-rule);border-radius:0;box-shadow:none
+ }
+ body.jr-reading :is(.pa-left,.pa-right,.note-left,.note-side) :is(.side-library,.pa-library,.pa-tl,.note-contents,.post-graph,.note-graph):not(.is-full){
+  background:transparent;border-radius:0;box-shadow:none
+ }
+}
+/* The graph frame uses gradients, leaving the canvas hit area intact. */
+body.jr-reading :is(.post-graph,.note-graph,.local-graph) canvas.pg-canvas{
+ --mark:linear-gradient(var(--muted),var(--muted));
+ border:0;border-radius:0;background:
+ var(--mark) left top/12px 1px,var(--mark) left top/1px 12px,
+ var(--mark) right top/12px 1px,var(--mark) right top/1px 12px,
+ var(--mark) left bottom/12px 1px,var(--mark) left bottom/1px 12px,
+ var(--mark) right bottom/12px 1px,var(--mark) right bottom/1px 12px;
+ background-repeat:no-repeat;box-shadow:none;max-width:100%
+}
+body.jr-reading :is(.note-side,.note-left,.pa-left,.pa-right) .local-graph:not(.is-full) .lg-canvas,
+body.jr-reading.post-app .pa-left .post-graph .pg-canvas{height:clamp(190px,18vw,252px)}
+body.jr-reading .local-graph .lg-dot{background:var(--accent)}
+body.jr-reading .local-graph .lg-sq{background:var(--text)}
+body.jr-reading .local-graph :is(.lg-key,.lg-info){font:11px/1.55 var(--p0-mono);letter-spacing:normal;color:var(--muted)}
+body.jr-reading .local-graph .lg-tools button{color:var(--muted);border-radius:2px}
+body.jr-reading .local-graph .lg-tools button:is(.is-on,:hover){color:var(--text);background:var(--p2-hover)}
+body.jr-reading .local-graph .lg-tools button.is-on{box-shadow:inset 0 -2px var(--p1-focus)}
+body.jr-reading :is(.jh-page,.jh-bar,.pa-left,.pa-right,.note-left,.note-side) :is(a,button,summary):focus-visible{
+ outline:2px solid var(--p1-focus);outline-offset:3px
+}
+body.jr-reading :is(.jh-bar,.jh-page>.jh-meta,.jw-tools,.lg-tools) button:hover{background-color:var(--p2-hover)}
+body.jr-reading .jh-page>.jh-meta>.jh-tags a{transition:color 160ms ease,text-decoration-color 160ms ease}
+body.jr-reading .jh-page>.jh-meta>.jh-tags a:is(:hover,:focus-visible){color:var(--text);text-decoration-color:var(--p1-focus)!important}
+@media(prefers-reduced-motion:no-preference){
+ body.jr-reading :is(.lg-tools,.jw-tools,.jh-bar,.jh-meta) button,
+ body.jr-reading :is(.pa-library,.side-library) summary{
+  transition:color var(--p0-fast) ease,background-color var(--p0-normal) ease,box-shadow var(--p0-normal) ease
+ }
+ body.jr-reading .jh-page.jh-open>.jw-tools{animation:p2-tools 160ms var(--p0-ease)}
+ body.jr-reading :is(.jr-settings,.jr-outline):not([hidden]){animation:p2-tools 160ms var(--p0-ease)}
+}
+@keyframes p2-tools{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){
+ body.jr-reading :is(.lg-tools,.jw-tools,.jh-bar,.jh-meta,.pa-library,.side-library) :is(button,a,summary){transition:none!important}
+ body.jr-reading.post-app main#app>.view{scroll-behavior:auto}
+}
+@media print{body.jr-reading .jh-page{background:none!important;color:black}}
 `;
 doc.head.append(style);
 let stack,bar,tabs,entries=[],current,originator,linksInPanel=false;
@@ -7004,10 +7168,10 @@ function setup(){
   settings.append(side,restore);
  }
  const ranges=[];
- for(const [name,label,min,max,step,initial,unit] of [['size','Text',14,26,1,16,'px'],['spacing','Spacing',1.3,2.2,.1,1.6,''],['width','Width',440,940,2,654,'px']]){
+ for(const [name,label,min,max,step,initial,unit] of [['size','Text',14,26,.2,17.6,'px'],['spacing','Spacing',1.3,2.2,.1,1.7,''],['width','Width',440,940,2,654,'px']]){
   const row=el('label','',label),range=el('input'),out=el('output');
   range.type='range';range.min=min;range.max=max;range.step=step;range.value=read('pref-'+name)||initial;range.setAttribute('aria-label',label);
-  function paint(){out.textContent=range.value+unit;if(name!=='width'||read('pref-width'))root.style.setProperty('--jr-'+name,range.value+unit);else root.style.removeProperty('--jr-width')}
+  function paint(){out.textContent=range.value+unit;if(read('pref-'+name))root.style.setProperty('--jr-'+name,range.value+unit);else root.style.removeProperty('--jr-'+name)}
   range.oninput=()=>{body.classList.add('jr-custom');save('pref-'+name,range.value);paint();ask()};
   if(read('pref-'+name))body.classList.add('jr-custom');
   paint();ranges.push(()=>{range.value=initial;save('pref-'+name,'');paint()});row.append(range,out);settings.append(row);
