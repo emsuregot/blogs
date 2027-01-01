@@ -2608,7 +2608,7 @@ function writingCategoryOf(post) {
 function renderWriting(category) {
   const heading = category ? category.title : "Writing";
   const hint = category ? "Search posts and folders" : "Search all writing and projects";
-  const postsHere = newestFirst(allPublicRecords(livePosts(), "slug")
+  const postsHere = newestFirst(publicRows(livePosts(), "slug")
     .filter(post => !category || writingCategoryOf(post) === category.slug));
   const labels = new Map(contentTypeList().map(t => [t.key, t.label]));
   const local = postsHere.map(p => ({
@@ -2628,7 +2628,7 @@ function renderWriting(category) {
       <div class="w-main">
         <div class="filter"><input id="w-search" class="search-field" type="search" placeholder="${hint}" aria-label="${hint}" autocomplete="off"></div>
         <div class="ja-tools"><span role="status" class="ja-total"></span>
-          <select aria-label="View writing"><option value="folders">By folder</option><option value="newest">Newest first</option></select>
+          <select aria-label="View writing"><option value="folders">By folder</option><option value="newest">Newest first</option><option value="title">Title A–Z</option><option value="old">Oldest first</option><option value="updated">Recently updated</option></select>
           <button type="button" class="ja-fold">Collapse all</button>
         </div>
         <div class="ja-status" role="status"></div>
@@ -2687,7 +2687,10 @@ function renderWriting(category) {
     fold.hidden = view.value !== "folders" || !matched.some(i => !category || i.path.length);
     fold.textContent = filtering || !collapsed ? "Collapse all" : "Expand all";
     if (!matched.length) { results.textContent = filtering ? "No matches." : "No published items yet."; return; }
-    if (view.value === "newest") {
+    if (view.value !== "folders") {
+      if(view.value==="title")matched.sort((a,b)=>String(a.title).localeCompare(b.title));
+      if(view.value==="old")matched.reverse();
+      if(view.value==="updated")matched.sort((a,b)=>String(b.updated||b.date||"").localeCompare(String(a.updated||a.date||"")));
       results.innerHTML = rowsHtml(matched,true);
       return;
     }
@@ -2750,7 +2753,7 @@ function renderWriting(category) {
       const data = await response.json();
       if (!Array.isArray(data.notes)) throw Error("Invalid index");
       if (!root.isConnected) return;
-      const notes = allPublicRecords(data.notes,"id").filter(n=>
+      const notes = publicRows(data.notes,"id").filter(n=>
         /^[\w-]+$/.test(n.id) && typeof n.folder==="string" && n.folder.length<=400 &&
         n.folder.split("/").length<=12 && n.folder.split("/").every(p=>p.trim() && !/^\.{1,2}$/.test(p.trim()) && !/[\\\x00-\x1f\x7f]/.test(p))
       ).map(n=>({...n,section:"Notes",path:n.folder.split("/"),body:n.text,url:libNotesBase()+encodeURIComponent(n.id)}));

@@ -3562,10 +3562,10 @@ function libraryLoad(list) {
 
     return libNotesFetch
       .then(function (data) {
-        const notes = Array.isArray(data.notes) ? data.notes : [];
+        const notes = publicRows(Array.isArray(data.notes) ? data.notes : [], "id");
         const items = [];
 
-        posts.forEach(function (post) {
+        publicRows(posts,"slug").forEach(function (post) {
           // Drafts and posts waiting for their date never reach the library.
           if (!post.slug || post.draft || isScheduled(post)) { return; }
 
@@ -4293,175 +4293,185 @@ function kbarRun(items, text) {
   return { results: out, terms: q.terms };
 }
 
-function kbarSnippet(item, terms) {
-  const plain = kbarPlain(item) || item.excerpt || "";
 
-  if (!plain) { return ""; }
-
-  const low = plain.toLowerCase();
-  let at = -1;
-
-  for (let i = 0; i < terms.length && at === -1; i += 1) { at = low.indexOf(terms[i]); }
-
-  const from = Math.max(0, (at === -1 ? 0 : at) - 50);
-  let piece = (from > 0 ? "\u2026" : "") + plain.slice(from, from + 150) + (from + 150 < plain.length ? "\u2026" : "");
-  let html = escapeHtml(piece);
-
-  terms.forEach(function (term) {
-    html = html.replace(new RegExp("(" + relEscapeRegex(escapeHtml(term)) + ")", "ig"), "<mark>$1</mark>");
-  });
-
-  return html;
+function publicRows(rows,key){
+ const invalid=new Set(),unique=new Map();
+ for(const row of rows){
+  if(!row||typeof row[key]!=='string')continue;
+  const id=row[key];
+  if(!/^[\w-]+$/.test(id)&&!(key==='slug'&&/^[\p{L}\p{N}_.-]+$/u.test(id)))continue;
+  const blocked=o=>o&&(['draft','private','unlisted','hidden','disabled'].some(k=>/^(1|true|yes)$/i.test(String(o[k]).trim()))||
+   ['published','publish','public','enabled'].some(k=>/^(0|false|no)$/i.test(String(o[k]).trim()))||
+   /^(private|draft|unlisted|hidden|scheduled|disabled)$/i.test(String(o.status||o.visibility).trim()));
+  const path=String(row.folder||'').split('/');
+  if(blocked(row)||blocked(row.props)||isScheduled(row)||path.some(x=>/^private$/i.test(x.trim()))||
+    (key==='id'&&(typeof row.folder!=='string'||row.folder.length>400||path.length>12||path.some(x=>!x.trim()||/^\.{1,2}$/.test(x.trim())||/[\\\x00-\x1f\x7f]/.test(x)))))invalid.add(id);
+  else if(!unique.has(id))unique.set(id,row);
+ }
+ return [...unique.values()].filter(row=>!invalid.has(row[key]));
 }
 
-(function () {
-  let box = null;
-  let items = [];
-  let shown = [];
-  let active = 0;
-  let loaded = false;
-
-  function build() {
-    box = document.createElement("div");
-    box.className = "kbar";
-    box.hidden = true;
-    box.innerHTML = '<div class="kbar-back" data-close></div><div class="kbar-panel" role="dialog" aria-label="Search">' +
-      '<input class="kbar-input" type="search" placeholder="Search posts and notes" autocomplete="off" spellcheck="false">' +
-      '<div class="kbar-chips" hidden></div>' +
-      '<ul class="kbar-list"></ul>' +
-      '<p class="kbar-help">tag: folder: type: maturity: kind:note in:title before:2026-06-01 after: template:book author:name "phrase" -word</p></div>';
-    document.body.appendChild(box);
-
-    const input = box.querySelector(".kbar-input");
-
-    input.addEventListener("input", draw);
-    box.addEventListener("click", function (event) {
-      if (event.target.closest("[data-close]")) { close(); }
-      else if (event.target.closest("a")) { close(); }
-      else if (event.target.closest("[data-template]")) {
-        const wanted = "template:" + event.target.closest("[data-template]").getAttribute("data-template");
-        const had = input.value.indexOf(wanted) !== -1;
-
-        input.value = (input.value.replace(/(^|\s)template:\S+/g, "").trim() + (had ? "" : " " + wanted)).trim();
-        input.focus();
-        draw();
-      }
-    });
-    input.addEventListener("keydown", function (event) {
-      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-        event.preventDefault();
-        active = Math.max(0, Math.min(shown.length - 1, active + (event.key === "ArrowDown" ? 1 : -1)));
-        mark();
-      } else if (event.key === "Enter" && shown[active]) {
-        event.preventDefault();
-        const link = box.querySelectorAll(".kbar-list a")[active];
-
-        if (link) { link.click(); }
-      } else if (event.key === "Escape") {
-        event.preventDefault();
-        close();
-      }
-    });
+async function getPosts(){
+ if(typeof posts!=='undefined')return posts;
+ await new Promise((ok,fail)=>{
+ const script=document.createElement('script');
+ script.src=siteRoot+'posts.js';script.onload=ok;script.onerror=fail;document.head.append(script);
+ });
+ return posts;
+}
+// JEFFNET navigation. Kept inside the existing page bundles for standalone post compatibility.
+(function navigation(){
+const onNotes = typeof BLOG !== 'undefined' && typeof getIndex === 'function';
+const blog = onNotes ? BLOG : (/^https?:$/.test(location.protocol) ? new URL(siteRoot || './',location.href).href.split('#')[0] : 'https://jeffnet.blog/');
+const notes = onNotes ? location.origin+'/' : libNotesBase();
+const dialog=document.createElement('dialog');
+dialog.id='jn-find';
+dialog.setAttribute('aria-label','Search JEFFNET and run commands');
+dialog.innerHTML=`<header><input type="search" role="combobox" aria-autocomplete="list" aria-controls="jn-hits" aria-expanded="true" aria-label="Search writings and notes" placeholder="Search JEFFNET or type a dot for commands" autocomplete="off" spellcheck="false"><button aria-label="Close search">Esc</button></header>
+<div class="jn-scopes"></div><div id="jn-hits" role="listbox" aria-label="Results"></div><footer role="status"></footer>`;
+const style=document.createElement('style');
+style.textContent=`
+#jn-find,.jn-launch{font:14px/1.45 Inter,system-ui,sans-serif;letter-spacing:normal;color:var(--text);background:var(--bg);border:1px solid #8886}
+.jn-launch{position:fixed;z-index:1200;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));border-radius:7px;padding:9px 12px;cursor:pointer;display:flex;gap:9px;align-items:center;box-shadow:0 2px 10px #0001}
+.jn-launch small,#jn-find small,#jn-find footer{font:12px/1.5 ui-monospace,monospace;color:var(--muted);letter-spacing:0}
+body.is-editor .jn-launch,body:has(dialog[open]) .jn-launch{display:none}
+body:has(#jn-find[open]){overflow:hidden}
+#jn-find{box-sizing:border-box;width:min(625px,94vw);max-width:none;max-height:80dvh;margin:10dvh auto auto;padding:0;border-radius:12px;box-shadow:0 22px 80px #0003;overflow:hidden}
+#jn-find[open]{display:flex;flex-direction:column}
+#jn-find::backdrop{background:#12151066}
+#jn-find header,#jn-find .jn-scopes{display:flex;align-items:center;gap:6px;padding:10px 14px;position:static;border:0;background:none;flex-wrap:wrap}
+#jn-find input{flex:1;min-width:0;padding:6px 0;font:16px/1.5 Inter,system-ui,sans-serif;background:none;border:0;outline:none;color:inherit}
+#jn-find header:focus-within{box-shadow:inset 0 -2px #87b094}
+#jn-find button{font:inherit;cursor:pointer;background:none;color:inherit;border:1px solid #8885;border-radius:5px;padding:4px 8px}
+#jn-find button:hover,#jn-find button[aria-pressed=true],#jn-find [aria-selected=true]{background:#87b09430}
+#jn-hits{overflow:auto;overscroll-behavior:contain;padding:0 8px}
+#jn-hits [role=option]{cursor:pointer;padding:10px;border-radius:6px;overflow-wrap:anywhere}
+#jn-hits [aria-selected=true]{box-shadow:inset 3px 0 #87b094}
+#jn-hits small,#jn-hits span{display:block;margin-top:3px}
+#jn-hits span{font-size:13px;opacity:.88}
+#jn-find footer{padding:10px 16px;border-top:1px solid #8884;text-align:left;margin:6px 0 0}
+@media(max-width:580px){#jn-find{margin-top:3dvh;max-height:90dvh}#jn-find button{min-height:38px}.jn-launch{bottom:12px;right:12px;min-height:42px}.jn-launch small{display:none}#jn-find .jn-scopes{font-size:12px;padding:7px}}
+`;
+document.head.append(style);
+const launch=document.createElement('button');
+launch.type='button'; launch.className='jn-launch';launch.innerHTML='<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M13 13l5 5"/></svg>Search <small>Ctrl K</small>';
+document.body.append(launch,dialog);
+const input=dialog.querySelector('input'),list=dialog.querySelector('#jn-hits'),status=dialog.querySelector('footer'),scopes=dialog.querySelector('.jn-scopes');
+let items=[],active=0,actions=[],pending=false,loaded=false,warning='';
+function setQuery(q){ input.value=q;input.focus();draw(); }
+for(const [label,q] of [['All',''],['Writings','kind:post '],['Notes','kind:note '],['Commands','.'],['Help','.help']]){
+ const b=document.createElement('button');b.textContent=label;b.dataset.q=q;
+ b.onclick=()=>setQuery(q.startsWith('.')?q:q+(input.value.startsWith('.')?'':input.value.replace(/^kind:(post|note)\s*/i,'')));
+ scopes.append(b);
+}
+const templates=document.createElement('select');
+templates.setAttribute('aria-label','Search by template');
+templates.hidden=true;
+templates.style.cssText='max-width:140px;font:inherit;color:inherit;background:var(--bg);border:1px solid #8885;padding:5px';
+templates.onchange=()=>setQuery((input.value.startsWith('.')?'':input.value.replace(/(^|\s)template:\S+/gi,'').trim())+(templates.value?' template:'+templates.value+' ':''));
+scopes.append(templates);
+function go(url){dialog.close();location.assign(url)}
+function theme(){dialog.close();document.querySelector('#theme-toggle,.theme-toggle')?.click()}
+function random(){
+ const pool=items.filter(i=>i.kind==='note'&&new URL(i.url).pathname!==location.pathname);
+ if(pool.length)go(pool[Math.floor(Math.random()*pool.length)].url);
+ else status.textContent=pending?'Still loading notes…':'No other public notes available.';
+}
+const commands=[
+ ['.w','Search writings',()=>setQuery('kind:post ')],['.n','Search notes',()=>setQuery('kind:note ')],
+ ['.theme','Switch light or dark theme',theme],['.random','Read a random note',random],
+ ['.home','Home',()=>go(blog)],['.writing','Writing directory',()=>go(blog+'#/writing')],
+ ['.notes','Notes directory',()=>go(notes)],['.projects','Projects',()=>go(blog+'#/projects')],
+ ['.archive','Archive',()=>go(blog+'#/archive')],['.help','Keyboard shortcuts and filters',()=>setQuery('.help')]
+];
+function select(index){
+ active=index;
+ Array.from(list.children).forEach((row,i)=>row.setAttribute('aria-selected',String(i===index)));
+ const row=list.children[index];
+ if(row){input.setAttribute('aria-activedescendant',row.id);row.scrollIntoView({block:'nearest'})}
+ else input.removeAttribute('aria-activedescendant');
+}
+function add(title,detail,run,snippet){
+ const row=document.createElement('div'),i=actions.length;actions.push(run);
+ row.id='jn-hit-'+i;row.setAttribute('role','option');
+ for(const [tag,value] of [['strong',title],['small',detail],['span',snippet]]){
+  if(value){const el=document.createElement(tag);el.textContent=value;row.append(el)}
+ }
+ row.onclick=run;row.onpointermove=e=>{if(e.pointerType==='mouse'&&active!==i)select(i)};list.append(row);
+}
+function draw(){
+ list.replaceChildren();actions=[];
+ const raw=input.value.trim(),q=raw.toLowerCase();
+ templates.value=raw.match(/(?:^|\s)template:(\S+)/i)?.[1]||'';
+ for(const b of scopes.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.q===(q==='.help'?'.help':q.startsWith('.')?'.':input.value.match(/^kind:(?:post|note) /)?.[0]||'')));
+ let count=0;
+ if(q==='.help'){
+  add('Ctrl / ⌘ K or /','Open search · ↑ ↓ select · Enter open · Esc close',()=>setQuery(''));
+  add('D · theme   /   ? · shortcuts','Type a dot to browse commands',()=>setQuery('.'));
+  for(const f of ['tag:','folder:','in:title ','template:','before:','after:'])add(f,'Insert filter',()=>setQuery(f));
+ }else{
+  if(!q||q.startsWith('.')){
+   const matches=commands.filter(([key,label])=>!q||key.startsWith(q)||label.toLowerCase().includes(q.slice(1)));
+   for(const [key,label,fn] of matches.slice(0,q?Infinity:2))add(label,key,fn);
   }
-
-  function mark() {
-    box.querySelectorAll(".kbar-list li").forEach(function (li, index) {
-      li.classList.toggle("is-on", index === active);
-
-      if (index === active) { li.scrollIntoView({ block: "nearest" }); }
-    });
+  if(!q.startsWith('.')){
+   const found=kbarRun(items,raw.replace(/(^|\s)path:/gi,'$1folder:'));
+   const rows=found?found.results:items.map(item=>({item}));
+   count=rows.length;
+   for(const {item} of rows.slice(0,q?50:6)){
+    const body=kbarPlain(item)||item.excerpt||'';
+    const pos=Math.max(0,body.toLowerCase().indexOf(found?.terms[0]||'')-38);
+    add(item.title,[item.kind,...item.path,item.date].filter(Boolean).join(' / '),()=>go(item.url),q?(pos?'…':'')+body.slice(pos,pos+135):'');
+   }
   }
-
-  function draw() {
-    const text = box.querySelector(".kbar-input").value;
-    const list = box.querySelector(".kbar-list");
-    const found = kbarRun(items, text);
-    let terms = [];
-
-    active = 0;
-
-    const chips = box.querySelector(".kbar-chips");
-    const used = items.map(function (i) { return i.template; }).filter(function (t, n, all) { return t && /^[\w-]+$/.test(t) && all.indexOf(t) === n; }).sort();
-
-    chips.hidden = !used.length;
-    chips.innerHTML = used.map(function (t) { return '<button type="button" data-template="' + t + '"' + (text.indexOf("template:" + t) !== -1 ? ' class="is-on"' : "") + ">" + (/^t-/.test(t) ? "custom" : t) + "</button>"; }).join("");
-
-    if (!found) {
-      shown = items.slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 8).map(function (item) { return { item: item }; });
-    } else {
-      shown = found.results.slice(0, 20);
-      terms = found.terms;
-    }
-
-    list.innerHTML = !loaded ? '<li class="kbar-empty">Loading…</li>' : shown.length ? shown.map(function (entry) {
-      const item = entry.item;
-      const info = typeInfo(item.type);
-      const meta = [item.kind === "note" ? "note" : info ? info.one : "", item.path.join(" / "), item.date ? folderDateShort(item.date) : ""].filter(Boolean).join(" \u00b7 ");
-
-      return '<li><a href="' + escapeHtml(item.url) + '"><span class="kbar-title">' + escapeHtml(item.title) + '</span><span class="kbar-meta">' + escapeHtml(meta) + "</span>" +
-        (found ? '<span class="kbar-snip">' + kbarSnippet(item, terms) + "</span>" : "") + "</a></li>";
-    }).join("") : '<li class="kbar-empty">Nothing found.</li>';
-
-    mark();
+ }
+ status.textContent=[pending?'Loading…':warning,!actions.length?'No matches':count>50?'First 50 of '+count:count?count+' results':'','↑ ↓ move · Enter open · ? help'].filter(Boolean).join('   ');
+ select(0);
+}
+async function load(){
+ if(pending||loaded)return;
+ pending=true;warning='';draw();
+ const results=await Promise.allSettled([getPosts(),fetch(notes+'notes.json',{cache:'no-cache'}).then(async r=>{
+  if(!r.ok)throw Error();return (await r.json()).notes;
+ })]);
+ items=[];
+ results.forEach((result,i)=>{
+  if(result.status!=='fulfilled'||!Array.isArray(result.value)){warning+=(i?'Notes':'Writings')+' unavailable. ';return}
+  const kind=i?'note':'post';
+  for(const row of publicRows(result.value,i?'id':'slug')){
+   const id=i?row.id:row.slug;
+   const array=v=>Array.isArray(v)?v:String(v||'').split(',').filter(Boolean);
+   items.push({kind,title:String(row.title||id),aliases:array(row.aliases),tags:array(row.tags),path:String(row.folder||row.category||'').split('/').filter(Boolean),date:row.date||'',type:row.type||(i?'note':'post'),maturity:row.maturity,props:row.props,template:row.template,body:row.text||row.body||row.excerpt||'',url:i?notes+id:blog+'posts/'+encodeURIComponent(id)+'.html'});
   }
-
-  function folderDateShort(value) {
-    const d = new Date(value + "T00:00:00");
-
-    return isNaN(d.getTime()) ? String(value) : d.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
-  }
-
-  function open() {
-    if (!box) { build(); }
-
-    box.hidden = false;
-    document.body.classList.add("kbar-open");
-
-    const input = box.querySelector(".kbar-input");
-
-    input.value = "";
-    input.focus();
-    draw();
-
-    if (!loaded) {
-      libraryLoad().then(function (list) { items = list; loaded = true; if (!box.hidden) { draw(); } });
-    }
-  }
-
-  function close() {
-    if (box) { box.hidden = true; }
-
-    document.body.classList.remove("kbar-open");
-  }
-
-  document.addEventListener("keydown", function (event) {
-    const target = event.target;
-    const typing = target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
-    const key = (event.key || "").toLowerCase();
-
-    if (document.body.classList.contains("is-editor") && !(box && !box.hidden)) { return; }
-
-    if ((event.ctrlKey || event.metaKey) && !event.altKey && key === "k") {
-      event.preventDefault();
-
-      if (box && !box.hidden) { close(); } else { open(); }
-    } else if (key === "/" && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      event.preventDefault();
-      open();
-    } else if (key === "escape" && box && !box.hidden) {
-      close();
-    }
-  });
-
-  document.addEventListener("click", function (event) {
-    if (event.target.closest("[data-kbar]")) {
-      event.preventDefault();
-      open();
-    }
-  });
+ });
+ items.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ const names=[...new Set(items.map(i=>i.template).filter(t=>t&&/^[\w-]+$/.test(t)))].sort();
+ templates.replaceChildren(new Option('Any template',''),...names.map(t=>new Option(t,t)));templates.hidden=!names.length;
+ pending=false;loaded=!warning;if(dialog.open)draw();
+}
+function open(q=''){if(!dialog.open)dialog.showModal();setQuery(q);load()}
+launch.onclick=()=>open();
+dialog.querySelector('header button').onclick=()=>dialog.close();
+dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}};
+input.oninput=draw;
+document.addEventListener('click',e=>{if(e.target.closest('[data-kbar]')){e.preventDefault();open()}});
+window.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||e.isComposing||e.altKey||document.body.classList.contains('is-editor')||/^#\/(write|edit)/.test(location.hash))return;
+ const k=e.key.toLowerCase(),mod=e.metaKey||e.ctrlKey;
+ if(!dialog.open&&(e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||document.querySelector('dialog[open]')))return;
+ if(mod&&k==='k'){dialog.open?dialog.close():open()}
+ else if(mod)return;
+ else if(!dialog.open&&['/','?','d'].includes(k)){if(k==='d')theme();else open(k==='?'?'.help':'')}
+ else if(dialog.open&&k==='escape')dialog.close();
+ else if(dialog.open&&e.target===input){
+  if(k==='enter')actions[active]?.();
+  else if(k==='?'&&!input.value)setQuery('.help');
+  else if(actions.length&&['arrowdown','arrowup'].includes(k))select((active+(k==='arrowdown'?1:-1)+actions.length)%actions.length);
+  else return;
+ }else return;
+ e.preventDefault();e.stopImmediatePropagation();
+},true);
 })();
-
-
 /* [[#Heading]] jumps inside the page without touching the address (the site's pages are #/routes). */
 document.addEventListener("click", function (event) {
   const link = event.target.closest ? event.target.closest("a[data-jump]") : null;
