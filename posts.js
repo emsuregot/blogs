@@ -94,6 +94,9 @@ Happy new year!
 
 ![1](https://jeffnet.blog/images/01/2027/on-being-an-observer/1.jpg)
 *made this today, tried watercolour after long I will be making art in watercolour from now.*
+
+updated: \`01.01.27\`
+original: \`31.12.26\`
     `
   },
 
