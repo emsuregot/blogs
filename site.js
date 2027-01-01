@@ -343,6 +343,7 @@ function renderInline(text) {
     return keep(linkHtml(url, url, true));
   });
 
+  result = jwInline(result,keep);
   result = escapeHtml(result);
   result = result.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
   result = result.replace(/\*(.+?)\*/g, "<em>$1</em>");
@@ -503,7 +504,59 @@ function listHtml(lines, start, end) {
 }
 
 // A fenced code block: three backticks, the code, three backticks. Blank lines inside stay inside.
+// Local MathML for common school-level TeX. Unknown expressions stay readable.
+function jwEquation(raw,display){
+ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+ const source=raw.trim();
+ const fallback='<code class="jw-tex">'+esc(raw)+'</code>';
+ if(!source||source.length>1500)return fallback;
+ const symbols={alpha:'α',beta:'β',gamma:'γ',delta:'δ',epsilon:'ε',theta:'θ',lambda:'λ',mu:'μ',pi:'π',rho:'ρ',sigma:'σ',tau:'τ',phi:'φ',omega:'ω',Delta:'Δ',Omega:'Ω',infty:'∞',times:'×',div:'÷',cdot:'⋅',pm:'±',to:'→',rightarrow:'→',le:'≤',ge:'≥',leq:'≤',geq:'≥',neq:'≠',approx:'≈',sum:'∑',prod:'∏',int:'∫',partial:'∂',nabla:'∇',in:'∈',forall:'∀',exists:'∃',sin:'sin',cos:'cos',tan:'tan',log:'log',ln:'ln',lim:'lim'};
+ const tokens=source.replace(/\\(?:left|right)\b/g,'').replace(/\\[,;! ]/g,' ').match(/\\[a-zA-Z]+|\d+(?:\.\d+)?|[^\s]/gu)||[];
+ let i=0;
+ function atom(depth){
+  if(depth>36||i>=tokens.length)throw Error();
+  const t=tokens[i++];
+  if(t==='{'){const v=row(depth+1);if(tokens[i++]!=='}')throw Error();return v}
+  if(['}','^','_','\\','$'].includes(t))throw Error();
+  if(t==='\\frac'||t==='\\dfrac')return '<mfrac>'+atom(depth+1)+atom(depth+1)+'</mfrac>';
+  if(t==='\\sqrt')return '<msqrt>'+atom(depth+1)+'</msqrt>';
+  const val=t.startsWith('\\')?Object.hasOwn(symbols,t.slice(1))?symbols[t.slice(1)]:null:t;
+  if(val===null)throw Error();
+  const tag=/^\d/.test(val)?'mn':/^\p{L}/u.test(val)?'mi':'mo';
+  return '<'+tag+'>'+esc(val)+'</'+tag+'>';
+ }
+ function row(depth){
+  let html='';
+  while(i<tokens.length&&tokens[i]!=='}'){
+   const base=atom(depth);let lo='',hi='';
+   while(['_','^'].includes(tokens[i])){
+    if(tokens[i++]==='_'){if(lo)throw Error();lo=atom(depth+1)}
+    else{if(hi)throw Error();hi=atom(depth+1)}
+   }
+   const tag=lo&&hi?'msubsup':lo?'msub':hi?'msup':'';
+   html+=tag?'<'+tag+'>'+base+lo+hi+'</'+tag+'>':base;
+  }
+  return '<mrow>'+html+'</mrow>';
+ }
+ try{
+  const body=row(0);if(i!==tokens.length)return fallback;
+  return '<math xmlns="http://www.w3.org/1998/Math/MathML" display="'+(display?'block':'inline')+'" aria-label="'+esc(source)+'">'+body+'</math>';
+ }catch{return fallback}
+}
+function jwInline(text,keep){
+ return text.replace(/`[^`\n]*`|\$\$([^$\n]+)\$\$|\$(?!\s)([^$\n]*?\S)\$(?!\d)/g,(all,block,inline)=>all[0]==='`'?all:keep(jwEquation(block||inline,!!block)));
+}
+function jwDisplay(lines,i){
+ if(lines[i].trim()!=='$$')return null;
+ for(let j=i+1;j<lines.length;j++){
+  if(lines[j].trim()==='$$')return {html:jwEquation(lines.slice(i+1,j).join('\n'),true),next:j+1};
+  if(/^\s*```/.test(lines[j]))break;
+ }
+ return null;
+}
+
 function codeBlockHtml(language, code) {
+if(language==='math')return jwEquation(code,true);
   const label = language ? '<span class="code-lang">' + escapeHtml(language) + "</span>" : "";
 
   return '<div class="code-block">' + label +
@@ -593,7 +646,7 @@ function renderMarkdownCore(source, inherit) {
 function startsBlock(line) {
     const t = line.trim();
 
-    return Boolean(jnFile(t)) || /^!\[\[.+\]\]$/.test(t) || /^\s*```/.test(line) || /^#{1,4}\s/.test(t) || /^\s*>/.test(line) || /^(-{3,}|\*{3,})$/.test(t) ||
+    return t==='$$' || Boolean(jnFile(t)) || /^!\[\[.+\]\]$/.test(t) || /^\s*```/.test(line) || /^#{1,4}\s/.test(t) || /^\s*>/.test(line) || /^(-{3,}|\*{3,})$/.test(t) ||
       LIST_ITEM.test(line) || isImageLine(t) || Boolean(parseVideoLine(t));
   }
 
@@ -606,6 +659,7 @@ function startsBlock(line) {
       continue;
     }
 
+    const displayMath=jwDisplay(lines,i);if(displayMath){out.push(displayMath.html);i=displayMath.next;continue;}
     if(jnMap.has(i))out.push('<span class="jn-anchor" id="'+mdState.prefix+'jn-block-'+jnMap.get(i)+'"></span>');
     const callout=jnCallout(lines,i);
     if(callout){out.push(callout.html);i=callout.i;continue;}
