@@ -1,5 +1,13 @@
 [
  {
+  "date": "2027-01-01T20:19:03+05:30",
+  "message": "Publish: On being an observer"
+ },
+ {
+  "date": "2027-01-01T14:31:18Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2027-01-01T20:01:08+05:30",
   "message": "Delete posts/on-being-an-observer-2.html"
  },
@@ -1189,14 +1197,6 @@
  },
  {
   "date": "2026-12-25T05:05:01Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-25T10:34:48+05:30",
-  "message": "Add picture: images/12/2026/doomsday-damnday/instagramartboard-6.jpg"
- },
- {
-  "date": "2026-12-25T05:01:54Z",
   "message": "Update site data"
  }
 ]
