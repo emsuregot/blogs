@@ -63,8 +63,8 @@ function wikiHeadings(body) {
 
 // Looks a link target up. status: ok, ambiguous, missing, unknown (notes not loaded yet, so it can't be checked).
 function wikiLookup(rawTarget) {
-  const text = String(rawTarget || "").trim();
-  const all = wikiSources();
+  const text = String(rawTarget || "").trim().replace(/^note:/i,"");
+  const all = wikiSources().filter(x=>!/^note:/i.test(rawTarget)||x.kind==="note");
   const lower = text.toLowerCase();
 
   if (/^post:/i.test(text)) {
@@ -110,7 +110,14 @@ function wikiHref(kind, id, heading) {
 }
 
 // One [[...]] link as HTML. "embed" is for a ![[...]] that sits inside a line of text: it becomes a plain link.
-function wikiLinkHtml(raw) {
+function wikiLinkHtml(raw){
+ const p=wikiParse(raw),html=wikiLinkHtml41Base(raw);
+ if(!p.target)return html;
+ const attrs=' data-j41-target="'+escapeHtml(p.target)+'" data-j41-label="'+escapeHtml(p.label)+'"'+
+  (p.heading?' data-j41-heading="'+escapeHtml(p.heading)+'" data-j41-hash="#'+escapeHtml(jnJump(p.heading))+'"':'');
+ return html.replace(/^<(a|span) /,(_,tag)=>'<'+tag+attrs+' ');
+}
+function wikiLinkHtml41Base(raw) {
   const part = wikiParse(raw);
 
   // [[#Heading]]: a jump inside this page.
@@ -131,7 +138,7 @@ function wikiLinkHtml(raw) {
   const kind = result.status === "ok" ? result.item.kind : result.kind;
   const id = result.status === "ok" ? result.item.id : result.id.replace(/[^a-zA-Z0-9_-]/g, "");
   const title = result.status === "ok" ? result.item.title : "";
-  const words = part.label || ((title || (kind === "post" ? id : "note")) + (part.heading ? " \u203a " + part.heading : ""));
+  const words = part.label || ((title || (part.target.replace(/^(post|note):/i,""))) + (part.heading ? " \u203a " + part.heading : ""));
   const html = linkHtml(words, wikiHref(kind, id, part.heading), true);
 
   // The heading has to exist in the article it points at.
@@ -330,7 +337,7 @@ function renderInline(text) {
       return keep('<a href="' + escapeHtml(href) + '"' + attributes + ">" + saved[Number(picture[1])] + "</a>");
     }
 
-    return keep(linkHtml(label, url, true));
+    return keep(linkHtml(label, url, true).replace('<a ', '<a data-j41-label="1" '));
   });
 
   // `code`
