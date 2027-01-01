@@ -56,6 +56,7 @@ The fourth was a rather small wave, incapable
     date: "2026-12-31",
     folder: "sképseis",
     maturity: "seedling",
+    updated: "2027-01-01",
     time: "19:20",
     template: "general",
     tags: ["introspection","thoughts"],
@@ -91,7 +92,7 @@ Perhaps, for a moment, I was watching myself.
 
 Happy new year!
 
-![1](https://jeffnet.blog/images/12/2026/on-being-an-observer/1.jpg)
+![1](https://jeffnet.blog/images/01/2027/on-being-an-observer/1.jpg)
 *made this today, tried watercolour after long I will be making art in watercolour from now.*
     `
   },
