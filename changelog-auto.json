@@ -1,5 +1,13 @@
 [
  {
+  "date": "2027-01-02T16:11:11+05:30",
+  "message": "changed the favicon"
+ },
+ {
+  "date": "2027-01-02T10:08:53Z",
+  "message": "Update site data"
+ },
+ {
   "date": "2027-01-02T15:38:44+05:30",
   "message": "changed the white mode with old paper grunges"
  },
@@ -1189,14 +1197,6 @@
  },
  {
   "date": "2026-12-25T14:15:54+05:30",
-  "message": "Add files via upload"
- },
- {
-  "date": "2026-12-25T08:42:43Z",
-  "message": "Update site data"
- },
- {
-  "date": "2026-12-25T14:12:29+05:30",
   "message": "Add files via upload"
  }
 ]
