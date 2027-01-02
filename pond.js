@@ -11,9 +11,9 @@
   if (window.__pond) { return; }
 
   var settings = window.pondOptions && typeof window.pondOptions === "object" ? window.pondOptions : {};
-  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var motion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  if (reduceMotion) { return; }
+  if (motion && motion.matches) { return; }
 
   var KEY = "pond-off";
   var count = Math.max(1, Math.min(8, Number(settings.fish) || (window.innerWidth < 600 ? 2 : 3)));
@@ -91,8 +91,7 @@
     try { localStorage.setItem(KEY, enabled ? "0" : "1"); } catch (error) {}
 
     paintButton();
-    canvas.style.display = enabled ? "" : "none";
-    goldCanvas.style.display = enabled ? "" : "none";
+    syncPond();
   });
 
   /* ---------- Where the fish may swim ---------- */
@@ -483,20 +482,31 @@
 
   /* ---------- Loop ---------- */
 
+  var pending = 0;
+  function syncPond() {
+    const editor = inEditor() || (motion && motion.matches);
+    const paused = editor || document.hidden || !enabled;
+    button.style.display = editor ? "none" : "";
+    canvas.style.display = paused ? "none" : "";
+    if (paused) {
+      cancelAnimationFrame(pending);
+      pending = 0;
+      goldCanvas.style.display = "none";
+    } else if (!pending) {
+      last = performance.now();
+      pending = requestAnimationFrame(frame);
+    }
+  }
+
   function frame(now) {
-    requestAnimationFrame(frame);
-
-    var hide = !enabled || inEditor();
-
-    canvas.style.display = hide ? "none" : "";
-    goldCanvas.style.display = hide || !fishes.some(function (fish) { return fish.gold; }) ? "none" : "";
-    button.style.display = inEditor() ? "none" : "";
-
-    if (hide || document.hidden) { last = now; return; }
-
+    pending = 0;
+    if (!enabled || inEditor() || document.hidden) { syncPond(); return; }
+    pending = requestAnimationFrame(frame);
     // Skip frames when running faster than needed.
     if (now - last < minGap) { return; }
 
+    const goldDisplay = fishes.some(fish => fish.gold) ? "" : "none";
+    if (goldCanvas.style.display !== goldDisplay) goldCanvas.style.display = goldDisplay;
     var dt = Math.min(0.05, (now - last) / 1000 || 0.016);
 
     last = now;
@@ -684,8 +694,13 @@
 
     for (var i = 0; i < count; i++) { fishes.push(makeFish(i)); }
 
+    if (motion && motion.addEventListener) motion.addEventListener("change", syncPond);
     planGold();
-    requestAnimationFrame(frame);
+    window.addEventListener("hashchange", syncPond);
+    window.addEventListener("popstate", syncPond);
+    window.addEventListener("pageshow", syncPond);
+    document.addEventListener("visibilitychange", syncPond);
+    syncPond();
   }
 
   if (document.body) { start(); } else { document.addEventListener("DOMContentLoaded", start); }

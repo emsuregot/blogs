@@ -45,11 +45,13 @@ jobs:
           fi
           git commit -m "Update site data"
           for i in 1 2 3 4; do
-            git pull --rebase origin main && git push origin HEAD:main && break
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
             sleep 3
           done
+          echo "::error::Could not push generated site data"
+          exit 1
 
       - name: Rebuild the site
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X POST repos/${GITHUB_REPOSITORY}/pages/builds || true
+        run: gh api -X POST repos/${GITHUB_REPOSITORY}/pages/builds

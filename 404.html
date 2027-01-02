@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Page not found | jeffnet</title>
   <meta name="robots" content="noindex">
-  <script src="https://jeffnet.blog/pond.js" defer></script>
+  <script src="/pond.js?v=k14" defer></script>
 
   <!-- Sets the colour theme before the page paints, so it doesn't flash. -->
   <script>
@@ -23,9 +23,10 @@
 
   <!-- GitHub Pages shows this file for any address that doesn't exist, at any depth,
        so everything here starts from the top of the site ("/"), never from the current folder. -->
-  <script>
-    document.write('<link rel="stylesheet" href="/style.css?v=' + Math.floor(Date.now() / 60000) + '">');
-  </script>
+  <link rel="stylesheet" href="/style.css?v=k14">
+  <link rel="icon" href="/favicon.ico?v=2" sizes="16x16 32x32 48x48">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=2">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 </head>
 <body data-root="/" data-page="notfound">
 
@@ -33,14 +34,8 @@
     <div class="view" id="notfound-view"></div>
   </main>
 
-  <script>
-    (function () {
-      var version = Math.floor(Date.now() / 60000);
-      ["content.js", "common.js"].forEach(function (file) {
-        document.write('<script src="/' + file + '?v=' + version + '"><\/script>');
-      });
-    })();
-  </script>
+  <script src="/content.js?v=k14"></script>
+  <script src="/common.js?v=k14"></script>
   <script>
     document.getElementById("notfound-view").innerHTML = notFoundHtml();
   </script>
