@@ -5604,6 +5604,312 @@ function illustration({items,branches}){
  });
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 850" aria-label="Garden of writings" stroke-linecap="round" stroke-linejoin="round"><g class="dn-pan">'+under+root+trunk+bough+'<g pointer-events="none">'+twigs+'</g>'+leaves+roots+'</g></svg>'
 }
+// ASTERIA · The four quarters of the Garden
+const heavens=[
+ ['Athena','Philosophy',307,305],['Hephaestus','Technology',693,305],
+ ['Apollo','Arts',307,690],['Hermes','Personal',693,690]
+];
+function quarter(r){
+ const terms=[...r.path||[],...r.tags||[],r.title].join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ if(/philosoph|skepseis|meaning|ethics|introspection|learning|why do we|reflection/.test(terms))return 0;
+ if(/camera|cinema|photograph|photos|theatron|painting|drawing|artwork|music|video|literature|poetry/.test(terms))return 2;
+ if(/tech|project|programming|guide|software|computer|code|hestia|firefox|yasb|raybear|linux|hardware|blogging/.test(terms))return 1;
+ return 3
+}
+function astral(items,rows,out){
+ const data=new Map(rows.map(r=>[r.key,r])),nodes=[],edges=[],byKey=new Map(),pairs=new Set();
+ for(const item of items){
+  const group=quarter(data.get(item.key)),[, ,cx,cy]=heavens[group];
+  let seed=2166136261;
+  for(const ch of item.key)seed=Math.imul(seed^ch.charCodeAt(0),16777619)>>>0;
+  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  let best=-1,x=cx,y=cy;
+  for(let attempt=0;attempt<130;attempt++){
+   const a=rand()*PI*2,r=Math.sqrt(rand())*173,X=fmt(cx+r*cos(a)),Y=fmt(cy+.88*r*sin(a));
+   if(Math.abs(Y-(group<2?132:869))<31||hypot(X-500,Y-500)<89)continue;
+   let gap=89;
+   for(const n of nodes){gap=Math.min(gap,hypot(n.x-X,n.y-Y));if(gap<best)break}
+   if(gap>best){x=X;y=Y;best=gap}
+   if(best>85)break
+  }
+  const node={...item,x,y,group,degree:0};
+  nodes.push(node);byKey.set(item.key,node)
+ }
+ for(const a of nodes)for(const key of Object.keys(out[a.key]||{})){
+  const b=byKey.get(key);if(!b||a===b)continue;
+  const pair=[a.id,b.id].sort((x,y)=>x-y).join('-');if(pairs.has(pair))continue;
+  pairs.add(pair);edges.push([a.id,b.id]);a.degree++;b.degree++
+ }
+ return {nodes,edges}
+}
+function astPlate({nodes,edges},pic){
+ const point=(a,r)=>fmt(500+r*cos(a))+' '+fmt(500+r*sin(a));
+ const path=(d,w=1,o=1)=>'<path d="'+d+'" fill="none" stroke="currentColor" stroke-width="'+w+'" opacity="'+o+'"/>';
+ const txt=(x,y,t,size=14,style='')=>'<text x="'+x+'" y="'+y+'" font-family="Georgia,serif" text-anchor="middle" font-size="'+size+'" fill="currentColor" '+style+'>'+t+'</text>';
+ function flare(size,count=8){
+  let d='';
+  for(let i=0;i<2*count;i++){
+   const a=i*PI/count,r=size*(i%2?.22:i%4?.66:1);
+   d+=(i?'L':'M')+fmt(r*cos(a))+' '+fmt(r*sin(a))
+  }
+  return d+'Z'
+ }
+ let border='',grid='',dust='',labels='',routes='',stars='',s=58129;
+ const rand=()=>((s=(Math.imul(1664525,s)+1013904223)>>>0)/4294967296);
+ const roman=['XII','XI','X','IX','VIII','VII','VI','V','IV','III','II','I'];
+ for(const i of [10,15,43,48,60,64]){
+  border+='<rect x="'+i+'" y="'+i+'" width="'+(1000-2*i)+'" height="'+(1000-2*i)+'" stroke="currentColor" stroke-width="'+(i===43||i===10?1.65:.72)+'" fill="none"/>'
+ }
+ for(let j=0;j<4;j++){
+  let bars='';
+  for(let i=0;i<360;i++){
+   const x=fmt(64+872*i/360);
+   bars+='M'+x+' 60v-'+(i%10===0?12:i%5===0?8:4)
+  }
+  border+='<g transform="rotate('+90*j+' 500 500)">'+path(bars,.92,.94);
+  for(let i=0;i<12;i++){
+   const x=fmt(64+872*(i+.5)/12);
+   border+=txt(x,36,j%2===0?roman[i]:String((i*15+90)%180)+'°',17,'font-style="italic"')
+  }
+  border+='<g transform="translate(31 31)"><circle r="10" fill="none" stroke="currentColor"/><path d="'+flare(13)+'" fill="currentColor"/></g></g>'
+ }
+ for(let i=-5;i<=5;i++){
+  const u=500+i*75;
+  grid+=path('M'+u+' 64Q'+(u+i*28)+' 500 '+u+' 936',.85,.34);
+  grid+=path('M64 '+u+'Q500 '+(u+i*6)+' 936 '+u,.8,.36);
+ }
+ for(const r of [420,423,271,130])grid+='<circle cx="500" cy="500" r="'+r+'" opacity=".37" stroke-width=".9" stroke="currentColor" fill="none"/>';
+ for(let i=0;i<144;i++)grid+=path('M'+point(i*PI/72,420)+'L'+point(i*PI/72,i%6?416:407),.9,.58);
+ grid+=path('M30 625Q500 422 970 439 M30 629Q500 426 970 443',1.1,.7);
+ for(let i=0;i<1500;i++){
+  const x=fmt(rand()*870+65),y=fmt(rand()*870+65),r=rand();
+  dust+=r>.944?'<path d="'+flare(2.6+rand()*4,6)+'" transform="translate('+x+' '+y+')" fill="currentColor" opacity=".69"/>':'<circle cx="'+x+'" cy="'+y+'" r="'+fmt(.36+r*1.18)+'" fill="currentColor" opacity="'+fmt(.19+rand()*.55)+'"/>'
+ }
+ for(const [i,[name,,cx]] of heavens.entries()){
+  const y=i<2?135:877;
+  labels+='<g tabindex="0" role="button" class="as-sign" data-sign="'+i+'" aria-pressed="false" aria-label="Isolate '+esc(name)+'"><rect x="'+(cx-128)+'" y="'+(y-32)+'" width="256" height="48" fill="transparent"/>'+txt(cx,y,name,35,'font-style="italic" letter-spacing="1"')+'</g>'
+ }
+ for(const [a,b] of edges)routes+='<path data-route-pair="'+a+','+b+'" d="M'+nodes[a].x+' '+nodes[a].y+'L'+nodes[b].x+' '+nodes[b].y+'" stroke="currentColor" stroke-width="1.65" opacity=".84"/>';
+ for(const n of nodes){
+  stars+='<a href="'+esc(n.url)+'" class="as-star no-peek" data-star="'+n.id+'" transform="translate('+n.x+' '+n.y+')" aria-label="'+esc(n.title)+'"><circle r="22" fill="transparent"/><g class="as-glyph"><circle class="as-ring" r="15" fill="none" stroke="currentColor" stroke-width=".95"/><path d="'+flare(16)+'" fill="currentColor" stroke="var(--as-bg)" stroke-width=".95"/><circle r="2.3" fill="var(--as-bg)" stroke="currentColor" stroke-width="1.4"/></g></a>'
+ }
+ let scale='';
+ for(let i=0;i<=64;i++){const a=PI*(.18+.64*i/64);scale+=path('M'+point(a,420)+'L'+point(a,i%8?427:432),1,.75)}
+ const dial='<g class="as-dial" aria-hidden="true">'+scale+path('M'+point(PI*.18,425)+'A425 425 0 0 1 '+point(PI*.82,425),1.1,.76)+
+ '<path stroke="transparent" stroke-width="37" fill="none" d="M'+point(PI*.18,425)+'A425 425 0 0 1 '+point(PI*.82,425)+'"/><g class="as-hand"><path d="M500 896L509 924L500 939L491 924Z" stroke="currentColor" stroke-width="1.7" fill="var(--as-bg)"/><circle cx="500" cy="924" r="4" fill="currentColor"/></g></g>';
+ return '<svg class="as-plate" viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-label="Asteria, celestial chart of public writings">'+
+ '<defs><clipPath id="as-clip"><rect x="64" y="64" width="872" height="872"/></clipPath><filter id="as-etch" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .96 0 0 0 0 .78 0 0 0 0 .5 .65 .28 .07 0 0"/></filter><filter id="as-sepia" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .23 0 0 0 0 .14 0 0 0 0 .04 .65 .28 .07 0 0"/></filter></defs>'+
+ '<g clip-path="url(#as-clip)"><g class="as-world"><g pointer-events="none">'+grid+dust+
+ '<image x="84" y="84" width="832" height="832" class="as-myth" filter="url(#as-etch)" opacity=".57" xlink:href="'+esc(pic)+'"/>'+
+ '<g transform="translate(500 500)"><circle r="39" fill="none" stroke="currentColor"/><path d="'+flare(51)+'" fill="none" stroke="currentColor"/><circle r="8" fill="currentColor"/></g>'+routes+'</g>'+labels+stars+'</g></g>'+dial+'<g pointer-events="none">'+border+'</g></svg>'
+}
+// ATLAS UI
+const atlasCSS=`
+.as-stage[hidden],.dn-sky[hidden],.as-info[hidden],.dn-book[hidden],.as-stage [hidden]{display:none!important}
+.as-stage{--as-bg:#181412;--as-ink:#dec18b;--as-lamp:#fff3cd;--as-new:#ffbf60;--as-frame:#c6a365;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;z-index:5100;isolation:isolate;width:100%;height:100vh;height:100dvh;box-sizing:border-box;padding:8px 0;background:radial-gradient(ellipse at center,#241e17 0%,var(--as-bg) 61%,#110f0e 100%);color:var(--as-ink);overflow:hidden}
+.as-stage.as-day{--as-bg:#f1ebda;--as-frame:#85643c;--as-lamp:#372211;--as-new:#a14e18;--as-ink:#604527;background:radial-gradient(ellipse,#faf6ec 5%,var(--as-bg) 70%,#e4dbc7)}
+.as-stage::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.79' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.075'/%3E%3C/svg%3E");opacity:.67}
+.as-stage svg.as-plate{color:var(--as-frame);display:block;width:min(98vw,calc(100vh - 98px));width:min(98vw,calc(100dvh - 98px));height:auto;aspect-ratio:1;flex:none;user-select:none;touch-action:pan-y pinch-zoom;overflow:hidden}
+.as-stage .as-plate text{font-family:"Baskerville","Palatino Linotype",Georgia,serif}
+.as-stage .as-dial{cursor:ew-resize;color:var(--as-ink);touch-action:none}.as-stage .as-star,.as-stage .as-sign{cursor:pointer;outline:none;text-decoration:none!important;color:var(--as-lamp);transition:opacity .2s}
+.as-stage .as-star.is-new{color:var(--as-new)}
+.as-stage .as-sign{color:var(--as-ink)}
+.as-stage .as-sign:is(:focus-visible,:hover,[aria-pressed=true]) text{fill:var(--as-lamp);text-decoration:underline}
+.as-stage .as-star .as-ring{opacity:.4}
+.as-stage .as-star:is(:focus-visible,:hover,.as-focus) .as-ring{stroke-width:2.7;opacity:1}
+.as-stage .as-star:is(:focus-visible,:hover,.as-focus){color:var(--as-new)}
+.as-stage .as-star:is(:focus-visible,:hover,.as-focus) .as-glyph{filter:drop-shadow(0 0 4px currentColor)}
+.as-stage .as-star.is-faint{opacity:.09;pointer-events:none}
+.as-stage .as-plate .as-muted{opacity:.25}
+.as-stage .as-world{transform-origin:0 0}
+.as-stage .as-world.as-travel{transition:transform .62s cubic-bezier(.22,.72,.24,1)}
+.as-stage .as-controls,.as-stage .as-dates{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:clamp(5px,1.3vw,18px);font:16px/1.2 Georgia,serif;letter-spacing:.025em}
+.as-stage .as-dates{width:min(90%,660px);font:13px/1.4 ui-monospace,monospace}
+.as-stage input[type=range]{flex:1;min-width:26px;margin:0;appearance:none;height:24px;cursor:ew-resize;background:linear-gradient(var(--as-frame),var(--as-frame)) center/100% 1px no-repeat;border:0;padding:0;accent-color:var(--as-ink)}
+.as-dates input::-webkit-slider-thumb{appearance:none;background:var(--as-ink);border:1px solid var(--as-bg);width:11px;height:11px;transform:rotate(45deg)}
+.as-dates input::-moz-range-thumb{background:var(--as-ink);border:1px solid var(--as-bg);width:10px;height:10px;transform:rotate(45deg);border-radius:0}
+.as-stage button,.as-stage .as-controls a{display:inline-flex;justify-content:center;align-items:center;min-width:25px;min-height:30px;background:none;padding:2px;border:none;box-shadow:none;border-radius:0;font:inherit;color:inherit;cursor:pointer;text-decoration:none;white-space:nowrap}
+.as-stage button:hover,.as-stage .as-controls a:hover,.as-stage button[aria-pressed=true]{color:var(--as-lamp);text-decoration:underline;text-underline-offset:4px}
+.as-stage .as-controls [data-act="home"]{font-style:italic;font-size:1.18em}
+.as-stage .as-hint{position:fixed;z-index:6;pointer-events:none;width:min(280px,80vw);padding:13px 16px;background:var(--as-bg);color:var(--as-lamp);border:1px solid var(--as-frame);font:19px/1.25 Georgia,serif;letter-spacing:0;overflow-wrap:anywhere}
+.as-stage .as-hint small{display:block;color:var(--as-ink);font:12px/1.5 monospace}
+.as-stage .as-hint span{display:block;margin-top:5px;font:14px/1.45 Inter,Arial,sans-serif}
+.as-info select{display:block;width:100%;max-width:100%;background:transparent;border:1px solid var(--border);font:inherit;color:inherit;padding:.4em}
+.as-info option{background:var(--bg);color:var(--text)}
+.as-stage.as-zoom .as-plate{touch-action:none}
+.as-stage.as-zoom .as-world{cursor:grab}
+.as-stage.as-drag .as-world{cursor:grabbing}
+@media(max-width:540px){.as-stage .as-controls{font-size:14px;gap:6px}.as-stage .as-dates{font-size:11px;gap:6px}.as-stage .as-plate .as-sign text{font-size:40px}.as-stage .as-controls button{min-height:36px}}
+@media(max-height:420px){.as-stage{gap:1px;padding:0}.as-stage svg.as-plate{width:min(98vw,calc(100dvh - 68px))}}
+@media(prefers-reduced-motion:no-preference){.as-stage .as-revised .as-ring{animation:as-pulse 3.8s ease-in-out infinite}.as-stage.as-away .as-ring{animation-play-state:paused}@keyframes as-pulse{0%,100%{opacity:.22;transform:scale(.8)}50%{opacity:.95;transform:scale(1.24)}}}
+@media(prefers-reduced-motion:reduce){.as-stage .as-world.as-travel,.as-stage .as-star{transition:none}}
+@media print{.as-stage{display:none!important}}
+`;
+function atlasUI({stage,book,rows,items,el,on,motion,life,scroll,top,grow,hide}){
+ const chart=astral(items,rows,libLinkMap(rows).out),{nodes,edges}=chart;
+ const atlas=el('section','as-stage'),info=el('section','dn-book as-info');
+ const today=todayLocal(),days=[...new Set(nodes.map(i=>i.date).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))))].sort();
+ if(!days.includes(today))days.push(today);
+ const maximum=days.length-1;
+ atlas.setAttribute('aria-label','Asteria, a celestial atlas of writings');
+ const graph=typeof graphPage==='undefined'||graphPage!==false?'<a href="#/graph">Graph</a>':'';
+ atlas.innerHTML=astPlate(chart,'asteria.png')+
+ '<div class="as-dates"><button type="button" data-act="play">Play</button><input type="range" min="0" max="'+maximum+'" step="1" value="'+maximum+'" aria-label="History by publication date"><output></output><button type="button" data-act="now">Now</button></div>'+
+ '<div class="as-controls"><button data-act="tree">Dendron</button><button data-act="home" aria-label="Reset Asteria">Asteria</button>'+graph+'<button data-act="minus" aria-label="Zoom out">−</button><button data-act="plus" aria-label="Zoom in">+</button><button data-act="light" aria-label="Switch ink and parchment">◐</button></div><div class="as-hint" hidden></div>';
+ info.innerHTML='<small>ASTERIA &nbsp; / &nbsp; <span data-count></span></small><p class="dn-key">Select a name on the plate to isolate a constellation. Each large star opens one writing. Lines mark links, gold marks new work and pulsing rings mark revisions within 14 days.</p>'+
+ '<div class="dn-actions"><button type="button" data-act="up">Return to atlas</button><button type="button" data-act="tree">Dendron</button></div>'+
+ '<h2>Find a star</h2><select aria-label="Travel to a writing"><option value="">Choose a writing</option>'+nodes.slice().sort((a,b)=>a.title.localeCompare(b.title)).map(n=>'<option value="'+n.id+'">'+esc(n.title)+' · '+n.kind+'</option>').join('')+'</select>'+
+ '<h2>Constellations</h2><div class="dn-actions">'+heavens.map(([name,topic],i)=>'<button data-filter="'+i+'" aria-pressed="false">'+name+' · '+topic+'</button>').join('')+'</div><div data-list></div>'+
+ '<p class="dn-key">Drag the lower arc or move the date slider to step through publication days. History uses publication dates from the current public collection. A line appears when both writings are visible, using links recorded today. Deleted entries and older text versions are unavailable. The fine stars, grid and figures are decorative.</p>';
+ const sw=el('button','');sw.type='button';sw.textContent='Asteria';book.querySelector('.dn-actions').prepend(sw);
+ const $=s=>atlas.querySelector(s),all=s=>Array.from(atlas.querySelectorAll(s));
+ const plate=$('.as-plate'),world=$('.as-world'),tip=$('.as-hint'),slider=$('input'),output=$('output'),select=info.querySelector('select');
+ const stars=all('[data-star]'),lines=all('[data-route-pair]'),signs=all('[data-sign]'),filters=Array.from(info.querySelectorAll('[data-filter]'));
+ let dialing=null,timer=0,group=-1,z=1,x=0,y=0,drag=null,blocked=false,focus=-1,override=null;
+ function skin(){
+  const day=override??!stage.classList.contains('dn-dark');
+  atlas.classList.toggle('as-day',day);
+  $('.as-myth').setAttribute('filter',day?'url(#as-sepia)':'url(#as-etch)');
+  info.classList.toggle('dn-dark',stage.classList.contains('dn-dark'));
+ }
+ const observer=new MutationObserver(skin);observer.observe(stage,{attributes:true,attributeFilter:['class']});skin();
+ function stop(){clearInterval(timer);timer=0;$('[data-act="play"]').textContent='Play'}
+ function clearTip(){tip.hidden=true}
+ function showTip(n,X,Y){
+  if(tip.hidden||tip.dataset.key!==n.key){
+   tip.dataset.key=n.key;
+   tip.innerHTML='<small>'+heavens[n.group][0]+' · '+esc(n.date||n.kind)+'</small>'+esc(n.title)+(n.excerpt?'<span>'+esc(n.excerpt)+'</span>':'')
+  }
+  tip.hidden=false;tip.style.left=Math.max(6,Math.min(innerWidth-tip.offsetWidth-8,X+16))+'px';
+  tip.style.top=Math.max(6,Math.min(innerHeight-tip.offsetHeight-8,Y+17))+'px'
+ }
+ function move(zoom,tx,ty,smooth=true){
+  const limit=(zoom-1)*436;
+  z=zoom;x=Math.min(limit,Math.max(-limit,tx));y=Math.min(limit,Math.max(-limit,ty));
+  world.classList.toggle('as-travel',smooth&&!motion.matches);
+  world.style.transform='translate('+(500*(1-z)+x)+'px,'+(500*(1-z)+y)+'px) scale('+z+')';
+  atlas.classList.toggle('as-zoom',z>1);clearTip()
+ }
+ function zoom(scale){const next=Math.min(6,Math.max(1,z*scale));move(next,x*next/z,y*next/z)}
+ function update(){
+  clearTip();
+  const date=days[Number(slider.value)],time=Date.parse(date);
+  const now=Number(slider.value)===maximum;
+  $('.as-hand').setAttribute('transform','rotate('+(57.6-115.2*(maximum?Number(slider.value)/maximum:1))+' 500 500)');
+  const shown=nodes.map(n=>(!n.date?now:n.date<=date)),inGroup=n=>group<0||group===n.group;
+  const active=nodes.filter(n=>shown[n.id]&&inGroup(n)),degree=nodes.map(()=>0);
+  let count=0;
+  edges.forEach(([a,b],i)=>{
+   const yes=shown[a]&&shown[b]&&inGroup(nodes[a])&&inGroup(nodes[b]);
+   lines[i].style.display=yes?'':'none';if(yes){count++;degree[a]++;degree[b]++}
+  });
+  const fresh=d=>Number.isFinite(Date.parse(d))&&d<=date&&time-Date.parse(d)<14*86400000;
+  nodes.forEach((n,i)=>{
+   const star=stars[i],ok=shown[i]&&inGroup(n);
+   star.style.display=shown[i]?'':'none';star.classList.toggle('is-faint',!inGroup(n));star.setAttribute('tabindex',ok?'0':'-1');
+   star.setAttribute('aria-hidden',String(!ok));star.classList.toggle('is-new',fresh(n.date));
+   star.classList.toggle('as-revised',n.updated>n.date&&fresh(n.updated));star.classList.toggle('as-focus',focus===i);
+   star.querySelector('.as-glyph').setAttribute('transform','scale('+(1+Math.min(4,degree[i])*.12+(focus===i?.6:0))+')')
+  });
+  signs.forEach((el,i)=>{el.classList.toggle('as-muted',group>=0&&group!==i);for(const button of [el,filters[i]])button.setAttribute('aria-pressed',String(group===i))});
+  output.textContent=new Date(time).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+  slider.setAttribute('aria-valuetext',output.textContent);
+  info.querySelector('[data-count]').textContent=active.length+' stars · '+count+' links · '+output.textContent;
+  info.querySelector('[data-list]').innerHTML=active.reverse().map(n=>'<div class="dn-row"><a href="'+esc(n.url)+'">'+esc(n.title)+'</a><small>'+heavens[n.group][0]+' · '+esc(n.date||n.kind)+'</small></div>').join('')||'<p>No writings in this quarter yet.</p>'
+ }
+ function resetFocus(){focus=-1;select.value=''}
+ function isolate(i){
+  stop();resetFocus();group=group===i?-1:i;
+  if(group<0)move(1,0,0);else{const [, ,a,b]=heavens[i];move(1.76,(500-a)*1.76,(500-b)*1.76)}
+  update()
+ }
+ function switchView(tree){
+  stop();clearTip();hide();atlas.hidden=info.hidden=tree;stage.hidden=book.hidden=!tree;
+  if(tree)grow();top();scroll(tree?stage:atlas)
+ }
+ function action(act){
+  if(act==='tree')switchView(true);
+  if(act==='up')scroll(atlas);
+  if(act==='plus')zoom(1.4);
+  if(act==='minus')zoom(1/1.4);
+  if(act==='light'){override=!atlas.classList.contains('as-day');skin()}
+  if(act==='home'||act==='now'){
+   stop();resetFocus();slider.value=maximum;
+   if(act==='home'){group=-1;move(1,0,0)}
+   update()
+  }
+  if(act==='play'){
+   if(timer){stop();return}
+   if(!maximum)return;
+   resetFocus();if(+slider.value===maximum)slider.value=0;update();
+   $('[data-act="play"]').textContent='Pause';
+   timer=setInterval(()=>{slider.value=Number(slider.value)+1;update();if(+slider.value===maximum)stop()},Math.max(260,Math.min(1050,24000/maximum)))
+  }
+ }
+ on(slider,'input',()=>{stop();resetFocus();update()});
+ on(sw,'click',()=>switchView(false));
+ on(info,'click',e=>{
+  const a=e.target.closest('[data-act],[data-filter]');if(!a)return;
+  if(a.dataset.act)action(a.dataset.act);else {isolate(+a.dataset.filter);scroll(atlas)}
+ });
+ on(select,'change',()=>{
+  if(select.value==='')return;
+  stop();group=-1;slider.value=maximum;focus=+select.value;const n=nodes[focus];update();
+  scroll(atlas);move(2.65,(500-n.x)*2.65,(500-n.y)*2.65);
+  stars[focus].focus({preventScroll:true})
+ });
+ on(atlas,'click',e=>{
+  if(blocked&&e.detail){e.preventDefault();blocked=false;return}
+  const a=e.target.closest('[data-act],[data-sign]');
+  if(!a)return;
+  if(a.dataset.act)action(a.dataset.act);else isolate(+a.dataset.sign)
+ });
+ on(atlas,'keydown',e=>{
+  if(e.key==='Escape'){action('home');return}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-sign]')){e.preventDefault();isolate(+e.target.dataset.sign)}
+ });
+ function dial(e){
+  const b=plate.getBoundingClientRect(),xx=e.clientX-b.left-b.width/2,yy=Math.max(0,e.clientY-b.top-b.height/2);
+  const part=Math.min(1,Math.max(0,(.82-Math.atan2(yy,xx)/PI)/.64));
+  const next=Math.round(part*maximum);
+  if(next!==+slider.value){slider.value=next;update()}
+ }
+ on(plate,'pointerdown',e=>{
+  if(e.target.closest('.as-dial')){
+   stop();resetFocus();dialing=e.pointerId;plate.setPointerCapture(e.pointerId);dial(e);return
+  }
+  blocked=false;if(e.button!==0||z===1)return;
+  drag={id:e.pointerId,X:e.clientX,Y:e.clientY,x,y}
+ });
+ on(plate,'pointermove',e=>{
+  if(dialing===e.pointerId){dial(e);return}
+  if(drag&&drag.id===e.pointerId){
+   const dx=e.clientX-drag.X,dy=e.clientY-drag.Y;
+   if(!blocked&&hypot(dx,dy)<5)return;
+   if(!blocked){blocked=true;plate.setPointerCapture(e.pointerId)}
+   const scale=plate.getBoundingClientRect().width/1000;
+   move(z,drag.x+dx/scale,drag.y+dy/scale,false);return
+  }
+  const a=e.target.closest('[data-star]');
+  if(!a||e.pointerType==='touch')return clearTip();
+  showTip(nodes[+a.dataset.star],e.clientX,e.clientY)
+ });
+ on(plate,'focusin',e=>{
+  const a=e.target.closest('[data-star]');if(!a||!a.matches(':focus-visible'))return;
+  const n=nodes[+a.dataset.star];if(z>1)move(z,(500-n.x)*z,(500-n.y)*z,false);
+  const r=a.getBoundingClientRect();showTip(n,r.right,r.top)
+ });
+ on(plate,'pointerleave',clearTip);on(plate,'focusout',clearTip);
+ on(window,'pointerup',()=>{dialing=null;drag=null;if(blocked)setTimeout(()=>{blocked=false},0)});
+ on(window,'pointercancel',()=>{dialing=null;drag=null;blocked=false});
+ on(window,'scroll',clearTip,{passive:true});
+ on(document,'visibilitychange',()=>{if(document.hidden)stop()});
+ const io=window.IntersectionObserver?new IntersectionObserver(es=>{const away=!es[es.length-1].isIntersecting;atlas.classList.toggle('as-away',away);if(away)stop()}):null;
+ life.signal.addEventListener('abort',()=>{stop();observer.disconnect();io?.disconnect();info.remove();atlas.remove()},{once:true});
+ update();stage.before(atlas);book.before(info);stage.hidden=book.hidden=true;io?.observe(atlas);
+ return atlas
+}
+
 // GARDEN UI
 const css=`
 body.dn-open{overflow:auto!important;margin:0!important;padding-top:0!important}
@@ -5654,11 +5960,12 @@ function mount(app,holder,load){
  const motion=matchMedia('(prefers-reduced-motion: reduce)'),dark=matchMedia('(prefers-color-scheme: dark)');
  const life=new AbortController();
  const on=(e,name,f,opts={})=>e.addEventListener(name,f,{...opts,signal:life.signal});
- style.textContent=css;document.head.append(style);
+ style.textContent=css+atlasCSS;document.head.append(style);
  stage.setAttribute('aria-label','Dendron. Explore the tree or scroll for the directory.');
  body.classList.add('dn-open','dn-top');
  body.prepend(stage);holder.before(book);
- const top=()=>body.classList.toggle('dn-top',stage.getBoundingClientRect().bottom>60);
+ let sky;
+ const top=()=>body.classList.toggle('dn-top',(stage.hidden&&sky?sky:stage).getBoundingClientRect().bottom>60);
  on(window,'scroll',top,{passive:true});on(window,'resize',top);
  function theme(){
   const d=root.getAttribute('data-theme'),night=d?d==='dark':dark.matches;
@@ -5737,6 +6044,7 @@ function mount(app,holder,load){
    if(e.key==='Escape'){hide();ox=oy=0;shift()}
    if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-branch]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
   });
+ try{sky=atlasUI({stage,book,rows,items,el,on,motion,life,scroll,top,grow,hide});top()}catch(error){console.warn('Asteria unavailable',error)}
  }).catch(err=>{if(!life.signal.aborted){stop();console.warn('Dendron unavailable',err)}});
  return stop
 }
