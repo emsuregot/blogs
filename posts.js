@@ -26,6 +26,7 @@ const posts = [
     title: "Favourite Photos from 2026",
     date: "2027-01-01",
     maturity: "seedling",
+    updated: "2027-01-02",
     time: "21:35",
     template: "general",
     tags: ["camera","photography","personal"],
@@ -38,27 +39,16 @@ I documented the full trip, and also shot few cool photos.
 
 
 ![instagramArtboard-1](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-1.jpg)
-
 ![instagramArtboard-2](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-2.jpg)
-
 ![instagramArtboard-3](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-3.jpg)
-
 ![instagramArtboard-4](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-4.jpg)
-
 ![instagramArtboard-5](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-5.jpg)
-
 ![instagramArtboard-6](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-6.jpg)
-
 ![instagramArtboard-7](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-7.jpg)
-
 ![instagramArtboard-8](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-8.jpg)
-
 ![instagramArtboard-9](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-9.jpg)
-
 ![instagramArtboard-10](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-10.jpg)
-
 ![instagramArtboard-11](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-11.jpg)
-
 ![instagramArtboard-12](https://jeffnet.blog/images/01/2027/favourite-photos-from-2026/instagramartboard-12.jpg)
 
 ---
