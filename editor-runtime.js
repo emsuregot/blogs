@@ -3,7 +3,6 @@ window.jeffnetOpenEditor = function jeffnetOpenEditor() {
   if (!document.querySelector('link[rel="manifest"]')) {
     document.head.insertAdjacentHTML("beforeend",
       '<link rel="manifest" href="' + siteRoot + 'manifest.webmanifest">' +
-      '<link rel="apple-touch-icon" href="' + siteRoot + 'apple-touch-icon.png">' +
       '<meta name="mobile-web-app-capable" content="yes">' +
       '<meta name="apple-mobile-web-app-capable" content="yes">' +
       '<meta name="apple-mobile-web-app-title" content="writer">' +
@@ -69,9 +68,9 @@ window.jeffnetOpenEditor = function jeffnetOpenEditor() {
           <label>Other names (aliases, separated by commas; [[links]] can use them) <input id="e-aliases" type="text" autocomplete="off"></label>
           <div class="field-row">
             <label>Date <input id="e-date" type="date"></label>
-            <label>Time (optional) <input id="e-time" type="time"></label>
+            <label>Time (IST, optional) <input id="e-time" type="time"></label>
           </div>
-          <p class="slug-hint">Leave date and time empty and they are set at the moment you press Publish.</p>
+          <p class="slug-hint">Times use IST. Future entries stay local until you publish them manually. Pictures upload publicly immediately.</p>
           <label>Cover image link (optional) <input id="e-cover" type="url" placeholder="https://"></label>
           <div class="upload-row"><button type="button" id="e-cover-upload">Upload a picture instead</button></div>
           <label>Short summary (optional) <input id="e-excerpt" type="text"></label>
@@ -676,6 +675,7 @@ window.jeffnetOpenEditor = function jeffnetOpenEditor() {
 
       try {
         const current_ = active().posts[current];
+        requireRelease([current_]);
         const result = await (isNotes() ? uploadNoteImage : uploadImage)(settings, wanted[i], (current_ && (current_.slug || current_.title)) || "");
 
         uploaded[result.url] = result.local;
@@ -870,6 +870,11 @@ window.jeffnetOpenEditor = function jeffnetOpenEditor() {
   async function publish() {
     const onNote = isNotes();
 
+    try {
+      if (!onNote || postsWaiting()) requireRelease(usedPosts(state.posts));
+      if (onNote || notesWaiting()) requireRelease(usedPosts(noteState.posts).filter(item => item.dirty));
+    } catch (error) { status.textContent = error.message; return; }
+
     // Notes first, so a post never links to a note that isn't there yet.
     if (onNote || notesWaiting()) {
       if (!(await publishNotesNow()) || !postsWaiting()) { return; }
@@ -960,10 +965,7 @@ window.jeffnetOpenEditor = function jeffnetOpenEditor() {
       loadFields();
       drawPostList();
 
-      const waiting = usedPosts(state.posts).filter(isScheduled).length;
-
-      status.textContent = "Published. Your site updates in about a minute." +
-        (waiting > 0 ? " " + waiting + (waiting === 1 ? " post is" : " posts are") + " scheduled, and will show on " + (waiting === 1 ? "its" : "their") + " day." : "");
+      status.textContent = "Published. Your site updates in about a minute.";
       scheduleBackup(1000);
     } catch (error) {
       status.textContent = "Couldn't publish: " + error.message;
@@ -973,6 +975,8 @@ window.jeffnetOpenEditor = function jeffnetOpenEditor() {
   }
 
   function downloadZip() {
+    try { requireRelease(usedPosts(active().posts)); }
+    catch (error) { status.textContent = error.message; return; }
     if (isNotes()) {
       const files = noteState.posts.filter(function (item) { return isUsed(item) && !item.draft; }).map(function (item) {
         const copy = Object.assign({}, item);

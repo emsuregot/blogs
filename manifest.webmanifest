@@ -5,19 +5,19 @@
   "start_url": "index.html#/write",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#fcfcfb",
-  "theme_color": "#fcfcfb",
+  "background_color": "#f1ebda",
+  "theme_color": "#f1ebda",
   "icons": [
     {
       "src": "icon-192.png",
       "sizes": "192x192",
-      "type": "favicon.png",
+      "type": "image/png",
       "purpose": "any"
     },
     {
       "src": "icon-512.png",
       "sizes": "512x512",
-      "type": "favicon.png",
+      "type": "image/png",
       "purpose": "any"
     }
   ]

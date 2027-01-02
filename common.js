@@ -65,11 +65,7 @@ function formatTime(isoDate, time) {
 }
 
 function todayLocal() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-
-  return now.getFullYear() + "-" + month + "-" + day;
+  return nowStamp().slice(0, 10);
 }
 
 // Optional settings from content.js. The site still works if they are missing.
@@ -173,7 +169,7 @@ async function loadAutoPhotos() {
   }
 
   try {
-    const response = await fetch(siteRoot + "photos-auto.json?v=" + Math.floor(Date.now() / 60000), { cache: "no-cache" });
+    const response = await fetch(siteRoot + "photos-auto.json", { cache: "no-cache" });
     const files = response.ok ? await response.json() : [];
     const items = autoPhotoFromFiles(Array.isArray(files) ? files.map(function (path) { return { path: String(path), type: "blob" }; }) : [], settings);
     const changed = JSON.stringify(items) !== JSON.stringify(autoPhotoItems);
@@ -387,7 +383,7 @@ async function loadAutoChangelog() {
   }
 
   try {
-    const response = await fetch(siteRoot + "changelog-auto.json?v=" + Math.floor(Date.now() / 60000), { cache: "no-cache" });
+    const response = await fetch(siteRoot + "changelog-auto.json", { cache: "no-cache" });
     const commits = response.ok ? await response.json() : [];
     const wrapped = (Array.isArray(commits) ? commits : []).map(function (item) {
       return { commit: { message: item.message, committer: { date: item.date } } };
@@ -433,9 +429,10 @@ function entryStamp(entry) {
   return String(entry.date || "") + " " + time;
 }
 
-// The date and time right now, in the same shape as entryStamp, like "2026-12-04 21:30".
+// Format matches entryStamp, e.g. 2026-12-04 21:30.
+// JEFFNET publication dates use India Standard Time, including on devices abroad.
 function nowStamp() {
-  return todayLocal() + " " + nowTime();
+  return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 16).replace("T", " ");
 }
 
 // A post dated in the future is "scheduled": it stays hidden until its day (and time, if it has one).
@@ -1179,9 +1176,7 @@ function setNavFolder(group, open) {
 
 // The time right now, written like "14:32".
 function nowTime() {
-  const now = new Date();
-
-  return String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+  return nowStamp().slice(11);
 }
 
 // With "arrow" set, the link gets a small arrow after it (link-out for other sites, link-in for this one).
@@ -1205,7 +1200,7 @@ const siteRoot = document.body.dataset.root || "";
 // Changes every minute. It is added to file names, so a file you update is picked up
 // without anyone having to clear their cache.
 // Changes every ten minutes, so a visitor's browser keeps its copy of the scripts and styles in between.
-const siteVersion = Math.floor(Date.now() / 600000);
+const siteVersion = "k14";
 
 function pageUrl(hash) {
   return siteRoot + "index.html" + hash;
@@ -1292,7 +1287,7 @@ useAutoChangelogCache();
 
 document.body.insertAdjacentHTML("afterbegin", chromeHtml());
 
-// The little panda in the browser tab. The file is favicon.png, next to index.html.
+// Fallback for older article shells.
 if (!document.querySelector('link[rel~="icon"]')) {
   document.head.insertAdjacentHTML("beforeend", '<link rel="icon" type="image/png" href="' + siteRoot + 'favicon.png">');
 }
@@ -2927,7 +2922,7 @@ document.addEventListener("submit", function (event) {
 /* The little pond: fish that swim behind the page and eat the bubbles you click. Turn it off with
    const pond = false;  in content.js, or change the number of fish with  const pond = { fish: 3 }; */
 
-if (typeof pond === "undefined" || pond !== false) {
+if (!document.querySelector('script[src*="pond.js"]') && (typeof pond === "undefined" || pond !== false)) {
   window.pondOptions = typeof pond === "object" && pond ? pond : {};
 
   const pondScript = document.createElement("script");
@@ -4698,7 +4693,7 @@ window.addEventListener("load", function () {
 (function () {
   const script = document.createElement("script");
 
-  script.src = (document.body.dataset.root || "/") + "icons.js?v=" + Math.floor(Date.now() / 600000);
+  script.src = (document.body.dataset.root || "/") + "icons.js?v=k14";
   document.head.appendChild(script);
 })();
 
@@ -6783,7 +6778,7 @@ body.jr-reading :is(.pa-library,.pa-tl,.side-library,.note-contents) :is(.is-cur
 }
 
 body.jr-reading{
- --p1-rust:#94554b;--p1-focus:#b98434;
+ --p1-rust:var(--pg-rust,#98291f);--p1-focus:var(--pg-rust,#98291f);
 }
 html[data-theme=dark] body.jr-reading{--p1-rust:#e29d91;--p1-focus:#e3b56d}
 @media(prefers-color-scheme:dark){html:not([data-theme=light]) body.jr-reading{--p1-rust:#e29d91;--p1-focus:#e3b56d}}
@@ -6906,6 +6901,19 @@ body.jr-reading :is(.jh-page,.jh-bar,.pa-left,.pa-right,.note-left,.note-side) :
 body.jr-reading :is(.jh-bar,.jh-page>.jh-meta,.jw-tools,.lg-tools) button:hover{background-color:var(--p2-hover)}
 body.jr-reading .jh-page>.jh-meta>.jh-tags a{transition:color 160ms ease,text-decoration-color 160ms ease}
 body.jr-reading .jh-page>.jh-meta>.jh-tags a:is(:hover,:focus-visible){color:var(--text);text-decoration-color:var(--p1-focus)!important}
+/* Reader controls should remain reachable at narrow widths and high zoom. */
+@media screen and (max-width:800px), screen and (pointer:coarse){
+ body.jr-reading .jh-bar .jh-icon,
+ body.jr-reading .jh-page>.jh-meta>button,
+ body.jr-reading .jh-page .jw-tools button{min-width:44px;min-height:44px}
+ body.jr-reading .jh-page>.jh-meta,body.jr-reading .jh-page .jw-tools{flex-wrap:wrap}
+ body.jr-reading .jh-bar .jh-trail{min-width:0}
+ body.jr-reading .jh-page :is(pre,.katex-display){max-width:100%;overflow-x:auto}
+ body.jr-reading .jh-page :is(img,video,iframe){max-width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+ body.jr-reading .jh-page .p1-drawer,body.jr-reading .jh-page .jh-tags a{animation:none;transition:none}
+}
 @media(prefers-reduced-motion:no-preference){
  body.jr-reading :is(.lg-tools,.jw-tools,.jh-bar,.jh-meta) button,
  body.jr-reading :is(.pa-library,.side-library) summary{
@@ -7826,7 +7834,7 @@ function jhHeader(a,controls,signal){
  const anchor=(label,url)=>{const l=el('a','',label);l.href=url;return l};
  if(!bar){
   bar=el('nav','crumbs');
-  const current=el('span','',title.textContent);current.setAttribute('aria-current','page');bar.append(anchor('Home','/'),' › ',anchor('Writing','/index.html#/writing'),' › ',current);
+  const current=el('span','',title.textContent);current.setAttribute('aria-current','page');bar.append(anchor('Home','/'),el('i','','›'),anchor('Writing','/index.html#/writing'),el('i','','›'),current);
   title.before(bar);
  }
  bar.classList.add('jh-bar');bar.setAttribute('aria-label','Breadcrumb');

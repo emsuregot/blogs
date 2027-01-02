@@ -960,7 +960,7 @@ function seoTags(post, title, description) {
 
   if (post.date) {
     data.datePublished = post.date;
-    data.dateModified = post.date;
+    data.dateModified = post.updated || post.date;
   }
 
   if (image) {
@@ -1063,7 +1063,9 @@ function buildPostPage(post) {
   const head = [
     '  <meta charset="UTF-8">',
     '  <meta name="viewport" content="width=device-width, initial-scale=1">',
-    '  <link rel="icon" type="image/png" href="../favicon.png">',
+    '  <link rel="icon" href="/favicon.ico?v=2" sizes="16x16 32x32 48x48">',
+    '  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png?v=2">',
+    '  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">',
     "  <title>" + escapeHtml(title + " | " + siteName) + "</title>",
     '  <meta name="description" content="' + escapeHtml(description) + '">',
     '  <meta property="og:title" content="' + escapeHtml(title) + '">',
@@ -1092,10 +1094,7 @@ function buildPostPage(post) {
     '  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
     '  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Dela+Gothic+One&family=Fira+Code:wght@400..600&display=swap" rel="stylesheet">',
     "",
-    "  <!-- Loads the styles with a number that changes every minute, so updates show up by themselves. -->",
-    "  <script>",
-    "    document.write('<link rel=\"stylesheet\" href=\"../style.css?v=' + Math.floor(Date.now() / 600000) + '\">');",
-    "  </script>",
+    '  <link rel="stylesheet" href="../style.css?v=k14">',
     postThemeHead(post),
     "</head>",
     '<body data-root="../" data-page="post" data-publish="' + escapeHtml(entryStamp(post)) + '">',
@@ -1114,14 +1113,8 @@ function buildPostPage(post) {
     "    </div>",
     "  </main>",
     "",
-    "  <script>",
-    "    (function () {",
-    "      var version = Math.floor(Date.now() / 600000);",
-    '      ["content.js", "common.js"].forEach(function (file) {',
-    "        document.write('<script src=\"../' + file + '?v=' + version + '\"><\\/script>');",
-    "      });",
-    "    })();",
-    "  </script>",
+    '  <script src="../content.js?v=k14"></script>',
+    '  <script src="../common.js?v=k14"></script>',
     "</body>",
     "</html>",
     ""
@@ -1281,8 +1274,8 @@ function buildSitemap(list) {
     return "  <url><loc>" + escapeHtml(address) + "</loc>" + modified + "</url>";
   }
 
-  const rows = [entry(base + "/", live[0] ? live[0].date : "")].concat(
-    live.map(function (post) { return entry(base + "/posts/" + encodeURIComponent(post.slug) + ".html", post.date); })
+  const rows = [entry(base + "/", live.reduce((latest, post) => [latest, post.updated || post.date || ""].sort()[1], ""))].concat(
+    live.map(function (post) { return entry(base + "/posts/" + encodeURIComponent(post.slug) + ".html", post.updated || post.date); })
   );
 
   return ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
@@ -1301,9 +1294,9 @@ function buildFeed(list) {
   const items = newestFirst(list.filter(function (post) { return !isScheduled(post); })).slice(0, 20).map(function (post) {
     const link = base + "/posts/" + encodeURIComponent(post.slug) + ".html";
     const description = post.excerpt || makeExcerpt(post.body || "");
-    // With a time, the date is read in your own time zone. Without one, it is midnight UTC.
+    // With a time, the date is read in IST. Without one, it is midnight UTC.
     let published = post.time
-      ? new Date(post.date + "T" + post.time.padStart(5, "0") + ":00")
+      ? new Date(post.date + "T" + post.time.padStart(5, "0") + ":00+05:30")
       : new Date((post.date || "") + "T00:00:00Z");
 
     if (isNaN(published.getTime())) {
@@ -1640,7 +1633,17 @@ function slugsIn(text) {
 }
 
 // Sends the changed posts, the posts list and any removals to GitHub.
+// Check the complete batch before the first write. A public Git history cannot hold embargoed text.
+function requireRelease(items) {
+  const future = items.find(item => isScheduled(item));
+  if (future) {
+    throw new Error((future.title || "This entry") + " is dated " + entryStamp(future) +
+      " IST. Keep it as a draft and publish manually when due. Public uploads are paused.");
+  }
+}
+
 async function publishToGithub(settings, state, report) {
+  requireRelease(usedPosts(state.posts));
   const used = usedPosts(state.posts);
   const folder = settings.folder.replace(/^\/+|\/+$/g, "");
   const prefix = folder ? folder + "/" : "";
@@ -4076,7 +4079,7 @@ function loadState() {
 }
 
 function postLabel(post) {
-  const name = (post.title.trim() || "Untitled") + (post.draft ? " [draft]" : isScheduled(post) ? " [scheduled]" : "");
+  const name = (post.title.trim() || "Untitled") + (post.draft ? " [draft]" : isScheduled(post) ? " [future date]" : "");
 
   return post.date ? name + " (" + post.date + ")" : name;
 }
@@ -5660,6 +5663,7 @@ function newNoteId(item, store) {
 // Like publishing posts: everything changed goes up, drafts come down, deleted ones are removed.
 async function publishNotes(settings, store, report) {
   const going = store.posts.filter(function (item) { return isUsed(item) && !item.draft && item.dirty; });
+  requireRelease(going);
   const down = store.posts.filter(function (item) { return item.draft && item.sha; });
 
   if (down.length && !confirm("Take " + down.length + (down.length === 1 ? " note" : " notes") + " off the notes site? As a draft the text is kept only in this browser and its encrypted backup.")) {
@@ -6032,7 +6036,7 @@ function renderEditor(){
  show('<p role="status">Opening editor…</p>');
  const script=document.createElement('script');
  j6EditorRequest=script;
- script.src=siteRoot+'editor-runtime.js';
+ script.src=siteRoot+'editor-runtime.js?v=k14';
  const active=()=>/^#\/write(?:\/|$)/.test(location.hash);
  script.onerror=()=>{
   script.remove();j6EditorRequest=null;
